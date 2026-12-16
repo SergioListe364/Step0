@@ -32,6 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import io.github.sergioliste364.step0.limits.BLOCKED
+import io.github.sergioliste364.step0.limits.DailyUsage
+import io.github.sergioliste364.step0.limits.formatMinutes
 import io.github.sergioliste364.step0.vertical.BlockedApp
 import kotlinx.coroutines.launch
 
@@ -52,8 +55,7 @@ fun HomeScreen() {
         ) {
             Text("Step0", style = MaterialTheme.typography.headlineLarge)
             VerticalContentCard()
-            Section("Apps bloqueadas", "Apps que no se pueden abrir")
-            Section("Temporizadores", "Tiempo de uso diario por app")
+            LimitsCards()
         }
     }
 }
@@ -95,11 +97,33 @@ private fun VerticalContentCard() {
 }
 
 @Composable
-private fun Section(title: String, subtitle: String) {
+private fun LimitsCards() {
+    val context = LocalContext.current
+    val rules by remember { Settings.rules(context) }.collectAsState(initial = emptyMap())
+    val usage by remember { Settings.usage(context) }.collectAsState(initial = DailyUsage(today()))
+    val openApps = { context.startActivity(Intent(context, AppsActivity::class.java)) }
+    val blocked = rules.filterValues { it == BLOCKED }.keys
+    val limited = rules.filterValues { it > 0 }
+
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Apps bloqueadas", style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (blocked.isEmpty()) "Ninguna" else blocked.joinToString { appLabel(context, it) },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Button(onClick = openApps) { Text("Elegir apps") }
+        }
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Temporizadores", style = MaterialTheme.typography.titleMedium)
+            if (limited.isEmpty()) Text("Ninguno", style = MaterialTheme.typography.bodyMedium)
+            limited.forEach { (pkg, minutes) ->
+                val used = usage.usedMs(pkg, today())
+                Text("${appLabel(context, pkg)}: ${formatMinutes(used)} de $minutes min hoy")
+            }
+            Button(onClick = openApps) { Text("Poner límites") }
         }
     }
 }
