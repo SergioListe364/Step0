@@ -1,0 +1,99 @@
+package io.github.sergioliste364.step0.vertical
+
+/** Vista mínima de un nodo de pantalla, para poder probar los detectores sin Android. */
+interface ScreenNode {
+    val viewId: String?
+    val className: String?
+    val contentDescription: String?
+    val isSelected: Boolean
+    val isScrollable: Boolean
+    val isLongClickable: Boolean
+    /** Ancho y alto del nodo respecto a la pantalla (0..1). */
+    val widthFraction: Float
+    val heightFraction: Float
+    val children: Sequence<ScreenNode>
+
+    /** Busca por view ID completo ("paquete:id/nombre"). Android lo resuelve con un índice. */
+    fun hasVisibleViewId(fullId: String): Boolean =
+        walk().any { it.viewId == fullId }
+}
+
+fun ScreenNode.walk(): Sequence<ScreenNode> = sequence {
+    yield(this@walk)
+    children.forEach { yieldAll(it.walk()) }
+}
+
+/** Un detector por app. Los IDs cambian con las actualizaciones: mantenerlos aquí. */
+fun interface VerticalContentDetector {
+    fun isVertical(root: ScreenNode): Boolean
+}
+
+/** Reels: el visor de Reels (pestaña o abierto desde el feed). */
+val instagramReels = VerticalContentDetector {
+    it.hasVisibleViewId("com.instagram.android:id/clips_viewer_view_pager")
+}
+
+/** Shorts: el contenedor del reproductor de Shorts. */
+val youtubeShorts = VerticalContentDetector {
+    it.hasVisibleViewId("com.google.android.youtube:id/reel_player_page_container") ||
+        it.hasVisibleViewId("com.google.android.youtube:id/reel_recycler")
+}
+
+/** TikTok es todo contenido vertical. */
+val tiktok = VerticalContentDetector { true }
+
+private val facebookReelsDescriptions = setOf(
+    "FbShortsComposerAttachmentComponentSpec_STICKER",
+    "FbShortsComposerAttachmentComponentSpec_GIF",
+)
+
+/** Facebook no expone IDs: etiquetas internas, la pestaña "Reels" seleccionada o la forma del visor. */
+val facebookReels = VerticalContentDetector { root ->
+    root.walk().any { n ->
+        val desc = n.contentDescription
+        desc in facebookReelsDescriptions ||
+            (n.isSelected && desc?.startsWith("Reels,") == true) ||
+            n.isFullScreen(RECYCLER) && n.isScrollable && n.children.any { item ->
+                item.isFullScreen(BUTTON) && item.isLongClickable &&
+                    item.walk().any { it.isFullScreen(SURFACE) }
+            }
+    }
+}
+
+private const val RECYCLER = "androidx.recyclerview.widget.RecyclerView"
+private const val BUTTON = "android.widget.Button"
+private const val SURFACE = "android.view.SurfaceView"
+
+private fun ScreenNode.isFullScreen(cls: String) =
+    className == cls && widthFraction >= 0.9f && heightFraction >= 0.75f
+
+/** Paquete -> (clave del interruptor, detector). */
+val detectors: Map<String, Pair<String, VerticalContentDetector>> = mapOf(
+    "com.instagram.android" to (BlockedApp.INSTAGRAM.key to instagramReels),
+    "com.google.android.youtube" to (BlockedApp.YOUTUBE.key to youtubeShorts),
+    "com.zhiliaoapp.musically" to (BlockedApp.TIKTOK.key to tiktok),
+    "com.ss.android.ugc.trill" to (BlockedApp.TIKTOK.key to tiktok),
+    "com.facebook.katana" to (BlockedApp.FACEBOOK.key to facebookReels),
+)
+
+enum class BlockedApp(val key: String, val label: String) {
+    INSTAGRAM("instagram", "Instagram Reels"),
+    YOUTUBE("youtube", "YouTube Shorts"),
+    TIKTOK("tiktok", "TikTok"),
+    FACEBOOK("facebook", "Facebook Reels"),
+}
+
+/**
+ * Primero atrás. Durante 600 ms se espera a que el "atrás" haga efecto;
+ * si después (hasta 2 s) seguimos en contenido vertical, se va al inicio.
+ */
+fun chooseAction(nowMs: Long, lastBackMs: Long): Exit {
+    val since = nowMs - lastBackMs
+    return when {
+        since < 600 -> Exit.WAIT
+        since < 2_000 -> Exit.HOME
+        else -> Exit.BACK
+    }
+}
+
+enum class Exit { BACK, HOME, WAIT }

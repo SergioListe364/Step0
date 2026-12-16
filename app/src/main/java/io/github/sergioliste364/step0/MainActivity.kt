@@ -1,22 +1,39 @@
 package io.github.sergioliste364.step0
 
+import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import io.github.sergioliste364.step0.vertical.BlockedApp
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,34 +43,63 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val sections = listOf(
-    "Contenido vertical" to "Reels, Shorts y TikTok",
-    "Apps bloqueadas" to "Apps que no se pueden abrir",
-    "Temporizadores" to "Tiempo de uso diario por app",
-)
-
 @Composable
 fun HomeScreen() {
     Scaffold { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).padding(16.dp),
+            Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text("Step0", style = MaterialTheme.typography.headlineLarge)
-            sections.forEach { (title, subtitle) ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(title, style = MaterialTheme.typography.titleMedium)
-                        Text(subtitle, style = MaterialTheme.typography.bodyMedium)
-                    }
+            VerticalContentCard()
+            Section("Apps bloqueadas", "Apps que no se pueden abrir")
+            Section("Temporizadores", "Tiempo de uso diario por app")
+        }
+    }
+}
+
+@Composable
+private fun VerticalContentCard() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var serviceOn by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        serviceOn = Settings.isServiceEnabled(context)
+        onPauseOrDispose {}
+    }
+    val blocked by remember { Settings.verticalBlocked(context) }.collectAsState(initial = emptySet())
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Contenido vertical", style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (serviceOn) "Servicio de accesibilidad activo" else "Servicio de accesibilidad desactivado",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (!serviceOn) {
+                Button(onClick = { context.startActivity(Intent(ACTION_ACCESSIBILITY_SETTINGS)) }) {
+                    Text("Activar en Ajustes")
+                }
+            }
+            BlockedApp.entries.forEach { app ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(app.label, Modifier.weight(1f))
+                    Switch(
+                        checked = app.key in blocked,
+                        onCheckedChange = { on -> scope.launch { Settings.setVerticalBlocked(context, app, on) } },
+                    )
                 }
             }
         }
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-private fun HomeScreenPreview() {
-    MaterialTheme { HomeScreen() }
+private fun Section(title: String, subtitle: String) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 }
