@@ -29,7 +29,8 @@
         <activity
             android:name=".BlockActivity"
             android:excludeFromRecents="true"
-            android:taskAffinity="" />
+            android:taskAffinity=""
+            android:theme="@style/Theme.Step0.Block" />
 
         <service
             android:name=".vertical.VerticalContentBlockerService"
