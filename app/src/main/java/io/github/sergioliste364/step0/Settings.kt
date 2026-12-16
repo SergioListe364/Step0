@@ -71,6 +71,14 @@ object Settings {
         }
     }
 
+    /** Marcas del onboarding: "welcome_seen", "restricted_confirmed". */
+    fun flag(context: Context, name: String): Flow<Boolean> =
+        context.dataStore.data.map { it[booleanPreferencesKey(name)] ?: false }
+
+    suspend fun setFlag(context: Context, name: String) {
+        context.dataStore.edit { it[booleanPreferencesKey(name)] = true }
+    }
+
     fun isServiceEnabled(context: Context): Boolean {
         val me = ComponentName(context, VerticalContentBlockerService::class.java)
         val list = Secure.getString(context.contentResolver, Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false

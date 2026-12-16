@@ -31,7 +31,7 @@ class BlockActivity : ComponentActivity() {
         val label = appLabel(this, pkg)
 
         setContent {
-            MaterialTheme {
+            Step0Theme {
                 BackHandler { goHome() }
                 Surface(Modifier.fillMaxSize()) {
                     Column(

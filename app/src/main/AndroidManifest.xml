@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Para pedir que Android no cierre Step0 por ahorro de energia. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
     <!-- Para listar las apps con icono en el launcher (sin QUERY_ALL_PACKAGES). -->
     <queries>
         <intent>

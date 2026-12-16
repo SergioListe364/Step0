@@ -44,7 +44,7 @@ class AppsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { MaterialTheme { AppsScreen() } }
+        setContent { Step0Theme { AppsScreen() } }
     }
 }
 
