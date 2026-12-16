@@ -1,8 +1,21 @@
 package io.github.sergioliste364.step0.onboarding
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -11,35 +24,68 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import io.github.sergioliste364.step0.CardShape
+import io.github.sergioliste364.step0.Glyph
+import io.github.sergioliste364.step0.GlyphIcon
+import io.github.sergioliste364.step0.PrimaryButton
+import io.github.sergioliste364.step0.SecondaryButton
+import io.github.sergioliste364.step0.pressable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.absoluteValue
+import kotlin.math.sin
+
+/** Contenido de una página del asistente. */
+private class Page(
+    val glyph: Glyph,
+    val title: String,
+    val body: String,
+    val action: String,
+    val onAction: () -> Unit,
+    val steps: List<String> = emptyList(),
+    val note: String? = null,
+    val secondary: String? = null,
+    val onSecondary: () -> Unit = {},
+    val canSkip: Boolean = false,
+)
 
 /**
- * Asistente de primer inicio. Enseña el primer paso pendiente; al volver de Ajustes,
- * el estado se recalcula y avanza solo.
+ * Asistente de primer inicio con páginas deslizables. Se puede volver atrás para releer un paso,
+ * pero no saltar uno pendiente: al volver de Ajustes, el estado se recalcula y avanza solo.
  */
 @Composable
 fun OnboardingScreen(
@@ -50,175 +96,309 @@ fun OnboardingScreen(
     onOpenApps: () -> Unit,
 ) {
     val context = LocalContext.current
-    val step = firstPending(state)
+    val scope = rememberCoroutineScope()
+    val steps = visibleSteps(state)
+    val pending = firstPending(state)
+    val pendingIndex = steps.indexOf(pending).coerceAtLeast(0)
+    val pager = rememberPagerState(initialPage = pendingIndex) { pendingIndex + 1 }
 
-    Scaffold { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(24.dp)) {
-            Progress(visibleSteps(state), step)
-            AnimatedContent(
-                targetState = step,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                modifier = Modifier.weight(1f),
-                label = "paso",
-            ) { current ->
-                when (current) {
-                    Step.WELCOME -> Page(
-                        glyph = Glyph.LEAF,
-                        title = "Recupera tu tiempo",
-                        body = "Step0 te saca de Reels, Shorts y TikTok sin bloquear el resto de la app, " +
-                            "y te deja bloquear apps o ponerles un tiempo al día.\n\n" +
-                            "Todo se queda en tu móvil: Step0 no tiene acceso a Internet y no recoge ningún dato.",
-                        action = "Empezar",
-                        onAction = onWelcomeSeen,
+    // Al completar un paso, pasa solo al siguiente.
+    LaunchedEffect(pendingIndex) {
+        if (pager.currentPage != pendingIndex) pager.animateScrollToPage(pendingIndex)
+    }
+
+    fun page(step: Step): Page = when (step) {
+        Step.WELCOME -> Page(
+            glyph = Glyph.LEAF,
+            title = "Recupera tu tiempo",
+            body = "Step0 te saca de Reels, Shorts y TikTok sin bloquear el resto de la app, " +
+                "y te deja bloquear apps o ponerles un tiempo al día.",
+            note = "Todo se queda en tu móvil: Step0 no tiene acceso a Internet y no recoge ningún dato.",
+            action = "Empezar",
+            onAction = onWelcomeSeen,
+        )
+        Step.RESTRICTED -> Page(
+            glyph = Glyph.LOCK,
+            title = "Permite los ajustes restringidos",
+            body = "Como Step0 no viene de Google Play, Android protege el permiso de accesibilidad.",
+            steps = listOf(
+                "Pulsa \"Abrir ajustes de Step0\".",
+                "Toca el menú ⋮ de arriba a la derecha.",
+                "Elige \"Permitir ajustes restringidos\" y confirma.",
+                "Vuelve aquí.",
+            ),
+            note = "Si no ves esa opción, intenta antes el siguiente paso: Android la enseña al bloquearlo.",
+            action = "Abrir ajustes de Step0",
+            onAction = { Permissions.openAppDetails(context) },
+            secondary = "Ya lo he hecho",
+            onSecondary = onRestrictedConfirmed,
+            canSkip = true,
+        )
+        Step.ACCESSIBILITY -> Page(
+            glyph = Glyph.EYE,
+            title = "Activa la accesibilidad",
+            body = "Es lo que permite a Step0 saber qué app tienes abierta y salir de Reels o Shorts por ti.",
+            steps = listOf(
+                "En la lista, toca \"Step0\" (a veces está en \"Apps instaladas\" o \"Servicios descargados\").",
+                "Activa el interruptor y acepta.",
+            ),
+            note = "Step0 no lee tus mensajes ni guarda lo que hay en pantalla.",
+            action = "Abrir accesibilidad",
+            onAction = { Permissions.openAccessibility(context) },
+            canSkip = true,
+        )
+        Step.BATTERY -> Page(
+            glyph = Glyph.BOLT,
+            title = "Que Android no la apague",
+            body = "Para ahorrar batería, Android puede cerrar Step0 y el bloqueo dejaría de funcionar. " +
+                "Step0 casi no gasta: solo actúa cuando abres las apps que eliges.",
+            note = Permissions.vendorNote(),
+            action = "Permitir",
+            onAction = { Permissions.requestBatteryUnrestricted(context) },
+            secondary = if (Permissions.vendorNote() != null) "Abrir ajustes de Step0" else null,
+            onSecondary = { Permissions.openAppDetails(context) },
+            canSkip = true,
+        )
+        Step.DONE -> Page(
+            glyph = Glyph.CHECK,
+            title = "Todo listo",
+            body = "Reels, Shorts, TikTok y Facebook Reels ya están bloqueados. " +
+                "En el panel puedes elegir cuáles.\n\n¿Quieres además bloquear apps o ponerles un límite diario?",
+            action = "Ir a mi panel",
+            onAction = onClose,
+            secondary = "Poner límites a apps",
+            onSecondary = onOpenApps,
+        )
+    }
+
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .statusBarsPadding()
+            .windowInsetsPadding(WindowInsets.navigationBars),
+    ) {
+        // Barra superior: progreso y "Más tarde".
+        Row(
+            Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Dots(steps.size, pager, Modifier.weight(1f))
+            val skippable = page(steps[pager.currentPage.coerceAtMost(steps.lastIndex)]).canSkip
+            AnimatedContent(skippable, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "saltar") { show ->
+                if (show) {
+                    Text(
+                        "Más tarde",
+                        Modifier.pressable(CircleShape, onClick = onClose).padding(horizontal = 12.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.onSurfaceVariant,
                     )
-                    Step.RESTRICTED -> Page(
-                        glyph = Glyph.LOCK,
-                        title = "Permite los ajustes restringidos",
-                        body = "Como Step0 no viene de Google Play, Android protege el permiso de accesibilidad.\n\n" +
-                            "1. Pulsa \"Abrir ajustes de Step0\".\n" +
-                            "2. Toca el menú ⋮ de arriba a la derecha.\n" +
-                            "3. Elige \"Permitir ajustes restringidos\" y confirma.\n" +
-                            "4. Vuelve aquí.\n\n" +
-                            "Si no ves esa opción, intenta antes el siguiente paso: Android la enseña al bloquearlo.",
-                        action = "Abrir ajustes de Step0",
-                        onAction = { Permissions.openAppDetails(context) },
-                        secondary = "Ya lo he hecho",
-                        onSecondary = onRestrictedConfirmed,
-                        onLater = onClose,
+                }
+            }
+        }
+
+        HorizontalPager(pager, Modifier.weight(1f), key = { steps[it] }) { index ->
+            val offset = (pager.currentPage - index) + pager.currentPageOffsetFraction
+            PageBody(page(steps[index]), done = index < pendingIndex, offset = offset)
+        }
+
+        // Botones: cambian con la página asentada.
+        val settled = pager.settledPage.coerceAtMost(steps.lastIndex)
+        AnimatedContent(
+            settled to (settled < pendingIndex),
+            transitionSpec = {
+                (fadeIn(tween(250, delayMillis = 60)) + slideInVertically { it / 4 }) togetherWith
+                    (fadeOut(tween(120)) + slideOutVertically { it / 4 })
+            },
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+            label = "acciones",
+        ) { (index, done) ->
+            val p = page(steps[index])
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (done) {
+                    PrimaryButton(
+                        "Seguir",
+                        onClick = { scope.launch { pager.animateScrollToPage(pendingIndex) } },
+                        modifier = Modifier.fillMaxWidth(),
+                        glyph = Glyph.ARROW,
                     )
-                    Step.ACCESSIBILITY -> Page(
-                        glyph = Glyph.EYE,
-                        title = "Activa la accesibilidad",
-                        body = "Es lo que permite a Step0 saber qué app tienes abierta y salir de Reels o Shorts por ti.\n\n" +
-                            "En la lista, toca \"Step0\" (a veces está en \"Apps instaladas\" o \"Servicios descargados\") " +
-                            "y activa el interruptor.\n\n" +
-                            "Step0 no lee tus mensajes ni guarda lo que hay en pantalla.",
-                        action = "Abrir accesibilidad",
-                        onAction = { Permissions.openAccessibility(context) },
-                        onLater = onClose,
-                    )
-                    Step.BATTERY -> Page(
-                        glyph = Glyph.BOLT,
-                        title = "Que Android no la apague",
-                        body = "Para ahorrar batería, Android puede cerrar Step0 y el bloqueo dejaría de funcionar. " +
-                            "Step0 casi no gasta: solo actúa cuando abres las apps que eliges." +
-                            (Permissions.vendorNote()?.let { "\n\n$it" } ?: ""),
-                        action = "Permitir",
-                        onAction = { Permissions.requestBatteryUnrestricted(context) },
-                        secondary = if (Permissions.vendorNote() != null) "Abrir ajustes de Step0" else null,
-                        onSecondary = { Permissions.openAppDetails(context) },
-                        onLater = onClose,
-                    )
-                    Step.DONE -> Page(
-                        glyph = Glyph.CHECK,
-                        title = "Todo listo",
-                        body = "Reels, Shorts, TikTok y Facebook Reels ya están bloqueados. " +
-                            "En la pantalla principal puedes elegir cuáles.\n\n" +
-                            "¿Quieres además bloquear apps o ponerles un límite diario?",
-                        action = "Ir a Step0",
-                        onAction = onClose,
-                        secondary = "Poner límites a apps",
-                        onSecondary = onOpenApps,
-                    )
+                } else {
+                    PrimaryButton(p.action, p.onAction, Modifier.fillMaxWidth(), glyph = Glyph.ARROW)
+                    if (p.secondary != null) SecondaryButton(p.secondary, p.onSecondary, Modifier.fillMaxWidth())
                 }
             }
         }
     }
 }
 
+/** Puntos de progreso: el actual se estira en una pastilla. */
 @Composable
-private fun Progress(steps: List<Step>, current: Step) {
-    val index = steps.indexOf(current)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        steps.forEachIndexed { i, _ ->
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (i <= index) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surfaceContainerHighest,
-                    ),
+private fun Dots(count: Int, pager: PagerState, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(count) { i ->
+            val active = i == pager.currentPage
+            val reachable = i < pager.pageCount
+            val w by animateDpAsState(if (active) 24.dp else 8.dp, label = "ancho")
+            val c by animateColorAsState(
+                when {
+                    active -> colors.primary
+                    reachable -> colors.primary.copy(alpha = 0.4f)
+                    else -> colors.surfaceContainerHighest
+                },
+                label = "color",
             )
+            Box(Modifier.width(w).height(8.dp).clip(CircleShape).background(c))
         }
     }
 }
 
 @Composable
-private fun Page(
-    glyph: Glyph,
-    title: String,
-    body: String,
-    action: String,
-    onAction: () -> Unit,
-    secondary: String? = null,
-    onSecondary: () -> Unit = {},
-    onLater: (() -> Unit)? = null,
-) {
-    Column(Modifier.fillMaxSize()) {
+private fun PageBody(page: Page, done: Boolean, offset: Float) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp),
+    ) {
+        // Paralaje: la ilustración se mueve más despacio que el texto.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(260.dp)
+                .graphicsLayer {
+                    translationX = offset * size.width * 0.45f
+                    alpha = 1f - offset.absoluteValue.coerceIn(0f, 1f) * 0.8f
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Orb(page.glyph, done || page.glyph == Glyph.CHECK)
+        }
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 48.dp),
+            Modifier.graphicsLayer { alpha = 1f - offset.absoluteValue.coerceIn(0f, 1f) },
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            GlyphBadge(glyph)
-            Spacer(Modifier.height(8.dp))
-            Text(title, style = MaterialTheme.typography.headlineMedium)
-            Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (done) DoneChip()
+            Text(page.title, style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
+            Text(page.body, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+            if (page.steps.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    page.steps.forEachIndexed { i, s -> NumberedStep(i + 1, s) }
+                }
+            }
+            page.note?.let { Note(it) }
+            Spacer(Modifier.height(16.dp))
         }
-        Button(onClick = onAction, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(action) }
-        if (secondary != null) {
-            TextButton(onClick = onSecondary, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(secondary) }
+    }
+}
+
+@Composable
+private fun DoneChip() {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.clip(CircleShape).background(colors.primaryContainer).padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        GlyphIcon(Glyph.CHECK, colors.onPrimaryContainer, size = 14.dp)
+        Text("Hecho", style = MaterialTheme.typography.labelMedium, color = colors.onPrimaryContainer)
+    }
+}
+
+@Composable
+private fun NumberedStep(n: Int, text: String) {
+    val colors = MaterialTheme.colorScheme
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+        Box(
+            Modifier.size(28.dp).clip(CircleShape).background(colors.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) { Text("$n", style = MaterialTheme.typography.labelMedium, color = colors.onSurface) }
+        Text(text, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+    }
+}
+
+@Composable
+private fun Note(text: String) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clip(CardShape).background(colors.surfaceContainer).padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        GlyphIcon(Glyph.SHIELD, colors.primary, size = 20.dp)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+    }
+}
+
+/**
+ * Ilustración: el icono flota dentro de un orbe con anillos que giran despacio.
+ * En los pasos hechos, la marca de verificación se dibuja sola.
+ */
+@Composable
+private fun Orb(glyph: Glyph, celebrate: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val t = rememberInfiniteTransition(label = "orbe")
+    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(24000, easing = LinearEasing)), label = "giro")
+    val breath by t.animateFloat(0f, 1f, infiniteRepeatable(tween(3200, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "respiro")
+    val float by t.animateFloat(0f, (2 * Math.PI).toFloat(), infiniteRepeatable(tween(4000, easing = LinearEasing)), label = "flota")
+
+    val pop = remember { Animatable(0.6f) }
+    LaunchedEffect(Unit) {
+        delay(100)
+        pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 200f))
+    }
+    val draw = remember { Animatable(0f) }
+    LaunchedEffect(celebrate) {
+        if (celebrate) {
+            delay(250)
+            draw.animateTo(1f, tween(700, easing = FastOutSlowInEasing))
         }
-        if (onLater != null) {
-            TextButton(onClick = onLater, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Más tarde", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+
+    Box(Modifier.size(240.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val c = center
+            val r = size.minDimension / 2
+            // Halo que respira.
+            drawCircle(colors.primary.copy(alpha = 0.06f + 0.05f * breath), r * (0.86f + 0.08f * breath), c)
+            drawCircle(colors.primary.copy(alpha = 0.10f), r * 0.62f, c)
+            // Anillo discontinuo que gira.
+            rotate(spin, c) {
+                drawCircle(
+                    colors.primary.copy(alpha = 0.35f),
+                    r * 0.78f,
+                    c,
+                    style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 14.dp.toPx()))),
+                )
+                // Satélite.
+                drawCircle(colors.primary, 5.dp.toPx(), Offset(c.x + r * 0.78f, c.y))
+            }
+            rotate(-spin * 0.6f, c) {
+                drawCircle(colors.primary.copy(alpha = 0.6f), 3.dp.toPx(), Offset(c.x, c.y - r * 0.95f))
+            }
+            if (celebrate && draw.value > 0f) {
+                // Onda de celebración.
+                drawCircle(colors.primary.copy(alpha = 0.3f * (1f - draw.value)), r * (0.5f + 0.5f * draw.value), c, style = Stroke(3.dp.toPx()))
+            }
+        }
+        Box(
+            Modifier
+                .size(112.dp)
+                .graphicsLayer { translationY = sin(float) * 6.dp.toPx() }
+                .clip(CircleShape)
+                .background(if (celebrate) colors.primary else colors.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            val tint = if (celebrate) colors.onPrimary else colors.onPrimaryContainer
+            if (celebrate) {
+                Box(Modifier.graphicsLayer { alpha = draw.value; scaleX = 0.6f + 0.4f * draw.value; scaleY = 0.6f + 0.4f * draw.value }) {
+                    GlyphIcon(Glyph.CHECK, tint, size = 48.dp)
+                }
+            } else {
+                GlyphIcon(glyph, tint, size = 48.dp)
             }
         }
     }
 }
 
-private enum class Glyph { LEAF, LOCK, EYE, BOLT, CHECK }
-
-/** Icono de línea dibujado a mano: mismo grosor en todos, un solo color. */
-@Composable
-private fun GlyphBadge(glyph: Glyph) {
-    val color = MaterialTheme.colorScheme.primary
-    Box(
-        Modifier.size(72.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.size(32.dp)) { drawGlyph(glyph, color) }
-    }
-}
-
-private fun DrawScope.drawGlyph(glyph: Glyph, color: Color) {
-    val w = size.width
-    val stroke = Stroke(width = w * 0.09f, cap = StrokeCap.Round)
-    fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
-        drawLine(color, Offset(x1 * w, y1 * w), Offset(x2 * w, y2 * w), stroke.width, StrokeCap.Round)
-    when (glyph) {
-        Glyph.LEAF -> {
-            drawArc(color, 180f, 180f, false, Offset(0.1f * w, 0.1f * w), size * 0.8f, style = stroke)
-            line(0.5f, 0.1f, 0.5f, 0.95f)
-            line(0.5f, 0.55f, 0.75f, 0.35f)
-        }
-        Glyph.LOCK -> {
-            drawRoundRect(color, Offset(0.15f * w, 0.45f * w), size.copy(0.7f * w, 0.5f * w), style = stroke)
-            drawArc(color, 180f, 180f, false, Offset(0.28f * w, 0.1f * w), size.copy(0.44f * w, 0.6f * w), style = stroke)
-        }
-        Glyph.EYE -> {
-            drawOval(color, Offset(0.05f * w, 0.25f * w), size.copy(0.9f * w, 0.5f * w), style = stroke)
-            drawCircle(color, 0.12f * w, center, style = stroke)
-        }
-        Glyph.BOLT -> {
-            line(0.6f, 0.05f, 0.3f, 0.55f)
-            line(0.3f, 0.55f, 0.7f, 0.45f)
-            line(0.7f, 0.45f, 0.4f, 0.95f)
-        }
-        Glyph.CHECK -> {
-            line(0.15f, 0.55f, 0.4f, 0.8f)
-            line(0.4f, 0.8f, 0.85f, 0.25f)
-        }
-    }
-}
