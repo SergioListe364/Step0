@@ -32,3 +32,5 @@ Android no deja a otras apps saber qué pantalla estás viendo dentro de Instagr
 ## Licencia
 
 [GPL-3.0](LICENSE).
+
+La tipografía [Manrope](https://github.com/sharanda/manrope) va incluida en la app bajo la licencia SIL Open Font License 1.1.
