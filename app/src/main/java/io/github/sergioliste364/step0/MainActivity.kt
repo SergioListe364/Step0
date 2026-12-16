@@ -1,10 +1,20 @@
 package io.github.sergioliste364.step0
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -43,23 +53,47 @@ private fun App() {
     }
     val seen = welcomeSeen ?: return // aún cargando
     val state = remember(seen, restrictedConfirmed, resumes) { Permissions.state(context, seen, restrictedConfirmed) }
-    var onboarding by rememberSaveable { mutableStateOf(firstPending(state) != Step.DONE) }
+    var screen by rememberSaveable {
+        mutableStateOf(if (firstPending(state) != Step.DONE) Screen.ONBOARDING else Screen.HOME)
+    }
+    BackHandler(enabled = screen == Screen.APPS) { screen = Screen.HOME }
 
-    if (onboarding) {
-        OnboardingScreen(
-            state = state,
-            onWelcomeSeen = { scope.launch { Settings.setFlag(context, WELCOME) } },
-            onRestrictedConfirmed = { scope.launch { Settings.setFlag(context, RESTRICTED) } },
-            onClose = { onboarding = false },
-        )
-    } else {
-        HomeScreen(
-            state,
-            onFix = { onboarding = true },
-            onOpenApps = { context.startActivity(Intent(context, AppsActivity::class.java)) },
-        )
+    AnimatedContent(
+        targetState = screen,
+        transitionSpec = {
+            if (initialState == Screen.ONBOARDING || targetState == Screen.ONBOARDING) {
+                // Del asistente al panel (y al revés): fundido con un ligero zoom.
+                (fadeIn(tween(400, delayMillis = 80)) + scaleIn(tween(500), initialScale = 0.94f)) togetherWith
+                    (fadeOut(tween(200)) + scaleOut(tween(300), targetScale = 1.04f))
+            } else {
+                // Entre pantallas: la nueva entra desde el lado y la anterior se aparta un poco.
+                val forward = targetState.ordinal > initialState.ordinal
+                (slideInHorizontally(softSpring()) { if (forward) it else -it / 4 } + fadeIn(tween(250))) togetherWith
+                    (slideOutHorizontally(softSpring()) { if (forward) -it / 4 else it } + fadeOut(tween(250)))
+            }.using(SizeTransform(clip = false))
+        },
+        label = "pantalla",
+    ) { current ->
+        when (current) {
+            Screen.ONBOARDING -> OnboardingScreen(
+                state = state,
+                onWelcomeSeen = { scope.launch { Settings.setFlag(context, WELCOME) } },
+                onRestrictedConfirmed = { scope.launch { Settings.setFlag(context, RESTRICTED) } },
+                onClose = { screen = Screen.HOME },
+                onOpenApps = { screen = Screen.APPS },
+            )
+            Screen.HOME -> HomeScreen(
+                state,
+                onFix = { screen = Screen.ONBOARDING },
+                onOpenApps = { screen = Screen.APPS },
+            )
+            Screen.APPS -> AppsScreen(onBack = { screen = Screen.HOME })
+        }
     }
 }
+
+/** Pantallas, en orden de profundidad (para el sentido de la transición). */
+private enum class Screen { ONBOARDING, HOME, APPS }
 
 private const val WELCOME = "welcome_seen"
 private const val RESTRICTED = "restricted_confirmed"

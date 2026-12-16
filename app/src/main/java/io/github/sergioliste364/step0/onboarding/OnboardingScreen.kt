@@ -1,6 +1,5 @@
 package io.github.sergioliste364.step0.onboarding
 
-import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,7 +36,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import io.github.sergioliste364.step0.AppsActivity
 
 /**
  * Asistente de primer inicio. Enseña el primer paso pendiente; al volver de Ajustes,
@@ -49,6 +47,7 @@ fun OnboardingScreen(
     onWelcomeSeen: () -> Unit,
     onRestrictedConfirmed: () -> Unit,
     onClose: () -> Unit,
+    onOpenApps: () -> Unit,
 ) {
     val context = LocalContext.current
     val step = firstPending(state)
@@ -119,10 +118,7 @@ fun OnboardingScreen(
                         action = "Ir a Step0",
                         onAction = onClose,
                         secondary = "Poner límites a apps",
-                        onSecondary = {
-                            onClose()
-                            context.startActivity(Intent(context, AppsActivity::class.java))
-                        },
+                        onSecondary = onOpenApps,
                     )
                 }
             }
