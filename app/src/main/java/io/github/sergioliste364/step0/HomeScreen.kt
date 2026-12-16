@@ -236,13 +236,13 @@ private fun HeroCard(timers: List<Timer>, filters: Int, blocked: Int, modifier: 
                 Row(verticalAlignment = Alignment.Bottom) {
                     RollingNumber(
                         if (total) timers.sumOf { it.usedMin } else filters + blocked,
-                        MaterialTheme.typography.displayLarge,
+                        MaterialTheme.typography.displayMedium,
                         Ink.content,
                     )
                     if (total) {
                         Text(
                             "min",
-                            Modifier.padding(start = 6.dp, bottom = 12.dp),
+                            Modifier.padding(start = 6.dp, bottom = 10.dp),
                             style = MaterialTheme.typography.titleLarge,
                             color = Ink.muted,
                         )

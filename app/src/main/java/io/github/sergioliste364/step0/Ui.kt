@@ -221,7 +221,7 @@ fun Toggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modif
     val colors = MaterialTheme.colorScheme
     val track by animateColorAsState(if (checked) colors.primary else colors.surfaceContainerHighest, label = "pista")
     val thumb by animateColorAsState(if (checked) colors.onPrimary else colors.outline, label = "botón")
-    val x by animateDpAsState(if (checked) 22.dp else 0.dp, spring(dampingRatio = 0.6f, stiffness = 500f), label = "posición")
+    val x by animateDpAsState(if (checked) 20.dp else 0.dp, spring(dampingRatio = 0.6f, stiffness = 500f), label = "posición")
     val grow by animateDpAsState(if (checked) 24.dp else 18.dp, softSpring(), label = "tamaño")
     Box(
         modifier
@@ -302,12 +302,14 @@ fun ProgressRings(
     overColor: Color = MaterialTheme.colorScheme.error,
 ) {
     val animated = values.mapIndexed { i, target ->
-        val anim = remember { Animatable(0f) }
-        LaunchedEffect(target) {
-            delay(150L + i * 120L)
-            anim.animateTo(target.coerceAtLeast(0f), tween(1100, easing = FastOutSlowInEasing))
+        key(i) {
+            val anim = remember { Animatable(0f) }
+            LaunchedEffect(target) {
+                delay(150L + i * 120L)
+                anim.animateTo(target.coerceAtLeast(0f), tween(1100, easing = FastOutSlowInEasing))
+            }
+            anim.value
         }
-        anim.value
     }
     Canvas(modifier) {
         val w = stroke.toPx()
