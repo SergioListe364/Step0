@@ -30,11 +30,6 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".BlockActivity"
-            android:excludeFromRecents="true"
-            android:taskAffinity="" />
-
         <receiver
             android:name=".WeeklyReportReceiver"
             android:exported="false" />

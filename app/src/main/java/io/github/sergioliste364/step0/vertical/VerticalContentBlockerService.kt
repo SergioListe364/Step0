@@ -1,7 +1,6 @@
 package io.github.sergioliste364.step0.vertical
 
 import android.accessibilityservice.AccessibilityService
-import android.content.Intent
 import android.graphics.Rect
 import android.os.Handler
 import android.os.HandlerThread
@@ -11,7 +10,8 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
-import io.github.sergioliste364.step0.BlockActivity
+import io.github.sergioliste364.step0.BlockKind
+import io.github.sergioliste364.step0.BlockOverlay
 import io.github.sergioliste364.step0.WeeklyReport
 import io.github.sergioliste364.step0.Settings
 import io.github.sergioliste364.step0.appLabel
@@ -59,6 +59,7 @@ class VerticalContentBlockerService : AccessibilityService() {
     private val detectHandler = Handler(detectThread.looper)
     private val detecting = AtomicBoolean(false)
     @Volatile private var lastFocusMs = 0L
+    private val overlay by lazy { BlockOverlay(this) }
 
     override fun onServiceConnected() {
         running = true
@@ -154,13 +155,9 @@ class VerticalContentBlockerService : AccessibilityService() {
         }
         stopCounting()
         countStop()
-        startActivity(
-            Intent(this, BlockActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                .putExtra(BlockActivity.EXTRA_PKG, pkg)
-                .putExtra(BlockActivity.EXTRA_LIMIT_REACHED, v == Verdict.LIMIT_REACHED)
-                .putExtra(BlockActivity.EXTRA_USED_MS, used),
-        )
+        // Primero al inicio (siempre funciona), y encima la pantalla de Step0.
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        overlay.show(pkg, if (v == Verdict.LIMIT_REACHED) BlockKind.LIMIT else BlockKind.BLOCKED, used)
         return false
     }
 
@@ -214,14 +211,7 @@ class VerticalContentBlockerService : AccessibilityService() {
         countStop()
         // Con un pequeño margen, para que el "atrás" llegue a la app y no a esta pantalla.
         handler.postDelayed({
-            runCatching {
-                startActivity(
-                    Intent(this, BlockActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                        .putExtra(BlockActivity.EXTRA_PKG, pkg)
-                        .putExtra(BlockActivity.EXTRA_VERTICAL, true),
-                )
-            }
+            runCatching { overlay.show(pkg, BlockKind.VERTICAL) }
         }, 350)
     }
 
@@ -229,6 +219,7 @@ class VerticalContentBlockerService : AccessibilityService() {
 
     override fun onDestroy() {
         running = false
+        runCatching { overlay.hide() }
         runCatching { stopCounting() }
         scope.cancel()
         detectThread.quitSafely()

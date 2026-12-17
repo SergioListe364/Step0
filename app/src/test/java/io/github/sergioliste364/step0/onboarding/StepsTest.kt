@@ -48,6 +48,14 @@ class StepsTest {
         assertTrue(Step.NOTIFICATIONS in visibleSteps(fresh.copy(notificationsAllowed = false)))
     }
 
+    @Test fun xiaomiGetsItsOwnStepAfterBattery() {
+        val s = fresh.copy(welcomeSeen = true, accessibilityOn = true, batteryUnrestricted = true, isXiaomi = true)
+        assertEquals(Step.XIAOMI, firstPending(s))
+        assertTrue(Step.XIAOMI in visibleSteps(s))
+        assertEquals(Step.DONE, firstPending(s.copy(xiaomiConfirmed = true)))
+        assertFalse(Step.XIAOMI in visibleSteps(fresh))
+    }
+
     @Test fun lostPermissionReopensItsStep() {
         val done = fresh.copy(welcomeSeen = true, restrictedConfirmed = true, accessibilityOn = true, batteryUnrestricted = true)
         assertFalse(missingPermission(done))

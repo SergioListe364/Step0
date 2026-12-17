@@ -61,14 +61,15 @@ private fun App() {
     val welcomeSeen by remember { Settings.flag(context, WELCOME) }.collectAsState(initial = null)
     val restrictedConfirmed by remember { Settings.flag(context, RESTRICTED) }.collectAsState(initial = false)
     val notificationsAsked by remember { Settings.flag(context, NOTIFICATIONS_ASKED) }.collectAsState(initial = false)
+    val xiaomiConfirmed by remember { Settings.flag(context, XIAOMI_DONE) }.collectAsState(initial = false)
     var resumes by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
         resumes++
         onPauseOrDispose {}
     }
     val seen = welcomeSeen ?: return // aún cargando
-    val base = remember(seen, restrictedConfirmed, notificationsAsked, resumes) {
-        Permissions.state(context, seen, restrictedConfirmed, notificationsAsked)
+    val base = remember(seen, restrictedConfirmed, notificationsAsked, xiaomiConfirmed, resumes) {
+        Permissions.state(context, seen, restrictedConfirmed, notificationsAsked, xiaomiConfirmed)
     }
     // Activada en Ajustes pero sin correr: Android la paró. Se mira con margen por si aún está arrancando.
     val stuck by produceState(false, base, resumes) {
@@ -85,7 +86,8 @@ private fun App() {
     // Con todo configurado, Step0 no sale en recientes: muchas marcas fuerzan el cierre de lo que
     // se desliza ahí, y Android apaga la accesibilidad de una app cerrada a la fuerza.
     // Durante el asistente sí sale, para poder volver desde Ajustes.
-    val hideFromRecents = screen != Screen.ONBOARDING
+    // En Xiaomi no: allí lo que protege es el candado de recientes, y para ponerlo hace falta la tarjeta.
+    val hideFromRecents = screen != Screen.ONBOARDING && !state.isXiaomi
     LaunchedEffect(hideFromRecents) {
         setExcludeFromRecents(context, hideFromRecents)
         (context as? MainActivity)?.removeOnLeave = hideFromRecents
@@ -116,6 +118,7 @@ private fun App() {
                 state = state,
                 onWelcomeSeen = { scope.launch { Settings.setFlag(context, WELCOME) } },
                 onRestrictedConfirmed = { scope.launch { Settings.setFlag(context, RESTRICTED) } },
+                onXiaomiConfirmed = { scope.launch { Settings.setFlag(context, XIAOMI_DONE) } },
                 onNotificationsAsked = {
                     scope.launch { Settings.setFlag(context, NOTIFICATIONS_ASKED) }
                     WeeklyReport.schedule(context)
@@ -152,6 +155,7 @@ private enum class Screen { ONBOARDING, HOME, APPS, LIFE }
 private const val WELCOME = "welcome_seen"
 private const val RESTRICTED = "restricted_confirmed"
 private const val NOTIFICATIONS_ASKED = "notifications_asked"
+private const val XIAOMI_DONE = "xiaomi_done"
 
 private fun setExcludeFromRecents(context: Context, exclude: Boolean) = runCatching {
     context.getSystemService(ActivityManager::class.java).appTasks.forEach { it.setExcludeFromRecents(exclude) }

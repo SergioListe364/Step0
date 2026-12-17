@@ -1,0 +1,100 @@
+package io.github.sergioliste364.step0
+
+import android.accessibilityservice.AccessibilityService
+import android.graphics.PixelFormat
+import android.os.Build
+import android.view.KeyEvent
+import android.view.WindowManager
+import android.widget.FrameLayout
+import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+
+/**
+ * La pantalla de bloqueo la dibuja el propio servicio de accesibilidad, encima de todo.
+ * No abre ninguna actividad: así no depende de que el sistema deje abrir pantallas desde
+ * segundo plano (Xiaomi/HyperOS lo bloquea sin avisar) y no deja nada en recientes.
+ */
+class BlockOverlay(private val service: AccessibilityService) {
+    private val windows = service.getSystemService(WindowManager::class.java)
+    private var root: FrameLayout? = null
+    private var owner: OverlayOwner? = null
+
+    val isShowing get() = root != null
+
+    fun show(pkg: String, kind: BlockKind, usedMs: Long = 0) {
+        hide()
+        val label = appLabel(service, pkg)
+        val owner = OverlayOwner().also { it.start() }
+        val compose = ComposeView(service).apply {
+            setContent { Step0Theme { BlockScreen(pkg, label, kind, usedMs, ::hide) } }
+        }
+        val frame = object : FrameLayout(service) {
+            // "Atrás" cierra la pantalla, igual que el botón.
+            override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+                if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+                    if (event.action == KeyEvent.ACTION_UP) hide()
+                    return true
+                }
+                return super.dispatchKeyEvent(event)
+            }
+        }
+        frame.setViewTreeLifecycleOwner(owner)
+        frame.setViewTreeSavedStateRegistryOwner(owner)
+        frame.addView(compose)
+
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            title = WINDOW_TITLE
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        runCatching {
+            windows.addView(frame, params)
+            root = frame
+            this.owner = owner
+        }.onFailure { owner.stop() }
+    }
+
+    fun hide() {
+        val r = root ?: return
+        root = null
+        runCatching { windows.removeView(r) }
+        owner?.stop()
+        owner = null
+    }
+
+    companion object {
+        /** Nombre de la ventana (lo busca la prueba del emulador). */
+        const val WINDOW_TITLE = "Step0Block"
+    }
+}
+
+/** Ciclo de vida mínimo para poder usar Compose en una ventana que no es de una actividad. */
+private class OverlayOwner : SavedStateRegistryOwner {
+    private val registry = LifecycleRegistry(this)
+    private val controller = SavedStateRegistryController.create(this)
+    override val lifecycle: Lifecycle get() = registry
+    override val savedStateRegistry get() = controller.savedStateRegistry
+
+    fun start() {
+        controller.performAttach()
+        controller.performRestore(null)
+        registry.currentState = Lifecycle.State.RESUMED
+    }
+
+    fun stop() {
+        registry.currentState = Lifecycle.State.DESTROYED
+    }
+}
+

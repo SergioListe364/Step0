@@ -66,6 +66,7 @@ import io.github.sergioliste364.step0.CardShape
 import io.github.sergioliste364.step0.Glyph
 import io.github.sergioliste364.step0.GlyphIcon
 import io.github.sergioliste364.step0.PrimaryButton
+import io.github.sergioliste364.step0.QuietButton
 import io.github.sergioliste364.step0.SecondaryButton
 import io.github.sergioliste364.step0.pressable
 import kotlinx.coroutines.delay
@@ -84,6 +85,8 @@ private class Page(
     val note: String? = null,
     val secondary: String? = null,
     val onSecondary: () -> Unit = {},
+    val tertiary: String? = null,
+    val onTertiary: () -> Unit = {},
     val canSkip: Boolean = false,
 )
 
@@ -96,6 +99,7 @@ fun OnboardingScreen(
     state: PermState,
     onWelcomeSeen: () -> Unit,
     onRestrictedConfirmed: () -> Unit,
+    onXiaomiConfirmed: () -> Unit,
     onNotificationsAsked: () -> Unit,
     onClose: () -> Unit,
     onOpenApps: () -> Unit,
@@ -171,6 +175,25 @@ fun OnboardingScreen(
             onAction = { Permissions.requestBatteryUnrestricted(context) },
             secondary = if (Permissions.vendorNote() != null) "Abrir ajustes de Step0" else null,
             onSecondary = { Permissions.openAppDetails(context) },
+            canSkip = true,
+        )
+        Step.XIAOMI -> Page(
+            glyph = Glyph.SHIELD,
+            title = "Tres ajustes de Xiaomi",
+            body = "HyperOS cierra a la fuerza las apps para ahorrar batería, y al hacerlo Android apaga la accesibilidad de Step0. " +
+                "Con estos tres ajustes, Xiaomi la deja en paz.",
+            steps = listOf(
+                "Inicio automático: actívalo para Step0.",
+                "Ahorro de batería de Step0: elige \"Sin restricciones\".",
+                "En recientes, mantén pulsada la tarjeta de Step0 y toca el candado.",
+            ),
+            note = "Si algún día Step0 deja de bloquear, el panel te avisará y te dirá qué reactivar.",
+            action = "Abrir inicio automático",
+            onAction = { Permissions.openXiaomiAutostart(context) },
+            secondary = "Abrir ahorro de batería",
+            onSecondary = { Permissions.openXiaomiBattery(context) },
+            tertiary = "Ya lo he hecho",
+            onTertiary = onXiaomiConfirmed,
             canSkip = true,
         )
         Step.NOTIFICATIONS -> Page(
@@ -263,6 +286,7 @@ fun OnboardingScreen(
                 } else {
                     PrimaryButton(p.action, p.onAction, Modifier.fillMaxWidth(), glyph = Glyph.ARROW)
                     if (p.secondary != null) SecondaryButton(p.secondary, p.onSecondary, Modifier.fillMaxWidth())
+                    if (p.tertiary != null) QuietButton(p.tertiary, p.onTertiary, Modifier.fillMaxWidth())
                 }
             }
         }

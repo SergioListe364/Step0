@@ -54,6 +54,8 @@ visible_step0_tasks() {
 }
 
 focus() { adb shell dumpsys window | grep -E "mCurrentFocus" | head -1; }
+# La pantalla de bloqueo es una ventana del servicio llamada Step0Block (no una actividad).
+overlay_shown() { adb shell dumpsys window windows | grep -q "Step0Block"; }
 
 # Abre la app objetivo y mira si sale la pantalla de bloqueo.
 check_block() {
@@ -63,7 +65,7 @@ check_block() {
   local ok=0
   for _ in $(seq 1 10); do
     sleep 1
-    if focus | grep -q BlockActivity; then ok=1; break; fi
+    if overlay_shown; then ok=1; break; fi
   done
   log "Proceso de Step0: $(adb shell pidof $PKG || echo 'ninguno')"
   if [ $ok = 1 ]; then
@@ -72,6 +74,9 @@ check_block() {
     log "FAIL - $name: NO bloqueado ($(focus))"
     FAIL=1
   fi
+  # "Atrás" cierra la pantalla de bloqueo.
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+  if overlay_shown; then log "FAIL - $name: la pantalla de bloqueo no se cierra con atrás"; FAIL=1; fi
   adb shell input keyevent KEYCODE_HOME; sleep 2
   if [ -n "$(visible_step0_tasks)" ]; then
     log "FAIL - $name: queda una tarjeta de Step0 en recientes"; FAIL=1

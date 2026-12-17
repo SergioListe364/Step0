@@ -1,11 +1,5 @@
 package io.github.sergioliste364.step0
 
-import android.content.Intent
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -40,61 +34,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.limits.formatMinutes
 
-/** Pantalla que tapa una app bloqueada o con el límite de hoy agotado. Clara y tranquila. */
-class BlockActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        val pkg = intent.getStringExtra(EXTRA_PKG).orEmpty()
-        val vertical = intent.getBooleanExtra(EXTRA_VERTICAL, false)
-        val limitReached = intent.getBooleanExtra(EXTRA_LIMIT_REACHED, false)
-        val used = intent.getLongExtra(EXTRA_USED_MS, 0)
-        val label = appLabel(this, pkg)
-        val kind = when {
-            vertical -> Kind.VERTICAL
-            limitReached -> Kind.LIMIT
-            else -> Kind.BLOCKED
-        }
-        // En contenido vertical la app sigue permitida: "Vale" te devuelve a ella, ya fuera del vídeo.
-        val leave: () -> Unit = if (vertical) ::finishAndRemoveTask else ::goHome
-
-        setContent {
-            Step0Theme {
-                BackHandler { leave() }
-                BlockScreen(pkg, label, kind, used, leave)
-            }
-        }
-    }
-
-    private fun goHome() {
-        startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        finishAndRemoveTask()
-    }
-
-    /**
-     * Fuera de la vista no pinta nada, y si se quedara en recientes alguien podría deslizarla:
-     * en muchas marcas eso cierra Step0 a la fuerza y Android le apaga la accesibilidad.
-     */
-    override fun onStop() {
-        super.onStop()
-        if (!isChangingConfigurations) finishAndRemoveTask()
-    }
-
-    companion object {
-        const val EXTRA_PKG = "pkg"
-        const val EXTRA_LIMIT_REACHED = "limit_reached"
-        const val EXTRA_USED_MS = "used_ms"
-        const val EXTRA_VERTICAL = "vertical"
-    }
-}
-
-private enum class Kind { VERTICAL, BLOCKED, LIMIT }
+/** Por qué se enseña la pantalla. */
+enum class BlockKind { VERTICAL, BLOCKED, LIMIT }
 
 /** Una respiración: 4 s inhalar, 4 s exhalar. */
 private const val BREATH_MS = 4000
 
 @Composable
-private fun BlockScreen(pkg: String, label: String, kind: Kind, usedMs: Long, onLeave: () -> Unit) {
+fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, onLeave: () -> Unit) {
     val ink = Ink
     Column(
         Modifier
@@ -125,9 +72,9 @@ private fun BlockScreen(pkg: String, label: String, kind: Kind, usedMs: Long, on
         ) {
             Text(
                 when (kind) {
-                    Kind.VERTICAL -> "Enfócate"
-                    Kind.BLOCKED -> "Ahora no es el momento"
-                    Kind.LIMIT -> "Se te acabó el tiempo"
+                    BlockKind.VERTICAL -> "Enfócate"
+                    BlockKind.BLOCKED -> "Ahora no es el momento"
+                    BlockKind.LIMIT -> "Se te acabó el tiempo"
                 },
                 style = MaterialTheme.typography.headlineLarge,
                 color = ink.content,
@@ -135,9 +82,9 @@ private fun BlockScreen(pkg: String, label: String, kind: Kind, usedMs: Long, on
             )
             Text(
                 when (kind) {
-                    Kind.VERTICAL -> "Ahora no es el momento para vídeos cortos."
-                    Kind.BLOCKED -> "$label está bloqueada."
-                    Kind.LIMIT -> "Hoy ya has usado ${formatMinutes(usedMs)} de $label. Mañana más."
+                    BlockKind.VERTICAL -> "Ahora no es el momento para vídeos cortos."
+                    BlockKind.BLOCKED -> "$label está bloqueada."
+                    BlockKind.LIMIT -> "Hoy ya has usado ${formatMinutes(usedMs)} de $label. Mañana más."
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 color = ink.muted,
@@ -149,7 +96,7 @@ private fun BlockScreen(pkg: String, label: String, kind: Kind, usedMs: Long, on
 
         Spacer(Modifier.height(16.dp))
         PrimaryButton(
-            if (kind == Kind.VERTICAL) "Vale" else "Volver al inicio",
+            "Vale",
             onLeave,
             Modifier.fillMaxWidth().enter(4),
             container = ink.accent,

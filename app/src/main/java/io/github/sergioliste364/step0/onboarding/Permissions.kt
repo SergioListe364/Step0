@@ -15,7 +15,13 @@ import io.github.sergioliste364.step0.vertical.VerticalContentBlockerService
 /** Comprobaciones y accesos directos a los ajustes del sistema. */
 object Permissions {
 
-    fun state(context: Context, welcomeSeen: Boolean, restrictedConfirmed: Boolean, notificationsAsked: Boolean) = PermState(
+    fun state(
+        context: Context,
+        welcomeSeen: Boolean,
+        restrictedConfirmed: Boolean,
+        notificationsAsked: Boolean,
+        xiaomiConfirmed: Boolean,
+    ) = PermState(
         welcomeSeen = welcomeSeen,
         needsRestricted = needsRestricted(context),
         restrictedConfirmed = restrictedConfirmed,
@@ -24,7 +30,30 @@ object Permissions {
             .isIgnoringBatteryOptimizations(context.packageName),
         notificationsAllowed = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
         notificationsAsked = notificationsAsked,
+        isXiaomi = isXiaomi(),
+        xiaomiConfirmed = xiaomiConfirmed,
     )
+
+    fun isXiaomi(): Boolean = Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redmi", "poco")
+
+    /** Xiaomi: Seguridad > Permisos > Inicio automático. */
+    fun openXiaomiAutostart(context: Context) {
+        val ok = context.open(
+            Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+        )
+        if (!ok) openAppDetails(context)
+    }
+
+    /** Xiaomi: ahorro de batería de Step0 (para elegir "Sin restricciones"). */
+    fun openXiaomiBattery(context: Context) {
+        val ok = context.open(
+            Intent("miui.intent.action.HIDDEN_APPS_CONFIG_ACTIVITY")
+                .setClassName("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity")
+                .putExtra("package_name", context.packageName)
+                .putExtra("package_label", "Step0"),
+        )
+        if (!ok) openAppDetails(context)
+    }
 
     private fun needsRestricted(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
@@ -60,7 +89,6 @@ object Permissions {
 
     /** Ajuste extra de algunas marcas que cierran apps en segundo plano; null si no hace falta. */
     fun vendorNote(): String? = when (Build.MANUFACTURER.lowercase()) {
-        "xiaomi", "redmi", "poco" -> "En Xiaomi, activa también \"Inicio automático\" para Step0 en los ajustes de la app."
         "samsung" -> "En Samsung, en Batería, pon Step0 en \"Sin restricciones\" y quítala de \"Apps en suspensión\"."
         "huawei", "honor" -> "En Huawei, en \"Inicio de apps\", deja Step0 en gestión manual con todo activado."
         "oppo", "realme", "oneplus", "vivo" -> "En tu móvil, activa también el \"Inicio automático\" de Step0 en los ajustes de la app."
