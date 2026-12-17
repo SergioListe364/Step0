@@ -56,7 +56,7 @@ class BlockActivity : ComponentActivity() {
             else -> Kind.BLOCKED
         }
         // En contenido vertical la app sigue permitida: "Vale" te devuelve a ella, ya fuera del vídeo.
-        val leave: () -> Unit = if (vertical) ::finish else ::goHome
+        val leave: () -> Unit = if (vertical) ::finishAndRemoveTask else ::goHome
 
         setContent {
             Step0Theme {
@@ -68,7 +68,16 @@ class BlockActivity : ComponentActivity() {
 
     private fun goHome() {
         startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        finish()
+        finishAndRemoveTask()
+    }
+
+    /**
+     * Fuera de la vista no pinta nada, y si se quedara en recientes alguien podría deslizarla:
+     * en muchas marcas eso cierra Step0 a la fuerza y Android le apaga la accesibilidad.
+     */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) finishAndRemoveTask()
     }
 
     companion object {

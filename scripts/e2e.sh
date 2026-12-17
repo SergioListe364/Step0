@@ -45,6 +45,14 @@ sleep 2
 adb shell input keyevent KEYCODE_HOME
 sleep 1
 
+visible_step0_tasks() {
+  adb shell dumpsys activity recents | grep "baseIntent=.*cmp=$PKG/" | while read -r line; do
+    flg=$(echo "$line" | sed -n 's/.*flg=\(0x[0-9a-f]*\).*/\1/p')
+    [ -z "$flg" ] && flg=0x0
+    if [ $(( flg & 0x00800000 )) -eq 0 ]; then echo "$line"; fi
+  done
+}
+
 focus() { adb shell dumpsys window | grep -E "mCurrentFocus" | head -1; }
 
 # Abre la app objetivo y mira si sale la pantalla de bloqueo.
@@ -64,20 +72,16 @@ check_block() {
     log "FAIL - $name: NO bloqueado ($(focus))"
     FAIL=1
   fi
-  adb shell input keyevent KEYCODE_HOME; sleep 1
+  adb shell input keyevent KEYCODE_HOME; sleep 2
+  if [ -n "$(visible_step0_tasks)" ]; then
+    log "FAIL - $name: queda una tarjeta de Step0 en recientes"; FAIL=1
+  fi
 }
 
 check_block "con Step0 recién abierto"
 
 # 1) Step0 no tiene que quedar en recientes al salir: así no se puede deslizar ni cerrar a la fuerza.
 #    Una tarea sale en recientes si existe y no tiene el flag FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS (0x00800000).
-visible_step0_tasks() {
-  adb shell dumpsys activity recents | grep "baseIntent=.*cmp=$PKG/" | while read -r line; do
-    flg=$(echo "$line" | sed -n 's/.*flg=\(0x[0-9a-f]*\).*/\1/p')
-    [ -z "$flg" ] && flg=0x0
-    if [ $(( flg & 0x00800000 )) -eq 0 ]; then echo "$line"; fi
-  done
-}
 open_step0
 adb shell input keyevent KEYCODE_HOME; sleep 2
 log "Tareas de Step0 en recientes:"; adb shell dumpsys activity recents | grep "cmp=$PKG/" || echo "(ninguna)"
