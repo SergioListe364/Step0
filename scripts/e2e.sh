@@ -87,6 +87,15 @@ check_block "tras matar el proceso de golpe (kill -9)"
 sleep 60
 check_block "un minuto después, sin abrir Step0"
 
+# 5) Cierre forzado: lo que hacen muchas marcas (Xiaomi, Samsung, Huawei...) al deslizar en recientes.
+log "Recientes ahora:"; adb shell dumpsys activity recents | grep -E "Recent #" | head -6
+adb shell am force-stop "$PKG"; sleep 3
+log "Servicios activados tras force-stop: $(adb shell settings get secure enabled_accessibility_services)"
+adb shell dumpsys accessibility | grep -iE "Bound services|Enabled services|Crashed" | head -5
+check_block "tras cierre forzado (force-stop), sin abrir Step0"
+open_step0; adb shell input keyevent KEYCODE_HOME; sleep 2
+check_block "tras cierre forzado y volver a abrir Step0"
+
 log "Estado del servicio:"
 adb shell dumpsys accessibility | grep -iE "step0|Bound services|Enabled services" | head -10
 log "Errores de Step0 en logcat:"
