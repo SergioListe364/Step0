@@ -157,7 +157,10 @@ class VerticalContentBlockerService : AccessibilityService() {
         countStop()
         // Primero al inicio (siempre funciona), y encima la pantalla de Step0.
         performGlobalAction(GLOBAL_ACTION_HOME)
-        overlay.show(pkg, if (v == Verdict.LIMIT_REACHED) BlockKind.LIMIT else BlockKind.BLOCKED, used)
+        // Al cerrarla, otra vez al inicio: si la app aún se estaba abriendo, no queda debajo.
+        overlay.show(pkg, if (v == Verdict.LIMIT_REACHED) BlockKind.LIMIT else BlockKind.BLOCKED, used) {
+            performGlobalAction(GLOBAL_ACTION_HOME)
+        }
         return false
     }
 

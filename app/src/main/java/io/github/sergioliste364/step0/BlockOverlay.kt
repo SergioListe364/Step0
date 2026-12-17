@@ -28,7 +28,10 @@ class BlockOverlay(private val service: AccessibilityService) {
 
     private var shownFor: Pair<String, BlockKind>? = null
 
-    fun show(pkg: String, kind: BlockKind, usedMs: Long = 0) {
+    private var onClose: (() -> Unit)? = null
+
+    /** [onClose] se llama al cerrarla con el botón o con "atrás". */
+    fun show(pkg: String, kind: BlockKind, usedMs: Long = 0, onClose: (() -> Unit)? = null) {
         // Ya está en pantalla por lo mismo: no la vuelvas a crear (evita parpadeos).
         if (isShowing && shownFor == pkg to kind) {
             root?.requestFocus()
@@ -36,16 +39,17 @@ class BlockOverlay(private val service: AccessibilityService) {
         }
         hide()
         shownFor = pkg to kind
+        this.onClose = onClose
         val label = appLabel(service, pkg)
         val owner = OverlayOwner().also { it.start() }
         val compose = ComposeView(service).apply {
-            setContent { Step0Theme { BlockScreen(pkg, label, kind, usedMs, ::hide) } }
+            setContent { Step0Theme { BlockScreen(pkg, label, kind, usedMs, ::close) } }
         }
         val frame = object : FrameLayout(service) {
             // "Atrás" cierra la pantalla, igual que el botón.
             override fun dispatchKeyEvent(event: KeyEvent): Boolean {
                 if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-                    if (event.action == KeyEvent.ACTION_UP) hide()
+                    if (event.action == KeyEvent.ACTION_UP) close()
                     return true
                 }
                 return super.dispatchKeyEvent(event)
@@ -79,10 +83,17 @@ class BlockOverlay(private val service: AccessibilityService) {
         }.onFailure { owner.stop() }
     }
 
+    private fun close() {
+        val callback = onClose
+        hide()
+        runCatching { callback?.invoke() }
+    }
+
     fun hide() {
         val r = root ?: return
         root = null
         shownFor = null
+        onClose = null
         runCatching { windows.removeView(r) }
         owner?.stop()
         owner = null
