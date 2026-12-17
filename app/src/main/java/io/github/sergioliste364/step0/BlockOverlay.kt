@@ -26,8 +26,16 @@ class BlockOverlay(private val service: AccessibilityService) {
 
     val isShowing get() = root != null
 
+    private var shownFor: Pair<String, BlockKind>? = null
+
     fun show(pkg: String, kind: BlockKind, usedMs: Long = 0) {
+        // Ya está en pantalla por lo mismo: no la vuelvas a crear (evita parpadeos).
+        if (isShowing && shownFor == pkg to kind) {
+            root?.requestFocus()
+            return
+        }
         hide()
+        shownFor = pkg to kind
         val label = appLabel(service, pkg)
         val owner = OverlayOwner().also { it.start() }
         val compose = ComposeView(service).apply {
@@ -74,6 +82,7 @@ class BlockOverlay(private val service: AccessibilityService) {
     fun hide() {
         val r = root ?: return
         root = null
+        shownFor = null
         runCatching { windows.removeView(r) }
         owner?.stop()
         owner = null

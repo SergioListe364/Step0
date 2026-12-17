@@ -75,8 +75,13 @@ check_block() {
     FAIL=1
   fi
   # "Atrás" cierra la pantalla de bloqueo.
-  adb shell input keyevent KEYCODE_BACK; sleep 1
-  if overlay_shown; then log "FAIL - $name: la pantalla de bloqueo no se cierra con atrás"; FAIL=1; fi
+  log "Foco con la pantalla de bloqueo: $(focus)"
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+  if overlay_shown; then
+    log "FAIL - $name: la pantalla de bloqueo no se cierra con atrás (foco: $(focus))"; FAIL=1
+    adb shell dumpsys window windows | grep -E "Window\{.*(Step0Block|deskclock)" | head -5
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+  fi
   adb shell input keyevent KEYCODE_HOME; sleep 2
   if [ -n "$(visible_step0_tasks)" ]; then
     log "FAIL - $name: queda una tarjeta de Step0 en recientes"; FAIL=1
