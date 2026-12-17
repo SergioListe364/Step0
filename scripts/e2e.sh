@@ -69,26 +69,22 @@ check_block() {
 
 check_block "con Step0 recién abierto"
 
-# 1) Step0 no tiene que aparecer en recientes: así no se puede deslizar ni cerrar a la fuerza desde ahí.
-in_overview() {
-  adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3
-  adb shell uiautomator dump --compressed /sdcard/ui.xml || true
-  adb shell cat /sdcard/ui.xml > /tmp/ui.xml || true
-  log "Bloques de recientes de Step0:"
-  adb shell dumpsys activity recents | grep -A25 "A=.*$PKG\|I=$PKG" | grep -iE "Task\{|exclude|isVisible|inRecents|mUserSetup|effectiveUid" | head -20
-  adb shell input keyevent KEYCODE_HOME; sleep 1
-  grep -o 'content-desc="[^"]*"' /tmp/ui.xml | sort -u | head -20
+# 1) Step0 no tiene que quedar en recientes al salir: así no se puede deslizar ni cerrar a la fuerza.
+#    Una tarea sale en recientes si existe y no tiene el flag FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS (0x00800000).
+visible_step0_tasks() {
+  adb shell dumpsys activity recents | grep "baseIntent=.*cmp=$PKG/" | while read -r line; do
+    flg=$(echo "$line" | sed -n 's/.*flg=\(0x[0-9a-f]*\).*/\1/p')
+    [ -z "$flg" ] && flg=0x0
+    if [ $(( flg & 0x00800000 )) -eq 0 ]; then echo "$line"; fi
+  done
 }
 open_step0
-adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 2
-log "Recientes (con Step0 abierta antes que Ajustes):"
-in_overview
-if grep -q 'Step0' /tmp/ui.xml; then
-  log "FAIL - Step0 aparece en recientes: se puede deslizar y cerrar a la fuerza"; FAIL=1
-elif grep -qi 'settings\|ajustes' /tmp/ui.xml; then
-  log "OK   - Step0 no aparece en recientes (Ajustes sí)"
+adb shell input keyevent KEYCODE_HOME; sleep 2
+log "Tareas de Step0 en recientes:"; adb shell dumpsys activity recents | grep "cmp=$PKG/" || echo "(ninguna)"
+if [ -n "$(visible_step0_tasks)" ]; then
+  log "FAIL - Step0 sigue en recientes al salir: se puede deslizar y cerrar a la fuerza"; FAIL=1
 else
-  log "AVISO - no se pudo leer la vista de recientes"
+  log "OK   - Step0 no queda en recientes al salir"
 fi
 check_block "tras pasar por recientes"
 

@@ -44,6 +44,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent { Step0Theme { App() } }
     }
+
+    /** Con todo configurado, al salir de Step0 su tarjeta desaparece de recientes. */
+    var removeOnLeave = false
+
+    override fun onStop() {
+        super.onStop()
+        if (removeOnLeave && !isChangingConfigurations) finishAndRemoveTask()
+    }
 }
 
 @Composable
@@ -78,7 +86,10 @@ private fun App() {
     // se desliza ahí, y Android apaga la accesibilidad de una app cerrada a la fuerza.
     // Durante el asistente sí sale, para poder volver desde Ajustes.
     val hideFromRecents = screen != Screen.ONBOARDING
-    LaunchedEffect(hideFromRecents) { setExcludeFromRecents(context, hideFromRecents) }
+    LaunchedEffect(hideFromRecents) {
+        setExcludeFromRecents(context, hideFromRecents)
+        (context as? MainActivity)?.removeOnLeave = hideFromRecents
+    }
     var lifeFromOnboarding by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = screen == Screen.APPS || screen == Screen.LIFE) {
         screen = if (screen == Screen.LIFE && lifeFromOnboarding) Screen.ONBOARDING else Screen.HOME
