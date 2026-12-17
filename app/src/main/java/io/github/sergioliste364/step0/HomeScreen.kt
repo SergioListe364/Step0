@@ -211,26 +211,27 @@ private fun AlertBanner(title: String, body: String, onFix: () -> Unit) {
  */
 @Composable
 private fun HeroCard(timers: List<Timer>, filters: Int, blocked: Int, modifier: Modifier = Modifier) {
+    val ink = Ink
     val glow = rememberInfiniteTransition(label = "brillo")
     val drift by glow.animateFloat(0f, 1f, infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Reverse), label = "deriva")
-    val ringColors = listOf(Lime, Lime.copy(alpha = 0.62f), Lime.copy(alpha = 0.36f))
+    val ringColors = listOf(ink.accent, ink.accent.copy(alpha = 0.62f), ink.accent.copy(alpha = 0.36f))
     val shownTimers = timers.take(3)
 
     Column(
         modifier
             .fillMaxWidth()
             .clip(CardShape)
-            .background(Ink.surface)
+            .background(ink.surface)
             .drawBehind {
                 // Halo de luz que se mueve muy despacio: da vida sin distraer.
                 val center = Offset(size.width * (0.65f + 0.25f * drift), size.height * (0.1f + 0.2f * drift))
                 drawCircle(
-                    Brush.radialGradient(listOf(Lime.copy(alpha = 0.16f), Color.Transparent), center, size.width * 0.7f),
+                    Brush.radialGradient(listOf(ink.warm.copy(alpha = 0.45f), Color.Transparent), center, size.width * 0.7f),
                     radius = size.width * 0.7f,
                     center = center,
                 )
             }
-            .border(1.dp, Ink.line, CardShape)
+            .border(1.dp, ink.line, CardShape)
             .padding(24.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -239,21 +240,21 @@ private fun HeroCard(timers: List<Timer>, filters: Int, blocked: Int, modifier: 
                 Text(
                     if (total) "Usado hoy" else "Protecciones activas",
                     style = MaterialTheme.typography.labelMedium,
-                    color = Ink.muted,
+                    color = ink.muted,
                 )
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
                     RollingNumber(
                         if (total) timers.sumOf { it.usedMin } else filters + blocked,
                         MaterialTheme.typography.displayMedium,
-                        Ink.content,
+                        ink.content,
                     )
                     if (total) {
                         Text(
                             "min",
                             Modifier.padding(start = 6.dp, bottom = 10.dp),
                             style = MaterialTheme.typography.titleLarge,
-                            color = Ink.muted,
+                            color = ink.muted,
                         )
                     }
                 }
@@ -261,7 +262,7 @@ private fun HeroCard(timers: List<Timer>, filters: Int, blocked: Int, modifier: 
                     if (total) "de ${timers.sumOf { it.limitMin }} min que te has dado"
                     else "$filters de ${BlockedApp.entries.size} filtros · $blocked apps bloqueadas",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Ink.muted,
+                    color = ink.muted,
                 )
             }
             Box(contentAlignment = Alignment.Center) {
@@ -269,33 +270,33 @@ private fun HeroCard(timers: List<Timer>, filters: Int, blocked: Int, modifier: 
                     values = if (shownTimers.isNotEmpty()) shownTimers.map { it.fraction }
                     else listOf(filters / BlockedApp.entries.size.toFloat()),
                     colors = ringColors,
-                    track = Color.White.copy(alpha = 0.08f),
+                    track = ink.content.copy(alpha = 0.08f),
                     modifier = Modifier.size(112.dp),
                     stroke = 11.dp,
                     gap = 5.dp,
-                    overColor = Color(0xFFFF8F7C),
+                    overColor = MaterialTheme.colorScheme.error,
                 )
-                GlyphIcon(if (shownTimers.isNotEmpty()) Glyph.TIMER else Glyph.SHIELD, Ink.content, size = 22.dp)
+                GlyphIcon(if (shownTimers.isNotEmpty()) Glyph.TIMER else Glyph.SHIELD, ink.content, size = 22.dp)
             }
         }
         if (shownTimers.isNotEmpty()) {
             Spacer(Modifier.height(20.dp))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(ink.line))
             Spacer(Modifier.height(16.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 shownTimers.forEachIndexed { i, t ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (t.fraction > 1f) Color(0xFFFF8F7C) else ringColors[i]))
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (t.fraction > 1f) MaterialTheme.colorScheme.error else ringColors[i]))
                         Spacer(Modifier.width(10.dp))
                         Text(
                             t.label,
                             Modifier.weight(1f),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Ink.content,
+                            color = ink.content,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text("${t.usedMin} / ${t.limitMin} min", style = MaterialTheme.typography.labelMedium, color = Ink.muted)
+                        Text("${t.usedMin} / ${t.limitMin} min", style = MaterialTheme.typography.labelMedium, color = ink.muted)
                     }
                 }
             }

@@ -3,7 +3,6 @@ package io.github.sergioliste364.step0
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -41,15 +40,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.limits.formatMinutes
 
-/** Pantalla que tapa una app bloqueada o con el límite de hoy agotado. Siempre oscura y tranquila. */
+/** Pantalla que tapa una app bloqueada o con el límite de hoy agotado. Clara y tranquila. */
 class BlockActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Fondo siempre oscuro: iconos del sistema claros.
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-        )
+        enableEdgeToEdge()
         val pkg = intent.getStringExtra(EXTRA_PKG).orEmpty()
         val vertical = intent.getBooleanExtra(EXTRA_VERTICAL, false)
         val limitReached = intent.getBooleanExtra(EXTRA_LIMIT_REACHED, false)
@@ -91,10 +86,11 @@ private const val BREATH_MS = 4000
 
 @Composable
 private fun BlockScreen(pkg: String, label: String, kind: Kind, usedMs: Long, onLeave: () -> Unit) {
+    val ink = Ink
     Column(
         Modifier
             .fillMaxSize()
-            .background(Ink.surface)
+            .background(ink.surface)
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 16.dp),
@@ -105,8 +101,8 @@ private fun BlockScreen(pkg: String, label: String, kind: Kind, usedMs: Long, on
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         ) {
-            GlyphIcon(Glyph.SHIELD, Lime, size = 16.dp)
-            Text("Step0", style = MaterialTheme.typography.labelMedium, color = Ink.muted)
+            GlyphIcon(Glyph.SHIELD, ink.accent, size = 16.dp)
+            Text("Step0", style = MaterialTheme.typography.labelMedium, color = ink.muted)
         }
 
         Spacer(Modifier.weight(1f))
@@ -125,7 +121,7 @@ private fun BlockScreen(pkg: String, label: String, kind: Kind, usedMs: Long, on
                     Kind.LIMIT -> "Se te acabó el tiempo"
                 },
                 style = MaterialTheme.typography.headlineLarge,
-                color = Ink.content,
+                color = ink.content,
                 textAlign = TextAlign.Center,
             )
             Text(
@@ -135,7 +131,7 @@ private fun BlockScreen(pkg: String, label: String, kind: Kind, usedMs: Long, on
                     Kind.LIMIT -> "Hoy ya has usado ${formatMinutes(usedMs)} de $label. Mañana más."
                 },
                 style = MaterialTheme.typography.bodyLarge,
-                color = Ink.muted,
+                color = ink.muted,
                 textAlign = TextAlign.Center,
             )
         }
@@ -147,8 +143,8 @@ private fun BlockScreen(pkg: String, label: String, kind: Kind, usedMs: Long, on
             if (kind == Kind.VERTICAL) "Vale" else "Volver al inicio",
             onLeave,
             Modifier.fillMaxWidth().enter(4),
-            container = Lime,
-            content = Color(0xFF172503),
+            container = ink.accent,
+            content = ink.onAccent,
         )
     }
 }
@@ -159,6 +155,7 @@ private fun BlockScreen(pkg: String, label: String, kind: Kind, usedMs: Long, on
  */
 @Composable
 private fun Breathing(pkg: String, label: String, modifier: Modifier = Modifier) {
+    val ink = Ink
     val breath = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -176,13 +173,13 @@ private fun Breathing(pkg: String, label: String, modifier: Modifier = Modifier)
                 for (i in 0..2) {
                     val k = (b - i * 0.12f).coerceIn(0f, 1f)
                     val radius = r * (0.42f + 0.5f * k - i * 0.08f)
-                    drawCircle(Lime.copy(alpha = 0.05f + 0.04f * (2 - i)), radius)
+                    drawCircle(ink.accent.copy(alpha = 0.05f + 0.04f * (2 - i)), radius)
                 }
                 drawCircle(
-                    Brush.radialGradient(listOf(Lime.copy(alpha = 0.18f * b), Color.Transparent), center, r),
+                    Brush.radialGradient(listOf(ink.accent.copy(alpha = 0.18f * b), Color.Transparent), center, r),
                     r,
                 )
-                drawCircle(Lime.copy(alpha = 0.25f + 0.25f * b), r * (0.38f + 0.12f * b), style = Stroke(1.5.dp.toPx()))
+                drawCircle(ink.accent.copy(alpha = 0.25f + 0.25f * b), r * (0.38f + 0.12f * b), style = Stroke(1.5.dp.toPx()))
             }
             Box(
                 Modifier
@@ -193,7 +190,7 @@ private fun Breathing(pkg: String, label: String, modifier: Modifier = Modifier)
                         scaleY = s
                     }
                     .clip(CircleShape)
-                    .background(Ink.raised),
+                    .background(ink.raised),
                 contentAlignment = Alignment.Center,
             ) {
                 AppIcon(pkg, label, 56.dp, Modifier.graphicsLayer { alpha = 0.7f })

@@ -18,77 +18,104 @@ import androidx.compose.ui.unit.sp
 
 /*
  * Sistema de diseño de Step0.
- * - Un solo acento: lima (foco, energía tranquila). Verde oliva oscuro en modo claro para el contraste.
- * - Neutros ligeramente verdosos, para que el acento se integre.
+ * - Un solo acento: verde salvia (calma). Fondo crema cálido; melocotón solo como detalle.
+ * - Sin negro puro ni colores neón: todo suave y claro.
  * - Modo oscuro: profundidad con superficies más claras y bordes con alfa, no con sombras.
  * - Un solo radio (24 dp); en elementos anidados, radio interior = exterior - margen.
  * - Escala de espaciado de 4 dp: 4, 8, 12, 16, 24, 32, 48.
  */
 
-/** Lima del acento. También se usa en la tarjeta principal, que es oscura en ambos modos. */
-val Lime = Color(0xFFC6F16D)
-
-/** Tarjeta "tinta": la pieza protagonista del panel, oscura en los dos modos (como una tarjeta bancaria). */
-object Ink {
-    val surface = Color(0xFF111412)
-    val raised = Color(0xFF1C211E)
-    val content = Color(0xFFF1F4EE)
-    val muted = Color(0xFF98A29A)
-    val line = Color(0x1AFFFFFF)
-}
-
-private val Light = lightColorScheme(
-    primary = Color(0xFF3D5F10),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFDDF5AE),
-    onPrimaryContainer = Color(0xFF172503),
-    secondary = Color(0xFF3D5F10),
-    secondaryContainer = Color(0xFFE6EDDC),
-    onSecondaryContainer = Color(0xFF1A2316),
-    background = Color(0xFFF2F3EE),
-    onBackground = Color(0xFF111412),
-    surface = Color(0xFFF2F3EE),
-    onSurface = Color(0xFF111412),
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFFAFBF7),
-    surfaceContainer = Color.White,
-    surfaceContainerHigh = Color(0xFFE9EBE4),
-    surfaceContainerHighest = Color(0xFFDFE2DA),
-    surfaceVariant = Color(0xFFDFE2DA),
-    onSurfaceVariant = Color(0xFF59625B),
-    outline = Color(0xFF7D867F),
-    outlineVariant = Color(0x14111412),
-    error = Color(0xFFB4321F),
-    onError = Color.White,
-    errorContainer = Color(0xFFFCE3DD),
-    onErrorContainer = Color(0xFF4A0F06),
+/** Colores de la tarjeta protagonista y la pantalla de bloqueo: salvia suave en claro, verde bosque apagado en oscuro. */
+class HeroColors(
+    val surface: Color,
+    val raised: Color,
+    val content: Color,
+    val muted: Color,
+    val line: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val warm: Color,
 )
 
+private val LightHero = HeroColors(
+    surface = Color(0xFFDCE7DA),
+    raised = Color(0xFFEDF3EB),
+    content = Color(0xFF213A2A),
+    muted = Color(0xFF55695A),
+    line = Color(0x14213A2A),
+    accent = Color(0xFF4E7A5C),
+    onAccent = Color.White,
+    warm = Color(0xFFF2C9A8),
+)
+
+private val DarkHero = HeroColors(
+    surface = Color(0xFF2E3A31),
+    raised = Color(0xFF38463B),
+    content = Color(0xFFE9EFE6),
+    muted = Color(0xFFA9B8AB),
+    line = Color(0x14FFFFFF),
+    accent = Color(0xFFA8CCAF),
+    onAccent = Color(0xFF1D3324),
+    warm = Color(0xFFD9A98A),
+)
+
+val Ink: HeroColors
+    @Composable get() = if (isSystemInDarkTheme()) DarkHero else LightHero
+
+// Claro y cálido: crema, salvia y un toque melocotón. Nada de negro puro ni neón.
+private val Light = lightColorScheme(
+    primary = Color(0xFF4E7A5C),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFDCE7DA),
+    onPrimaryContainer = Color(0xFF213A2A),
+    secondary = Color(0xFFB9775A),
+    secondaryContainer = Color(0xFFF6E2D5),
+    onSecondaryContainer = Color(0xFF4A2616),
+    background = Color(0xFFF7F3EC),
+    onBackground = Color(0xFF2F2B26),
+    surface = Color(0xFFF7F3EC),
+    onSurface = Color(0xFF2F2B26),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFCFAF6),
+    surfaceContainer = Color(0xFFFFFDF9),
+    surfaceContainerHigh = Color(0xFFEFE9DF),
+    surfaceContainerHighest = Color(0xFFE5DDD0),
+    surfaceVariant = Color(0xFFE5DDD0),
+    onSurfaceVariant = Color(0xFF736B60),
+    outline = Color(0xFF9A9185),
+    outlineVariant = Color(0x172F2B26),
+    error = Color(0xFFBF5E44),
+    onError = Color.White,
+    errorContainer = Color(0xFFF8E1D8),
+    onErrorContainer = Color(0xFF5A2213),
+)
+
+// Oscuro cálido: marrón grisáceo, no negro.
 private val Dark = darkColorScheme(
-    primary = Lime,
-    onPrimary = Color(0xFF172503),
-    primaryContainer = Color(0xFF2B3B12),
-    onPrimaryContainer = Color(0xFFDDF5AE),
-    secondary = Lime,
-    secondaryContainer = Color(0xFF232A20),
-    onSecondaryContainer = Color(0xFFDCE5D4),
-    background = Color(0xFF0B0D0C),
-    onBackground = Color(0xFFEEF1EB),
-    surface = Color(0xFF0B0D0C),
-    onSurface = Color(0xFFEEF1EB),
-    surfaceContainerLowest = Color(0xFF080A09),
-    surfaceContainerLow = Color(0xFF121513),
-    surfaceContainer = Color(0xFF161A18),
-    surfaceContainerHigh = Color(0xFF1F2421),
-    surfaceContainerHighest = Color(0xFF29302B),
-    surfaceVariant = Color(0xFF29302B),
-    onSurfaceVariant = Color(0xFF9AA39C),
-    outline = Color(0xFF6F7871),
-    outlineVariant = Color(0x17FFFFFF),
-    error = Color(0xFFFF8F7C),
-    onError = Color(0xFF3A0B04),
-    errorContainer = Color(0xFF3B1711),
-    onErrorContainer = Color(0xFFFFDAD2),
+    primary = Color(0xFFA8CCAF),
+    onPrimary = Color(0xFF1D3324),
+    primaryContainer = Color(0xFF34473A),
+    onPrimaryContainer = Color(0xFFDCE7DA),
+    secondary = Color(0xFFE3AE8F),
+    secondaryContainer = Color(0xFF4A3529),
+    onSecondaryContainer = Color(0xFFF6E2D5),
+    background = Color(0xFF201E1B),
+    onBackground = Color(0xFFEEE8DF),
+    surface = Color(0xFF201E1B),
+    onSurface = Color(0xFFEEE8DF),
+    surfaceContainerLowest = Color(0xFF1A1816),
+    surfaceContainerLow = Color(0xFF252320),
+    surfaceContainer = Color(0xFF2A2724),
+    surfaceContainerHigh = Color(0xFF34302C),
+    surfaceContainerHighest = Color(0xFF3E3A35),
+    surfaceVariant = Color(0xFF3E3A35),
+    onSurfaceVariant = Color(0xFFB8AFA3),
+    outline = Color(0xFF8C8378),
+    outlineVariant = Color(0x1AFFFFFF),
+    error = Color(0xFFEC9A82),
+    onError = Color(0xFF4A1A0D),
+    errorContainer = Color(0xFF4A2A20),
+    onErrorContainer = Color(0xFFF8E1D8),
 )
 
 val Manrope = FontFamily(
