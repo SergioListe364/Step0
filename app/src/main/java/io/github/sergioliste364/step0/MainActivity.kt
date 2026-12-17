@@ -68,7 +68,10 @@ private fun App() {
     var screen by rememberSaveable {
         mutableStateOf(if (firstPending(state) != Step.DONE) Screen.ONBOARDING else Screen.HOME)
     }
-    BackHandler(enabled = screen == Screen.APPS) { screen = Screen.HOME }
+    var lifeFromOnboarding by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = screen == Screen.APPS || screen == Screen.LIFE) {
+        screen = if (screen == Screen.LIFE && lifeFromOnboarding) Screen.ONBOARDING else Screen.HOME
+    }
 
     AnimatedContent(
         targetState = screen,
@@ -93,19 +96,32 @@ private fun App() {
                 onRestrictedConfirmed = { scope.launch { Settings.setFlag(context, RESTRICTED) } },
                 onClose = { screen = Screen.HOME },
                 onOpenApps = { screen = Screen.APPS },
+                onOpenCalculator = { lifeFromOnboarding = true; screen = Screen.LIFE },
             )
             Screen.HOME -> HomeScreen(
                 state,
                 onFix = { screen = Screen.ONBOARDING },
                 onOpenApps = { screen = Screen.APPS },
+                onOpenCalculator = { lifeFromOnboarding = false; screen = Screen.LIFE },
             )
             Screen.APPS -> AppsScreen(onBack = { screen = Screen.HOME })
+            Screen.LIFE -> {
+                val daily by remember { Settings.dailyScreenMinutes(context) }.collectAsState(initial = null)
+                val back = if (lifeFromOnboarding) Screen.ONBOARDING else Screen.HOME
+                ScreenTimeCalculator(daily, if (lifeFromOnboarding) "Empezar" else "Guardar", onBack = { screen = back }) {
+                    scope.launch {
+                        Settings.setDailyScreenMinutes(context, it)
+                        if (lifeFromOnboarding) Settings.setFlag(context, WELCOME)
+                    }
+                    screen = back
+                }
+            }
         }
     }
 }
 
 /** Pantallas, en orden de profundidad (para el sentido de la transición). */
-private enum class Screen { ONBOARDING, HOME, APPS }
+private enum class Screen { ONBOARDING, HOME, APPS, LIFE }
 
 private const val WELCOME = "welcome_seen"
 private const val RESTRICTED = "restricted_confirmed"

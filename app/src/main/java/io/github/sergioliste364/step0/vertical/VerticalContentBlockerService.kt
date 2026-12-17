@@ -144,6 +144,7 @@ class VerticalContentBlockerService : AccessibilityService() {
             return true
         }
         stopCounting()
+        countStop()
         startActivity(
             Intent(this, BlockActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -184,11 +185,24 @@ class VerticalContentBlockerService : AccessibilityService() {
         }
     }
 
+    private var lastStopMs = 0L
+
+    /** Para el informe semanal. Una parada cada pocos segundos como mucho, para no contar dos veces. */
+    private fun countStop() {
+        handler.post {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastStopMs < FOCUS_GAP_MS) return@post
+            lastStopMs = now
+            scope.launch { Settings.addStop(this@VerticalContentBlockerService) }
+        }
+    }
+
     /** Tras salir del vídeo, una pantalla breve de "Enfócate" en vez de sacarte sin más. */
     private fun showFocus(pkg: String) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastFocusMs < FOCUS_GAP_MS) return
         lastFocusMs = now
+        countStop()
         // Con un pequeño margen, para que el "atrás" llegue a la app y no a esta pantalla.
         handler.postDelayed({
             runCatching {

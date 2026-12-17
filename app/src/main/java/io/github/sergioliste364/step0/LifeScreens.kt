@@ -1,0 +1,278 @@
+package io.github.sergioliste364.step0
+
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings as AndroidSettings
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.dp
+import io.github.sergioliste364.step0.life.MINUTES_PER_STOP
+import io.github.sergioliste364.step0.life.WeekReport
+import io.github.sergioliste364.step0.life.formatDuration
+import io.github.sergioliste364.step0.life.screenTimeCost
+import kotlinx.coroutines.delay
+
+/**
+ * Calculadora: con tu media de pantalla al día, cuántas horas, días y años se van.
+ * No necesita permisos: el usuario mira su media en Bienestar digital y la pone aquí.
+ */
+@Composable
+fun ScreenTimeCalculator(
+    initialMinutes: Int?,
+    action: String,
+    onBack: () -> Unit,
+    onDone: (minutes: Int) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    var minutes by rememberSaveable { mutableIntStateOf(initialMinutes ?: 240) }
+    val cost = screenTimeCost(minutes)
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+    ) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Spacer(Modifier.height(8.dp))
+            IconButton(Glyph.BACK, "Volver", onBack, Modifier.enter(0))
+            Column(Modifier.padding(horizontal = 4.dp).enter(1), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("¿Cuánto tiempo se lleva la pantalla?", style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
+                Text(
+                    "Pon tu media diaria de uso del móvil. La tienes en Bienestar digital.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+
+            Panel(Modifier.enter(2)) {
+                Text("Al día", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.Bottom) {
+                    RollingNumber(minutes / 60, MaterialTheme.typography.displayMedium, colors.onSurface)
+                    Text(" h ", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
+                    RollingNumber(minutes % 60, MaterialTheme.typography.displayMedium, colors.onSurface)
+                    Text(" min", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
+                }
+                Spacer(Modifier.height(8.dp))
+                Slider(
+                    value = minutes.toFloat(),
+                    onValueChange = {
+                        val v = (Math.round(it / 15f) * 15).coerceIn(15, 12 * 60)
+                        if (v != minutes) {
+                            minutes = v
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        }
+                    },
+                    valueRange = 15f..(12 * 60f),
+                    colors = SliderDefaults.colors(
+                        thumbColor = colors.primary,
+                        activeTrackColor = colors.primary,
+                        inactiveTrackColor = colors.surfaceContainerHighest,
+                        activeTickColor = colors.primary,
+                        inactiveTickColor = colors.surfaceContainerHighest,
+                    ),
+                )
+                Row(
+                    Modifier.pressable(CircleShape) { openWellbeing(context) }.padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text("Ver mi media en Bienestar digital", style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                    GlyphIcon(Glyph.ARROW, colors.primary, size = 16.dp)
+                }
+            }
+
+            val ink = Ink
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .enter(3)
+                    .clip(CardShape)
+                    .background(ink.surface)
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text("Al año", style = MaterialTheme.typography.labelMedium, color = ink.muted)
+                Row(verticalAlignment = Alignment.Bottom) {
+                    RollingNumber(cost.hoursPerYear, MaterialTheme.typography.displayMedium, ink.content)
+                    Text(" horas", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge, color = ink.muted)
+                }
+                Text(
+                    "Son ${cost.daysPerYear} días enteros, sin dormir, mirando el móvil.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = ink.content,
+                )
+            }
+
+            Row(Modifier.enter(4), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Fact("${cost.awakePercent} %", "de las horas que estás despierto", Modifier.weight(1f))
+                Fact(
+                    "${cost.yearsIn50.toString().replace('.', ',')} años",
+                    "de los próximos 50, en la pantalla",
+                    Modifier.weight(1f),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        PrimaryButton(
+            action,
+            { onDone(minutes) },
+            Modifier.fillMaxWidth().padding(16.dp),
+            glyph = Glyph.ARROW,
+        )
+    }
+}
+
+@Composable
+private fun Fact(value: String, label: String, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Panel(modifier, padding = 16.dp) {
+        Text(value, style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+    }
+}
+
+/** Abre Bienestar digital (Google o Samsung); si no está, los Ajustes. */
+private fun openWellbeing(context: Context) {
+    val pm = context.packageManager
+    val intent = listOf("com.google.android.apps.wellbeing", "com.samsung.android.forest")
+        .firstNotNullOfOrNull { pm.getLaunchIntentForPackage(it) }
+        ?: Intent(AndroidSettings.ACTION_SETTINGS)
+    runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
+/** Informe de la semana: tiempo que no se fue en deslizar vídeos, por día. */
+@Composable
+fun WeekReportPanel(report: WeekReport, dailyScreenMinutes: Int?, onCalculator: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Panel(modifier) {
+        Text("Tiempo recuperado", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            if (report.savedMinutes >= 60) {
+                RollingNumber(report.savedMinutes / 60, MaterialTheme.typography.displaySmall, colors.onSurface)
+                Text(" h ", Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
+            }
+            RollingNumber(report.savedMinutes % 60, MaterialTheme.typography.displaySmall, colors.onSurface)
+            Text(" min", Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
+        }
+        Text(
+            if (report.stops == 0) "Aún nada esta semana. Cada vez que Step0 te pare, sumará aquí."
+            else "Una media de ${formatDuration(report.avgMinutesPerDay)} al día · ${report.stops} " +
+                if (report.stops == 1) "parada" else "paradas",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(20.dp))
+        WeekBars(report.stopsPerDay)
+        Spacer(Modifier.height(16.dp))
+        Divider(Modifier.padding(horizontal = 0.dp))
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Semana pasada: ${formatDuration(report.lastWeekSavedMinutes)}",
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+            Text(
+                if (dailyScreenMinutes == null) "Calcular mi año" else "Mi año en pantalla",
+                Modifier.pressable(CircleShape, onClick = onCalculator).padding(horizontal = 8.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.primary,
+            )
+        }
+        Text(
+            "Estimado: $MINUTES_PER_STOP min por cada vez que Step0 te para.",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.outline,
+        )
+    }
+}
+
+private val weekdays = listOf("L", "M", "X", "J", "V", "S", "D")
+
+@Composable
+private fun WeekBars(stopsPerDay: List<Int?>) {
+    val colors = MaterialTheme.colorScheme
+    val max = (stopsPerDay.maxOf { it ?: 0 }).coerceAtLeast(1)
+    val todayIndex = stopsPerDay.indexOfLast { it != null }
+    Row(Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        stopsPerDay.forEachIndexed { i, v ->
+            key(i) {
+                val target = (v ?: 0) / max.toFloat()
+                val grow = remember { Animatable(0f) }
+                LaunchedEffect(target) {
+                    delay(200L + i * 50L)
+                    grow.animateTo(target, tween(700, easing = FastOutSlowInEasing))
+                }
+                val bar = when {
+                    v == null -> colors.surfaceContainerHigh
+                    i == todayIndex -> colors.primary
+                    else -> colors.primary.copy(alpha = 0.45f)
+                }
+                val track = colors.surfaceContainerHigh
+                Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Canvas(Modifier.weight(1f).width(20.dp)) {
+                        val r = CornerRadius(size.width / 2)
+                        drawRoundRect(track, cornerRadius = r)
+                        val h = (size.height * grow.value).coerceAtLeast(if (v != null && v > 0) size.width else 0f)
+                        if (h > 0f) drawRoundRect(bar, Offset(0f, size.height - h), Size(size.width, h), r)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        weekdays[i],
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (i == todayIndex) colors.onSurface else colors.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}

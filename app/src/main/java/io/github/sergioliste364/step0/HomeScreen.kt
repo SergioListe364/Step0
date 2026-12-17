@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.limits.BLOCKED
 import io.github.sergioliste364.step0.limits.DailyUsage
+import io.github.sergioliste364.step0.life.weekReport
 import io.github.sergioliste364.step0.onboarding.PermState
 import io.github.sergioliste364.step0.onboarding.Permissions
 import io.github.sergioliste364.step0.onboarding.missingPermission
@@ -72,11 +73,13 @@ private data class Timer(val pkg: String, val label: String, val usedMin: Int, v
 }
 
 @Composable
-fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit) {
+fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit, onOpenCalculator: () -> Unit) {
     val context = LocalContext.current
     val vertical by remember { Settings.verticalBlocked(context) }.collectAsState(initial = null)
     val rules by remember { Settings.rules(context) }.collectAsState(initial = null)
     val usage by remember { Settings.usage(context) }.collectAsState(initial = DailyUsage(today()))
+    val stops by remember { Settings.stops(context) }.collectAsState(initial = emptyMap())
+    val dailyScreen by remember { Settings.dailyScreenMinutes(context) }.collectAsState(initial = null)
     val verticalOn = vertical
     val appRules = rules
     if (verticalOn == null || appRules == null) {
@@ -122,6 +125,9 @@ fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit) {
             }
             HeroCard(timers, verticalOn.size, blocked.size, Modifier.enter(1))
             StatsRow(verticalOn.size, blocked.size, timers.size, Modifier.enter(2))
+            Spacer(Modifier.height(4.dp))
+            SectionTitle("Tu semana", Modifier.enter(3))
+            WeekReportPanel(weekReport(stops, day), dailyScreen, onOpenCalculator, Modifier.enter(3))
             Spacer(Modifier.height(4.dp))
             SectionTitle("Contenido vertical", Modifier.enter(3))
             VerticalContentPanel(verticalOn, state.accessibilityOn, Modifier.enter(3))

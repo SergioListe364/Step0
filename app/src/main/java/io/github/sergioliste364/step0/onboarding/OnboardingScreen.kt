@@ -94,6 +94,7 @@ fun OnboardingScreen(
     onRestrictedConfirmed: () -> Unit,
     onClose: () -> Unit,
     onOpenApps: () -> Unit,
+    onOpenCalculator: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -116,6 +117,8 @@ fun OnboardingScreen(
             note = "Todo se queda en tu móvil: Step0 no tiene acceso a Internet y no recoge ningún dato.",
             action = "Empezar",
             onAction = onWelcomeSeen,
+            secondary = "¿Cuántas horas pierdo al año?",
+            onSecondary = onOpenCalculator,
         )
         Step.RESTRICTED -> Page(
             glyph = Glyph.LOCK,
