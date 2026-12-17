@@ -12,6 +12,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
 import io.github.sergioliste364.step0.BlockActivity
+import io.github.sergioliste364.step0.WeeklyReport
 import io.github.sergioliste364.step0.Settings
 import io.github.sergioliste364.step0.appLabel
 import io.github.sergioliste364.step0.limits.DailyUsage
@@ -26,6 +27,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -58,6 +62,11 @@ class VerticalContentBlockerService : AccessibilityService() {
 
     override fun onServiceConnected() {
         running = true
+        WeeklyReport.schedule(this)
+        // Si el móvil estaba apagado el lunes, el informe sale ahora.
+        if (LocalDate.now().dayOfWeek != DayOfWeek.MONDAY || LocalTime.now().hour >= 10) {
+            scope.launch { WeeklyReport.show(this@VerticalContentBlockerService) }
+        }
         scope.launch {
             usage = Settings.usage(this@VerticalContentBlockerService).first()
             Settings.verticalBlocked(this@VerticalContentBlockerService).collect { verticalOn = it }

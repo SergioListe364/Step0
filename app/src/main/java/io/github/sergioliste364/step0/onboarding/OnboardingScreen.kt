@@ -1,5 +1,9 @@
 package io.github.sergioliste364.step0.onboarding
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -92,6 +96,7 @@ fun OnboardingScreen(
     state: PermState,
     onWelcomeSeen: () -> Unit,
     onRestrictedConfirmed: () -> Unit,
+    onNotificationsAsked: () -> Unit,
     onClose: () -> Unit,
     onOpenApps: () -> Unit,
     onOpenCalculator: () -> Unit,
@@ -106,6 +111,11 @@ fun OnboardingScreen(
     // Al completar un paso, pasa solo al siguiente.
     LaunchedEffect(pendingIndex) {
         if (pager.currentPage != pendingIndex) pager.animateScrollToPage(pendingIndex)
+    }
+
+    // Pide el permiso de notificaciones (Android 13+). Pase lo que pase, no se vuelve a preguntar.
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        onNotificationsAsked()
     }
 
     fun page(step: Step): Page = when (step) {
@@ -162,6 +172,29 @@ fun OnboardingScreen(
             secondary = if (Permissions.vendorNote() != null) "Abrir ajustes de Step0" else null,
             onSecondary = { Permissions.openAppDetails(context) },
             canSkip = true,
+        )
+        Step.NOTIFICATIONS -> Page(
+            glyph = Glyph.BELL,
+            title = "Tu informe de cada lunes",
+            body = "Cada lunes por la mañana, Step0 te enseña en una notificación cuánto tiempo recuperaste la semana anterior " +
+                "por no quedarte deslizando vídeos.",
+            steps = listOf(
+                "Solo una notificación a la semana, nada más.",
+                "Sin anuncios ni recordatorios para que abras la app.",
+                "Puedes quitarla cuando quieras en los ajustes del móvil.",
+            ),
+            note = "Android pide permiso para que una app te envíe notificaciones. Por eso te lo preguntamos.",
+            action = "Activar el informe",
+            onAction = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    Permissions.openNotificationSettings(context)
+                    onNotificationsAsked()
+                }
+            },
+            secondary = "Ahora no",
+            onSecondary = onNotificationsAsked,
         )
         Step.DONE -> Page(
             glyph = Glyph.CHECK,

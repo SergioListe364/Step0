@@ -4,6 +4,9 @@
     <!-- Para pedir que Android no cierre Step0 por ahorro de energia. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- Para la notificación del informe semanal (se pide con una pantalla que explica el porqué). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Para listar las apps con icono en el launcher (sin QUERY_ALL_PACKAGES). -->
     <queries>
         <intent>
@@ -31,6 +34,10 @@
             android:name=".BlockActivity"
             android:excludeFromRecents="true"
             android:taskAffinity="" />
+
+        <receiver
+            android:name=".WeeklyReportReceiver"
+            android:exported="false" />
 
         <service
             android:name=".vertical.VerticalContentBlockerService"

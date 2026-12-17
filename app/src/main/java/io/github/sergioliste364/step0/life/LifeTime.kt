@@ -63,3 +63,10 @@ fun formatDuration(minutes: Int): String = when {
     minutes % 60 == 0 -> "${minutes / 60} h"
     else -> "${minutes / 60} h ${minutes % 60} min"
 }
+
+/** Texto de la notificación del lunes, a partir del informe de la semana que acaba de terminar. */
+fun weeklyMessage(r: WeekReport): String = when {
+    r.stops == 0 -> "Esta semana Step0 no ha tenido que pararte ni una vez."
+    else -> "Recuperaste ${formatDuration(r.savedMinutes)}, unos ${formatDuration(r.avgMinutesPerDay)} al día. " +
+        "La semana anterior: ${formatDuration(r.lastWeekSavedMinutes)}."
+}

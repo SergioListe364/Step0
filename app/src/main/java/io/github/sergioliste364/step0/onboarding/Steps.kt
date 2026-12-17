@@ -4,7 +4,7 @@ package io.github.sergioliste364.step0.onboarding
  * Pasos del asistente. En Android 13+ con la app instalada fuera de Google Play, primero hay que
  * permitir los "ajustes restringidos"; si no, Android no deja activar la accesibilidad.
  */
-enum class Step { WELCOME, RESTRICTED, ACCESSIBILITY, BATTERY, DONE }
+enum class Step { WELCOME, RESTRICTED, ACCESSIBILITY, BATTERY, NOTIFICATIONS, DONE }
 
 /** Lo que sabemos ahora mismo del dispositivo y de lo que ha hecho el usuario. */
 data class PermState(
@@ -14,6 +14,10 @@ data class PermState(
     val restrictedConfirmed: Boolean,
     val accessibilityOn: Boolean,
     val batteryUnrestricted: Boolean,
+    /** Puede enseñar la notificación del informe semanal (siempre true antes de Android 13). */
+    val notificationsAllowed: Boolean = true,
+    /** Ya se le preguntó por el informe semanal, dijera lo que dijera. */
+    val notificationsAsked: Boolean = false,
     /** Activada en Ajustes pero el servicio no corre (Android lo paró tras un fallo). */
     val serviceStuck: Boolean = false,
 )
@@ -25,12 +29,16 @@ fun firstPending(s: PermState): Step = when {
     s.needsRestricted && !s.restrictedConfirmed && !s.accessibilityOn -> Step.RESTRICTED
     !s.accessibilityOn -> Step.ACCESSIBILITY
     !s.batteryUnrestricted -> Step.BATTERY
+    // Opcional: se pregunta una vez y no se insiste.
+    !s.notificationsAllowed && !s.notificationsAsked -> Step.NOTIFICATIONS
     else -> Step.DONE
 }
 
 /** Pasos que se enseñan en la barra de progreso. */
-fun visibleSteps(s: PermState): List<Step> =
-    Step.entries.filter { it != Step.RESTRICTED || s.needsRestricted }
+fun visibleSteps(s: PermState): List<Step> = Step.entries.filter {
+    (it != Step.RESTRICTED || s.needsRestricted) &&
+        (it != Step.NOTIFICATIONS || !s.notificationsAllowed || s.notificationsAsked)
+}
 
 /** Falta algo imprescindible (para el aviso de la pantalla principal). */
 fun missingPermission(s: PermState): Boolean = !s.accessibilityOn || !s.batteryUnrestricted

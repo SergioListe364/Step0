@@ -23,6 +23,7 @@ private const val USED = "used_"
 private val USED_DAY = longPreferencesKey("used_day")
 private const val STOPS = "stops_"
 private val DAILY_SCREEN = intPreferencesKey("daily_screen_min")
+private val REPORT_WEEK = longPreferencesKey("report_week")
 
 fun today(): Long = LocalDate.now().toEpochDay()
 
@@ -101,7 +102,14 @@ object Settings {
         context.dataStore.edit { it[DAILY_SCREEN] = minutes }
     }
 
-    /** Marcas del onboarding: "welcome_seen", "restricted_confirmed". */
+    /** Lunes (epochDay) de la última semana con informe enviado. */
+    fun lastReportWeek(context: Context): Flow<Long?> = context.dataStore.data.map { it[REPORT_WEEK] }
+
+    suspend fun setLastReportWeek(context: Context, monday: Long) {
+        context.dataStore.edit { it[REPORT_WEEK] = monday }
+    }
+
+    /** Marcas del onboarding: "welcome_seen", "restricted_confirmed", "notifications_asked". */
     fun flag(context: Context, name: String): Flow<Boolean> =
         context.dataStore.data.map { it[booleanPreferencesKey(name)] ?: false }
 

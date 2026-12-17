@@ -1,5 +1,6 @@
 package io.github.sergioliste364.step0.onboarding
 
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -14,13 +15,15 @@ import io.github.sergioliste364.step0.vertical.VerticalContentBlockerService
 /** Comprobaciones y accesos directos a los ajustes del sistema. */
 object Permissions {
 
-    fun state(context: Context, welcomeSeen: Boolean, restrictedConfirmed: Boolean) = PermState(
+    fun state(context: Context, welcomeSeen: Boolean, restrictedConfirmed: Boolean, notificationsAsked: Boolean) = PermState(
         welcomeSeen = welcomeSeen,
         needsRestricted = needsRestricted(context),
         restrictedConfirmed = restrictedConfirmed,
         accessibilityOn = Settings.isServiceEnabled(context),
         batteryUnrestricted = context.getSystemService(PowerManager::class.java)
             .isIgnoringBatteryOptimizations(context.packageName),
+        notificationsAllowed = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
+        notificationsAsked = notificationsAsked,
     )
 
     private fun needsRestricted(context: Context): Boolean {
@@ -43,6 +46,10 @@ object Permissions {
             .putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", component) })
         context.open(intent)
     }
+
+    fun openNotificationSettings(context: Context) = context.open(
+        Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName),
+    )
 
     fun requestBatteryUnrestricted(context: Context) {
         val ok = context.open(

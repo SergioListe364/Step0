@@ -403,7 +403,7 @@ fun AppIcon(pkg: String, label: String, size: Dp = 40.dp, modifier: Modifier = M
 
 // ---------- Iconos de línea ----------
 
-enum class Glyph { LEAF, LOCK, EYE, BOLT, CHECK, SHIELD, TIMER, PHONE, ARROW, BACK, SEARCH, CLOSE, PLUS, ALERT, APPS }
+enum class Glyph { LEAF, LOCK, EYE, BOLT, CHECK, SHIELD, TIMER, PHONE, ARROW, BACK, SEARCH, CLOSE, PLUS, ALERT, APPS, BELL }
 
 /** Icono de línea dibujado a mano sobre una rejilla de 24: mismo grosor en todos, un solo color. */
 @Composable
@@ -500,6 +500,19 @@ fun DrawScope.drawGlyph(glyph: Glyph, color: Color) {
             path(12f, 3.5f, 21.5f, 20f, 2.5f, 20f, close = true)
             path(12f, 10f, 12f, 13.5f)
             drawCircle(color, 1.2f * u, Offset(12f * u, 16.8f * u))
+        }
+        Glyph.BELL -> {
+            val p = Path().apply {
+                moveTo(5f * u, 17f * u)
+                lineTo(19f * u, 17f * u)
+                cubicTo(17.5f * u, 15.5f * u, 17.5f * u, 14f * u, 17.5f * u, 10.5f * u)
+                cubicTo(17.5f * u, 7f * u, 15f * u, 4.5f * u, 12f * u, 4.5f * u)
+                cubicTo(9f * u, 4.5f * u, 6.5f * u, 7f * u, 6.5f * u, 10.5f * u)
+                cubicTo(6.5f * u, 14f * u, 6.5f * u, 15.5f * u, 5f * u, 17f * u)
+                close()
+            }
+            drawPath(p, color, style = stroke)
+            path(10f, 20.5f, 14f, 20.5f)
         }
         Glyph.APPS -> {
             rrect(4f, 4f, 6.5f, 6.5f, 2f)

@@ -49,13 +49,16 @@ private fun App() {
     val scope = rememberCoroutineScope()
     val welcomeSeen by remember { Settings.flag(context, WELCOME) }.collectAsState(initial = null)
     val restrictedConfirmed by remember { Settings.flag(context, RESTRICTED) }.collectAsState(initial = false)
+    val notificationsAsked by remember { Settings.flag(context, NOTIFICATIONS_ASKED) }.collectAsState(initial = false)
     var resumes by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
         resumes++
         onPauseOrDispose {}
     }
     val seen = welcomeSeen ?: return // aún cargando
-    val base = remember(seen, restrictedConfirmed, resumes) { Permissions.state(context, seen, restrictedConfirmed) }
+    val base = remember(seen, restrictedConfirmed, notificationsAsked, resumes) {
+        Permissions.state(context, seen, restrictedConfirmed, notificationsAsked)
+    }
     // Activada en Ajustes pero sin correr: Android la paró. Se mira con margen por si aún está arrancando.
     val stuck by produceState(false, base, resumes) {
         value = false
@@ -94,6 +97,10 @@ private fun App() {
                 state = state,
                 onWelcomeSeen = { scope.launch { Settings.setFlag(context, WELCOME) } },
                 onRestrictedConfirmed = { scope.launch { Settings.setFlag(context, RESTRICTED) } },
+                onNotificationsAsked = {
+                    scope.launch { Settings.setFlag(context, NOTIFICATIONS_ASKED) }
+                    WeeklyReport.schedule(context)
+                },
                 onClose = { screen = Screen.HOME },
                 onOpenApps = { screen = Screen.APPS },
                 onOpenCalculator = { lifeFromOnboarding = true; screen = Screen.LIFE },
@@ -125,3 +132,4 @@ private enum class Screen { ONBOARDING, HOME, APPS, LIFE }
 
 private const val WELCOME = "welcome_seen"
 private const val RESTRICTED = "restricted_confirmed"
+private const val NOTIFICATIONS_ASKED = "notifications_asked"
