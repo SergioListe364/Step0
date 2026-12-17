@@ -156,12 +156,19 @@ class VerticalContentBlockerService : AccessibilityService() {
         stopCounting()
         countStop()
         // Primero al inicio (siempre funciona), y encima la pantalla de Step0.
-        performGlobalAction(GLOBAL_ACTION_HOME)
+        goHome()
         // Al cerrarla, otra vez al inicio: si la app aún se estaba abriendo, no queda debajo.
-        overlay.show(pkg, if (v == Verdict.LIMIT_REACHED) BlockKind.LIMIT else BlockKind.BLOCKED, used) {
-            performGlobalAction(GLOBAL_ACTION_HOME)
-        }
+        overlay.show(pkg, if (v == Verdict.LIMIT_REACHED) BlockKind.LIMIT else BlockKind.BLOCKED, used) { goHome() }
         return false
+    }
+
+    /**
+     * Al inicio. Se repite pasado un momento: si la app bloqueada aún estaba con la animación
+     * de apertura, el primer "inicio" a veces no llega a sacarla.
+     */
+    private fun goHome() {
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        handler.postDelayed({ performGlobalAction(GLOBAL_ACTION_HOME) }, 600)
     }
 
     private fun stopCounting() {

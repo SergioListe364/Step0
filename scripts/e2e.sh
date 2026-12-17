@@ -75,7 +75,8 @@ check_block() {
     FAIL=1
   fi
   # "Atrás" cierra la pantalla de bloqueo.
-  log "Foco con la pantalla de bloqueo: $(focus)"
+  sleep 1
+  log "Foco con la pantalla de bloqueo: $(focus) · debajo: $(adb shell dumpsys activity activities | grep -m1 topResumedActivity)"
   adb shell input keyevent KEYCODE_BACK; sleep 2
   if overlay_shown; then
     log "FAIL - $name: la pantalla de bloqueo no se cierra con atrás (foco: $(focus))"; FAIL=1
