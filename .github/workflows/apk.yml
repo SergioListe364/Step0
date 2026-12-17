@@ -1,0 +1,32 @@
+name: APK temporal
+on: push
+permissions:
+  contents: write
+jobs:
+  apk:
+    if: ${{ !contains(github.event.head_commit.message, 'APK listo') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/project-thread-f5b8zw
+          path: src
+      - uses: actions/checkout@v4
+        with:
+          path: out
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+      - uses: gradle/actions/setup-gradle@v4
+      - run: cd src && ./gradlew --no-daemon assembleDebug
+      - run: |
+          cp src/app/build/outputs/apk/debug/app-debug.apk out/step0-rediseno.apk
+          cd out
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add step0-rediseno.apk
+          git commit -m "APK listo"
+          git push
