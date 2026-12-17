@@ -7,7 +7,7 @@ import org.junit.Test
 
 class StepsTest {
     private val fresh = PermState(
-        welcomeSeen = false, needsRestricted = true, restrictedConfirmed = false,
+        welcomeSeen = false, needsRestricted = true,
         accessibilityOn = false, batteryUnrestricted = false,
     )
 
@@ -15,8 +15,6 @@ class StepsTest {
         var s = fresh
         assertEquals(Step.WELCOME, firstPending(s))
         s = s.copy(welcomeSeen = true)
-        assertEquals(Step.RESTRICTED, firstPending(s))
-        s = s.copy(restrictedConfirmed = true)
         assertEquals(Step.ACCESSIBILITY, firstPending(s))
         s = s.copy(accessibilityOn = true)
         assertEquals(Step.BATTERY, firstPending(s))
@@ -24,19 +22,17 @@ class StepsTest {
         assertEquals(Step.DONE, firstPending(s))
     }
 
-    @Test fun skipsRestrictedWhenNotNeeded() {
-        val s = fresh.copy(welcomeSeen = true, needsRestricted = false)
-        assertEquals(Step.ACCESSIBILITY, firstPending(s))
-        assertFalse(Step.RESTRICTED in visibleSteps(s))
+    @Test fun onlyTwoPermissionSteps() {
+        assertEquals(listOf(Step.WELCOME, Step.ACCESSIBILITY, Step.BATTERY, Step.DONE), visibleSteps(fresh))
     }
 
-    @Test fun activeAccessibilityImpliesRestrictedAllowed() {
-        val s = fresh.copy(welcomeSeen = true, accessibilityOn = true)
-        assertEquals(Step.BATTERY, firstPending(s))
+    @Test fun batteryAlreadyAllowedIsSkipped() {
+        val s = fresh.copy(welcomeSeen = true, accessibilityOn = true, batteryUnrestricted = true)
+        assertEquals(Step.DONE, firstPending(s))
     }
 
     @Test fun lostPermissionReopensItsStep() {
-        val done = fresh.copy(welcomeSeen = true, restrictedConfirmed = true, accessibilityOn = true, batteryUnrestricted = true)
+        val done = fresh.copy(welcomeSeen = true, accessibilityOn = true, batteryUnrestricted = true)
         assertFalse(missingPermission(done))
         val lost = done.copy(accessibilityOn = false)
         assertTrue(missingPermission(lost))

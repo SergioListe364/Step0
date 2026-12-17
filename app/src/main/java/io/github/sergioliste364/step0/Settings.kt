@@ -71,7 +71,7 @@ object Settings {
         }
     }
 
-    /** Marcas del onboarding: "welcome_seen", "restricted_confirmed". */
+    /** Marcas del onboarding: "welcome_seen". */
     fun flag(context: Context, name: String): Flow<Boolean> =
         context.dataStore.data.map { it[booleanPreferencesKey(name)] ?: false }
 

@@ -49,7 +49,8 @@ private val facebookReelsDescriptions = setOf(
 
 /** Facebook no expone IDs: etiquetas internas, la pestaña "Reels" seleccionada o la forma del visor. */
 val facebookReels = VerticalContentDetector { root ->
-    root.walk().any { n ->
+    // Con un tope de nodos: el feed de Facebook es enorme y leerlo entero cuesta.
+    root.walk().take(MAX_NODES).any { n ->
         val desc = n.contentDescription
         desc in facebookReelsDescriptions ||
             (n.isSelected && desc?.startsWith("Reels,") == true) ||
@@ -59,6 +60,9 @@ val facebookReels = VerticalContentDetector { root ->
             }
     }
 }
+
+/** Nodos que se leen como mucho en Facebook. */
+private const val MAX_NODES = 1_500
 
 private const val RECYCLER = "androidx.recyclerview.widget.RecyclerView"
 private const val BUTTON = "android.widget.Button"

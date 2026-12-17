@@ -7,16 +7,11 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,10 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,14 +51,22 @@ class BlockActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         val pkg = intent.getStringExtra(EXTRA_PKG).orEmpty()
+        val vertical = intent.getBooleanExtra(EXTRA_VERTICAL, false)
         val limitReached = intent.getBooleanExtra(EXTRA_LIMIT_REACHED, false)
         val used = intent.getLongExtra(EXTRA_USED_MS, 0)
         val label = appLabel(this, pkg)
+        val kind = when {
+            vertical -> Kind.VERTICAL
+            limitReached -> Kind.LIMIT
+            else -> Kind.BLOCKED
+        }
+        // En contenido vertical la app sigue permitida: "Vale" te devuelve a ella, ya fuera del vídeo.
+        val leave: () -> Unit = if (vertical) ::finish else ::goHome
 
         setContent {
             Step0Theme {
-                BackHandler { goHome() }
-                BlockScreen(pkg, label, limitReached, used, ::goHome)
+                BackHandler { leave() }
+                BlockScreen(pkg, label, kind, used, leave)
             }
         }
     }
@@ -80,25 +80,17 @@ class BlockActivity : ComponentActivity() {
         const val EXTRA_PKG = "pkg"
         const val EXTRA_LIMIT_REACHED = "limit_reached"
         const val EXTRA_USED_MS = "used_ms"
+        const val EXTRA_VERTICAL = "vertical"
     }
 }
 
-/** Ideas para cambiar el gesto de abrir la app por otro. */
-private val ideas = listOf(
-    "Bebe un vaso de agua.",
-    "Levántate y estira la espalda.",
-    "Mira por la ventana un minuto.",
-    "Escribe a alguien que te importa.",
-    "Lee una página de un libro.",
-    "Sal a caminar cinco minutos.",
-)
+private enum class Kind { VERTICAL, BLOCKED, LIMIT }
 
 /** Una respiración: 4 s inhalar, 4 s exhalar. */
 private const val BREATH_MS = 4000
 
 @Composable
-private fun BlockScreen(pkg: String, label: String, limitReached: Boolean, usedMs: Long, onHome: () -> Unit) {
-    val idea = remember { ideas.random() }
+private fun BlockScreen(pkg: String, label: String, kind: Kind, usedMs: Long, onLeave: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -127,14 +119,21 @@ private fun BlockScreen(pkg: String, label: String, limitReached: Boolean, usedM
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                if (limitReached) "Por hoy, suficiente" else "Esta app está bloqueada",
+                when (kind) {
+                    Kind.VERTICAL -> "Enfócate"
+                    Kind.BLOCKED -> "Ahora no es el momento"
+                    Kind.LIMIT -> "Se te acabó el tiempo"
+                },
                 style = MaterialTheme.typography.headlineLarge,
                 color = Ink.content,
                 textAlign = TextAlign.Center,
             )
             Text(
-                if (limitReached) "Ya has usado ${formatMinutes(usedMs)} de $label. Vuelve a estar disponible mañana."
-                else "Elegiste no abrir $label. Buena decisión.",
+                when (kind) {
+                    Kind.VERTICAL -> "Ahora no es el momento para vídeos cortos."
+                    Kind.BLOCKED -> "$label está bloqueada."
+                    Kind.LIMIT -> "Hoy ya has usado ${formatMinutes(usedMs)} de $label. Mañana más."
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 color = Ink.muted,
                 textAlign = TextAlign.Center,
@@ -143,27 +142,10 @@ private fun BlockScreen(pkg: String, label: String, limitReached: Boolean, usedM
 
         Spacer(Modifier.weight(1f))
 
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .enter(3)
-                .clip(CardShape)
-                .background(Ink.raised)
-                .border(1.dp, Ink.line, CardShape)
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            GlyphIcon(Glyph.LEAF, Lime, size = 20.dp)
-            Column {
-                Text("En su lugar", style = MaterialTheme.typography.labelSmall, color = Ink.muted)
-                Text(idea, style = MaterialTheme.typography.bodyMedium, color = Ink.content)
-            }
-        }
         Spacer(Modifier.height(16.dp))
         PrimaryButton(
-            "Volver al inicio",
-            onHome,
+            if (kind == Kind.VERTICAL) "Vale" else "Volver al inicio",
+            onLeave,
             Modifier.fillMaxWidth().enter(4),
             container = Lime,
             content = Color(0xFF172503),
@@ -178,18 +160,15 @@ private fun BlockScreen(pkg: String, label: String, limitReached: Boolean, usedM
 @Composable
 private fun Breathing(pkg: String, label: String, modifier: Modifier = Modifier) {
     val breath = remember { Animatable(0f) }
-    var inhale by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
         while (true) {
-            inhale = true
             breath.animateTo(1f, tween(BREATH_MS, easing = FastOutSlowInEasing))
-            inhale = false
             breath.animateTo(0f, tween(BREATH_MS, easing = FastOutSlowInEasing))
         }
     }
 
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val b = breath.value
                 val r = size.minDimension / 2
@@ -219,17 +198,6 @@ private fun Breathing(pkg: String, label: String, modifier: Modifier = Modifier)
             ) {
                 AppIcon(pkg, label, 56.dp, Modifier.graphicsLayer { alpha = 0.7f })
             }
-        }
-        AnimatedContent(
-            inhale,
-            transitionSpec = { fadeIn(tween(900)) togetherWith fadeOut(tween(900)) },
-            label = "respira",
-        ) {
-            Text(
-                if (it) "Inhala…" else "Exhala…",
-                style = MaterialTheme.typography.titleMedium,
-                color = Lime,
-            )
         }
     }
 }

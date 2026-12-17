@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.limits.BLOCKED
 import io.github.sergioliste364.step0.limits.DailyUsage
 import io.github.sergioliste364.step0.onboarding.PermState
+import io.github.sergioliste364.step0.onboarding.Permissions
 import io.github.sergioliste364.step0.onboarding.missingPermission
 import io.github.sergioliste364.step0.vertical.BlockedApp
 import io.github.sergioliste364.step0.vertical.detectors
@@ -103,13 +104,21 @@ fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit) {
                 .padding(top = 8.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Header(state.accessibilityOn, Modifier.enter(0))
+            Header(state.accessibilityOn && !state.serviceStuck, Modifier.enter(0))
             AnimatedVisibility(
-                visible = missingPermission(state),
+                visible = missingPermission(state) || state.serviceStuck,
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut(),
             ) {
-                MissingPermissionBanner(onFix)
+                if (missingPermission(state)) {
+                    AlertBanner("Falta un permiso", "Step0 no puede bloquear nada hasta que lo actives.", onFix)
+                } else {
+                    AlertBanner(
+                        "Android ha parado Step0",
+                        "En Accesibilidad, apaga Step0 y vuelve a encenderlo.",
+                        { Permissions.openAccessibility(context) },
+                    )
+                }
             }
             HeroCard(timers, verticalOn.size, blocked.size, Modifier.enter(1))
             StatsRow(verticalOn.size, blocked.size, timers.size, Modifier.enter(2))
@@ -171,7 +180,7 @@ private fun StatusPill(active: Boolean) {
 }
 
 @Composable
-private fun MissingPermissionBanner(onFix: () -> Unit) {
+private fun AlertBanner(title: String, body: String, onFix: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier
@@ -184,9 +193,9 @@ private fun MissingPermissionBanner(onFix: () -> Unit) {
     ) {
         GlyphIcon(Glyph.ALERT, colors.onErrorContainer)
         Column(Modifier.weight(1f)) {
-            Text("Falta un permiso", style = MaterialTheme.typography.titleSmall, color = colors.onErrorContainer)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = colors.onErrorContainer)
             Text(
-                "Step0 no puede bloquear nada hasta que lo actives.",
+                body,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onErrorContainer.copy(alpha = 0.8f),
             )
@@ -347,7 +356,7 @@ private fun VerticalContentPanel(on: Set<String>, serviceOn: Boolean, modifier: 
                             when {
                                 !c -> "Permitido"
                                 !s -> "En pausa: falta la accesibilidad"
-                                else -> "Te saca al entrar"
+                                else -> "Te para al entrar"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant,

@@ -16,6 +16,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
+import io.github.sergioliste364.step0.vertical.VerticalContentBlockerService
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -45,14 +48,22 @@ private fun App() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val welcomeSeen by remember { Settings.flag(context, WELCOME) }.collectAsState(initial = null)
-    val restrictedConfirmed by remember { Settings.flag(context, RESTRICTED) }.collectAsState(initial = false)
     var resumes by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
         resumes++
         onPauseOrDispose {}
     }
     val seen = welcomeSeen ?: return // aún cargando
-    val state = remember(seen, restrictedConfirmed, resumes) { Permissions.state(context, seen, restrictedConfirmed) }
+    val base = remember(seen, resumes) { Permissions.state(context, seen) }
+    // Activada en Ajustes pero sin correr: Android la paró. Se mira con margen por si aún está arrancando.
+    val stuck by produceState(false, base, resumes) {
+        value = false
+        if (base.accessibilityOn) {
+            delay(2_000)
+            value = Settings.isServiceEnabled(context) && !VerticalContentBlockerService.running
+        }
+    }
+    val state = base.copy(serviceStuck = stuck)
     var screen by rememberSaveable {
         mutableStateOf(if (firstPending(state) != Step.DONE) Screen.ONBOARDING else Screen.HOME)
     }
@@ -78,7 +89,6 @@ private fun App() {
             Screen.ONBOARDING -> OnboardingScreen(
                 state = state,
                 onWelcomeSeen = { scope.launch { Settings.setFlag(context, WELCOME) } },
-                onRestrictedConfirmed = { scope.launch { Settings.setFlag(context, RESTRICTED) } },
                 onClose = { screen = Screen.HOME },
                 onOpenApps = { screen = Screen.APPS },
             )
@@ -96,4 +106,3 @@ private fun App() {
 private enum class Screen { ONBOARDING, HOME, APPS }
 
 private const val WELCOME = "welcome_seen"
-private const val RESTRICTED = "restricted_confirmed"
