@@ -72,8 +72,10 @@ check_block "con Step0 recién abierto"
 # 1) Step0 no tiene que aparecer en recientes: así no se puede deslizar ni cerrar a la fuerza desde ahí.
 in_overview() {
   adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb shell cat /sdcard/ui.xml > /tmp/ui.xml
+  adb shell uiautomator dump --compressed /sdcard/ui.xml || true
+  adb shell cat /sdcard/ui.xml > /tmp/ui.xml || true
+  log "Bloques de recientes de Step0:"
+  adb shell dumpsys activity recents | grep -A25 "A=.*$PKG\|I=$PKG" | grep -iE "Task\{|exclude|isVisible|inRecents|mUserSetup|effectiveUid" | head -20
   adb shell input keyevent KEYCODE_HOME; sleep 1
   grep -o 'content-desc="[^"]*"' /tmp/ui.xml | sort -u | head -20
 }
