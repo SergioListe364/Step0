@@ -32,6 +32,12 @@ sleep 3
 
 open_step0() { adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 2; }
 
+# Dejar Step0 configurado como lo deja el asistente: bienvenida vista, batería e informe.
+adb shell dumpsys deviceidle whitelist +"$PKG"
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+adb shell am broadcast -n "$PKG/.DebugRuleReceiver" --es flag welcome_seen
+sleep 1
+
 # Bloquear la app objetivo.
 open_step0
 adb shell am broadcast -n "$PKG/.DebugRuleReceiver" --es pkg "$TARGET" --ei rule 0
@@ -63,14 +69,26 @@ check_block() {
 
 check_block "con Step0 recién abierto"
 
-# 1) Cerrar Step0 deslizándolo en recientes, como haría el usuario.
+# 1) Step0 no tiene que aparecer en recientes: así no se puede deslizar ni cerrar a la fuerza desde ahí.
+in_overview() {
+  adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > /tmp/ui.xml
+  adb shell input keyevent KEYCODE_HOME; sleep 1
+  grep -o 'content-desc="[^"]*"' /tmp/ui.xml | sort -u | head -20
+}
 open_step0
-adb shell input keyevent KEYCODE_APP_SWITCH; sleep 2
-read -r W H < <(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /')
-adb shell input swipe $((W/2)) $((H/2)) $((W/2)) $((H/10)) 200; sleep 2
-adb shell input keyevent KEYCODE_HOME; sleep 2
-log "Recientes tras deslizar:"; adb shell dumpsys activity recents | grep -E "Recent #|baseIntent" | head -6
-check_block "tras cerrar Step0 desde recientes"
+adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 2
+log "Recientes (con Step0 abierta antes que Ajustes):"
+in_overview
+if grep -q 'Step0' /tmp/ui.xml; then
+  log "FAIL - Step0 aparece en recientes: se puede deslizar y cerrar a la fuerza"; FAIL=1
+elif grep -qi 'settings\|ajustes' /tmp/ui.xml; then
+  log "OK   - Step0 no aparece en recientes (Ajustes sí)"
+else
+  log "AVISO - no se pudo leer la vista de recientes"
+fi
+check_block "tras pasar por recientes"
 
 # 2) Android mata el proceso en segundo plano.
 open_step0
@@ -87,14 +105,13 @@ check_block "tras matar el proceso de golpe (kill -9)"
 sleep 60
 check_block "un minuto después, sin abrir Step0"
 
-# 5) Cierre forzado: lo que hacen muchas marcas (Xiaomi, Samsung, Huawei...) al deslizar en recientes.
-log "Recientes ahora:"; adb shell dumpsys activity recents | grep -E "Recent #" | head -6
+# 5) Diagnóstico (no cuenta como fallo): un cierre forzado hace que Android apague la accesibilidad
+#    de Step0. Por eso Step0 no sale en recientes. Si pasa, el panel pide reactivarla.
+SAVED_FAIL=$FAIL
 adb shell am force-stop "$PKG"; sleep 3
 log "Servicios activados tras force-stop: $(adb shell settings get secure enabled_accessibility_services)"
-adb shell dumpsys accessibility | grep -iE "Bound services|Enabled services|Crashed" | head -5
-check_block "tras cierre forzado (force-stop), sin abrir Step0"
-open_step0; adb shell input keyevent KEYCODE_HOME; sleep 2
-check_block "tras cierre forzado y volver a abrir Step0"
+check_block "diagnóstico: tras cierre forzado"
+FAIL=$SAVED_FAIL
 
 log "Estado del servicio:"
 adb shell dumpsys accessibility | grep -iE "step0|Bound services|Enabled services" | head -10

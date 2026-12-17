@@ -1,5 +1,7 @@
 package io.github.sergioliste364.step0
 
+import android.app.ActivityManager
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,6 +18,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
 import io.github.sergioliste364.step0.vertical.VerticalContentBlockerService
 import kotlinx.coroutines.delay
@@ -71,6 +74,11 @@ private fun App() {
     var screen by rememberSaveable {
         mutableStateOf(if (firstPending(state) != Step.DONE) Screen.ONBOARDING else Screen.HOME)
     }
+    // Con todo configurado, Step0 no sale en recientes: muchas marcas fuerzan el cierre de lo que
+    // se desliza ahí, y Android apaga la accesibilidad de una app cerrada a la fuerza.
+    // Durante el asistente sí sale, para poder volver desde Ajustes.
+    val hideFromRecents = screen != Screen.ONBOARDING
+    LaunchedEffect(hideFromRecents) { setExcludeFromRecents(context, hideFromRecents) }
     var lifeFromOnboarding by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = screen == Screen.APPS || screen == Screen.LIFE) {
         screen = if (screen == Screen.LIFE && lifeFromOnboarding) Screen.ONBOARDING else Screen.HOME
@@ -133,3 +141,7 @@ private enum class Screen { ONBOARDING, HOME, APPS, LIFE }
 private const val WELCOME = "welcome_seen"
 private const val RESTRICTED = "restricted_confirmed"
 private const val NOTIFICATIONS_ASKED = "notifications_asked"
+
+private fun setExcludeFromRecents(context: Context, exclude: Boolean) = runCatching {
+    context.getSystemService(ActivityManager::class.java).appTasks.forEach { it.setExcludeFromRecents(exclude) }
+}
