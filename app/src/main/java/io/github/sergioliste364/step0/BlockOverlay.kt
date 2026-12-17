@@ -46,6 +46,9 @@ class BlockOverlay(private val service: AccessibilityService) {
         frame.setViewTreeLifecycleOwner(owner)
         frame.setViewTreeSavedStateRegistryOwner(owner)
         frame.addView(compose)
+        // Que reciba las teclas (para "atrás") aunque el inicio acabe de abrirse debajo.
+        frame.isFocusable = true
+        frame.isFocusableInTouchMode = true
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -63,6 +66,8 @@ class BlockOverlay(private val service: AccessibilityService) {
             windows.addView(frame, params)
             root = frame
             this.owner = owner
+            frame.post { frame.requestFocus() }
+            frame.postDelayed({ frame.requestFocus() }, 400)
         }.onFailure { owner.stop() }
     }
 
