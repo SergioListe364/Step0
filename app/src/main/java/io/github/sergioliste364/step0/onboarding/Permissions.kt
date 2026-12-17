@@ -14,9 +14,10 @@ import io.github.sergioliste364.step0.vertical.VerticalContentBlockerService
 /** Comprobaciones y accesos directos a los ajustes del sistema. */
 object Permissions {
 
-    fun state(context: Context, welcomeSeen: Boolean) = PermState(
+    fun state(context: Context, welcomeSeen: Boolean, restrictedConfirmed: Boolean) = PermState(
         welcomeSeen = welcomeSeen,
         needsRestricted = needsRestricted(context),
+        restrictedConfirmed = restrictedConfirmed,
         accessibilityOn = Settings.isServiceEnabled(context),
         batteryUnrestricted = context.getSystemService(PowerManager::class.java)
             .isIgnoringBatteryOptimizations(context.packageName),

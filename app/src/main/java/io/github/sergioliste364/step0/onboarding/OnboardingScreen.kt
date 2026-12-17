@@ -91,6 +91,7 @@ private class Page(
 fun OnboardingScreen(
     state: PermState,
     onWelcomeSeen: () -> Unit,
+    onRestrictedConfirmed: () -> Unit,
     onClose: () -> Unit,
     onOpenApps: () -> Unit,
 ) {
@@ -116,23 +117,35 @@ fun OnboardingScreen(
             action = "Empezar",
             onAction = onWelcomeSeen,
         )
+        Step.RESTRICTED -> Page(
+            glyph = Glyph.LOCK,
+            title = "Primero, permite los ajustes restringidos",
+            body = "Como Step0 no viene de Google Play, Android bloquea su accesibilidad hasta que lo permitas. Hazlo antes del siguiente paso.",
+            steps = listOf(
+                "Pulsa \"Abrir ajustes de Step0\".",
+                "Toca el menú ⋮ de arriba a la derecha.",
+                "Elige \"Permitir ajustes restringidos\" y confirma.",
+                "Vuelve aquí y pulsa \"Ya lo he hecho\".",
+            ),
+            note = "Si no ves el menú ⋮, intenta activar la accesibilidad una vez: Android lo enseña después de bloquearla.",
+            action = "Abrir ajustes de Step0",
+            onAction = { Permissions.openAppDetails(context) },
+            secondary = "Ya lo he hecho",
+            onSecondary = onRestrictedConfirmed,
+            canSkip = true,
+        )
         Step.ACCESSIBILITY -> Page(
             glyph = Glyph.EYE,
             title = "Activa la accesibilidad",
-            body = "Es el único permiso imprescindible: así Step0 sabe qué app tienes abierta y puede pararte en Reels o Shorts.",
+            body = "Así Step0 sabe qué app tienes abierta y puede pararte en Reels o Shorts.",
             steps = listOf(
                 "Pulsa \"Abrir accesibilidad\".",
                 "Toca \"Step0\" (a veces está en \"Apps instaladas\" o \"Servicios descargados\").",
                 "Activa el interruptor y acepta.",
-            ) + if (state.needsRestricted) listOf(
-                "Si sale \"Ajuste restringido\": pulsa \"Abrir ajustes de Step0\", toca ⋮ arriba a la derecha, " +
-                    "elige \"Permitir ajustes restringidos\" y vuelve a intentarlo.",
-            ) else emptyList(),
+            ),
             note = "Step0 no lee tus mensajes ni guarda lo que hay en pantalla.",
             action = "Abrir accesibilidad",
             onAction = { Permissions.openAccessibility(context) },
-            secondary = if (state.needsRestricted) "Abrir ajustes de Step0" else null,
-            onSecondary = { Permissions.openAppDetails(context) },
             canSkip = true,
         )
         Step.BATTERY -> Page(
