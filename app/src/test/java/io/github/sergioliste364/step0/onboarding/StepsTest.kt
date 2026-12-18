@@ -48,12 +48,21 @@ class StepsTest {
         assertTrue(Step.NOTIFICATIONS in visibleSteps(fresh.copy(notificationsAllowed = false)))
     }
 
-    @Test fun xiaomiGetsItsOwnStepAfterBattery() {
-        val s = fresh.copy(welcomeSeen = true, accessibilityOn = true, batteryUnrestricted = true, isXiaomi = true)
-        assertEquals(Step.XIAOMI, firstPending(s))
-        assertTrue(Step.XIAOMI in visibleSteps(s))
-        assertEquals(Step.DONE, firstPending(s.copy(xiaomiConfirmed = true)))
-        assertFalse(Step.XIAOMI in visibleSteps(fresh))
+    @Test fun brandGetsItsOwnStepAfterBattery() {
+        val s = fresh.copy(welcomeSeen = true, accessibilityOn = true, batteryUnrestricted = true, vendor = Vendor.SAMSUNG)
+        assertEquals(Step.VENDOR, firstPending(s))
+        assertTrue(Step.VENDOR in visibleSteps(s))
+        assertEquals(Step.DONE, firstPending(s.copy(vendorConfirmed = true)))
+        assertFalse(Step.VENDOR in visibleSteps(fresh))
+    }
+
+    @Test fun detectsCommonBrands() {
+        assertEquals(Vendor.XIAOMI, vendorOf("Xiaomi"))
+        assertEquals(Vendor.XIAOMI, vendorOf("POCO"))
+        assertEquals(Vendor.SAMSUNG, vendorOf("samsung"))
+        assertEquals(Vendor.OPPO, vendorOf("OnePlus"))
+        assertEquals(Vendor.OPPO, vendorOf("realme"))
+        assertEquals(null, vendorOf("Google"))
     }
 
     @Test fun lostPermissionReopensItsStep() {

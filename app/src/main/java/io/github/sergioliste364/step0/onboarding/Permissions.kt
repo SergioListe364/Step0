@@ -20,7 +20,7 @@ object Permissions {
         welcomeSeen: Boolean,
         restrictedConfirmed: Boolean,
         notificationsAsked: Boolean,
-        xiaomiConfirmed: Boolean,
+        vendorConfirmed: Boolean,
     ) = PermState(
         welcomeSeen = welcomeSeen,
         needsRestricted = needsRestricted(context),
@@ -30,11 +30,9 @@ object Permissions {
             .isIgnoringBatteryOptimizations(context.packageName),
         notificationsAllowed = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
         notificationsAsked = notificationsAsked,
-        isXiaomi = isXiaomi(),
-        xiaomiConfirmed = xiaomiConfirmed,
+        vendor = vendorOf(Build.MANUFACTURER),
+        vendorConfirmed = vendorConfirmed,
     )
-
-    fun isXiaomi(): Boolean = Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redmi", "poco")
 
     /** Xiaomi: Seguridad > Permisos > Inicio automático. */
     fun openXiaomiAutostart(context: Context) {
@@ -51,6 +49,28 @@ object Permissions {
                 .setClassName("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity")
                 .putExtra("package_name", context.packageName)
                 .putExtra("package_label", "Step0"),
+        )
+        if (!ok) openAppDetails(context)
+    }
+
+    /** Samsung: Batería > Límites de uso en segundo plano (para "Apps que nunca se suspenden"). */
+    fun openSamsungBattery(context: Context) {
+        val ok = context.openFirst(
+            Intent().setClassName("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"),
+            Intent().setClassName("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"),
+            Intent().setClassName("com.samsung.android.sm", "com.samsung.android.sm.ui.battery.BatteryActivity"),
+        )
+        if (!ok) openAppDetails(context)
+    }
+
+    /** Oppo, OnePlus y realme (ColorOS): Inicio automático. */
+    fun openOppoAutostart(context: Context) {
+        val ok = context.openFirst(
+            Intent().setClassName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
+            Intent().setClassName("com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"),
+            Intent().setClassName("com.oplus.safecenter", "com.oplus.safecenter.permission.startup.StartupAppListActivity"),
+            Intent().setClassName("com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"),
+            Intent().setClassName("com.oneplus.security", "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"),
         )
         if (!ok) openAppDetails(context)
     }
@@ -89,11 +109,12 @@ object Permissions {
 
     /** Ajuste extra de algunas marcas que cierran apps en segundo plano; null si no hace falta. */
     fun vendorNote(): String? = when (Build.MANUFACTURER.lowercase()) {
-        "samsung" -> "En Samsung, en Batería, pon Step0 en \"Sin restricciones\" y quítala de \"Apps en suspensión\"."
         "huawei", "honor" -> "En Huawei, en \"Inicio de apps\", deja Step0 en gestión manual con todo activado."
-        "oppo", "realme", "oneplus", "vivo" -> "En tu móvil, activa también el \"Inicio automático\" de Step0 en los ajustes de la app."
+        "vivo" -> "En tu móvil, activa también el \"Inicio automático\" de Step0 en los ajustes de la app."
         else -> null
     }
+
+    private fun Context.openFirst(vararg intents: Intent): Boolean = intents.any { open(it) }
 
     private fun Context.open(intent: Intent): Boolean = runCatching {
         startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

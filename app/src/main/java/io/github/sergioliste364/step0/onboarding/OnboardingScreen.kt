@@ -99,7 +99,7 @@ fun OnboardingScreen(
     state: PermState,
     onWelcomeSeen: () -> Unit,
     onRestrictedConfirmed: () -> Unit,
-    onXiaomiConfirmed: () -> Unit,
+    onVendorConfirmed: () -> Unit,
     onNotificationsAsked: () -> Unit,
     onClose: () -> Unit,
     onOpenApps: () -> Unit,
@@ -177,25 +177,63 @@ fun OnboardingScreen(
             onSecondary = { Permissions.openAppDetails(context) },
             canSkip = true,
         )
-        Step.XIAOMI -> Page(
-            glyph = Glyph.SHIELD,
-            title = "Tres ajustes de Xiaomi",
-            body = "HyperOS cierra a la fuerza las apps para ahorrar batería, y al hacerlo Android apaga la accesibilidad de Step0. " +
-                "Con estos tres ajustes, Xiaomi la deja en paz.",
-            steps = listOf(
-                "Inicio automático: actívalo para Step0.",
-                "Ahorro de batería de Step0: elige \"Sin restricciones\".",
-                "En recientes, mantén pulsada la tarjeta de Step0 y toca el candado.",
-            ),
-            note = "Si algún día Step0 deja de bloquear, el panel te avisará y te dirá qué reactivar.",
-            action = "Abrir inicio automático",
-            onAction = { Permissions.openXiaomiAutostart(context) },
-            secondary = "Abrir ahorro de batería",
-            onSecondary = { Permissions.openXiaomiBattery(context) },
-            tertiary = "Ya lo he hecho",
-            onTertiary = onXiaomiConfirmed,
-            canSkip = true,
-        )
+        Step.VENDOR -> when (state.vendor) {
+            Vendor.SAMSUNG -> Page(
+                glyph = Glyph.SHIELD,
+                title = "Dos ajustes de Samsung",
+                body = "Samsung duerme y cierra las apps que no usas a menudo, y al cerrarla Android apaga la accesibilidad de Step0. " +
+                    "Con estos dos ajustes, Samsung la deja en paz.",
+                steps = listOf(
+                    "Batería > Límites de uso en segundo plano > Apps que nunca se suspenden: añade Step0.",
+                    "En recientes, toca el icono de Step0 arriba de su tarjeta y elige \"Mantener abierta\".",
+                ),
+                note = "Si algún día Step0 deja de bloquear, el panel te avisará y te dirá qué reactivar.",
+                action = "Abrir batería",
+                onAction = { Permissions.openSamsungBattery(context) },
+                tertiary = "Ya lo he hecho",
+                onTertiary = onVendorConfirmed,
+                canSkip = true,
+            )
+            Vendor.OPPO -> Page(
+                glyph = Glyph.SHIELD,
+                title = "Tres ajustes de tu móvil",
+                body = "Oppo, OnePlus y realme cierran a la fuerza las apps en segundo plano, y al hacerlo Android apaga la accesibilidad de Step0. " +
+                    "Con estos tres ajustes, la dejan en paz.",
+                steps = listOf(
+                    "Inicio automático: actívalo para Step0.",
+                    "Ajustes de Step0 > Uso de batería: permite la actividad en segundo plano.",
+                    "En recientes, toca los tres puntos de la tarjeta de Step0 y elige \"Bloquear\".",
+                ),
+                note = "Si algún día Step0 deja de bloquear, el panel te avisará y te dirá qué reactivar.",
+                action = "Abrir inicio automático",
+                onAction = { Permissions.openOppoAutostart(context) },
+                secondary = "Abrir ajustes de Step0",
+                onSecondary = { Permissions.openAppDetails(context) },
+                tertiary = "Ya lo he hecho",
+                onTertiary = onVendorConfirmed,
+                canSkip = true,
+            )
+            // Xiaomi (y por si acaso, cualquier otra marca que se añada sin texto propio).
+            else -> Page(
+                glyph = Glyph.SHIELD,
+                title = "Tres ajustes de Xiaomi",
+                body = "HyperOS cierra a la fuerza las apps para ahorrar batería, y al hacerlo Android apaga la accesibilidad de Step0. " +
+                    "Con estos tres ajustes, Xiaomi la deja en paz.",
+                steps = listOf(
+                    "Inicio automático: actívalo para Step0.",
+                    "Ahorro de batería de Step0: elige \"Sin restricciones\".",
+                    "En recientes, mantén pulsada la tarjeta de Step0 y toca el candado.",
+                ),
+                note = "Si algún día Step0 deja de bloquear, el panel te avisará y te dirá qué reactivar.",
+                action = "Abrir inicio automático",
+                onAction = { Permissions.openXiaomiAutostart(context) },
+                secondary = "Abrir ahorro de batería",
+                onSecondary = { Permissions.openXiaomiBattery(context) },
+                tertiary = "Ya lo he hecho",
+                onTertiary = onVendorConfirmed,
+                canSkip = true,
+            )
+        }
         Step.NOTIFICATIONS -> Page(
             glyph = Glyph.BELL,
             title = "Tu informe de cada lunes",
