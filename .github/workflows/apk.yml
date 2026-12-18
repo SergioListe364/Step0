@@ -4,7 +4,7 @@ permissions:
   contents: write
 jobs:
   apk:
-    if: ${{ !contains(github.event.head_commit.message, 'APK listo') && !contains(github.event.head_commit.message, 'Capturas') && !startsWith(github.event.head_commit.message, 'Release v') }}
+    if: ${{ !contains(github.event.head_commit.message, 'APK listo') && !contains(github.event.head_commit.message, 'Capturas') && !startsWith(github.event.head_commit.message, 'Release v') && !startsWith(github.event.head_commit.message, 'Publicar v') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

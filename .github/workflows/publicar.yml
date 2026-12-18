@@ -1,0 +1,20 @@
+name: Publicar APK firmado
+on: push
+permissions:
+  contents: write
+jobs:
+  publicar:
+    if: ${{ startsWith(github.event.head_commit.message, 'Publicar v1.0.1') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar la firma
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/apksigner verify --print-certs step0-1.0.1.apk | tee certs.txt
+          grep -qi "SHA-256 digest: 7a3fd06c6212c8e93903e11efa13555bb3a7e8800aa49491211074660ececb79" certs.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.1 step0-1.0.1.apk --repo "$GITHUB_REPOSITORY" \
+            --target 6e54d5a27f884bff476ba96ffd1ed45484837cde --title "Step0 1.0.1" --notes-file notas-v1.0.1.md
