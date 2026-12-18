@@ -60,6 +60,8 @@ class VerticalContentBlockerService : AccessibilityService() {
     private val detecting = AtomicBoolean(false)
     @Volatile private var lastFocusMs = 0L
     private val overlay by lazy { BlockOverlay(this) }
+    private var lastClosedPkg: String? = null
+    private var lastClosedAt = 0L
 
     override fun onServiceConnected() {
         running = true
@@ -157,8 +159,15 @@ class VerticalContentBlockerService : AccessibilityService() {
         countStop()
         // Primero al inicio (siempre funciona), y encima la pantalla de Step0.
         goHome()
+        // Recién cerrada la pantalla, a la app aún le pueden llegar eventos mientras se va al inicio:
+        // basta con volver al inicio, sin abrirla otra vez encima del escritorio.
+        if (pkg == lastClosedPkg && SystemClock.uptimeMillis() - lastClosedAt < REOPEN_GAP_MS) return false
         // Al cerrarla, otra vez al inicio: si la app aún se estaba abriendo, no queda debajo.
-        overlay.show(pkg, if (v == Verdict.LIMIT_REACHED) BlockKind.LIMIT else BlockKind.BLOCKED, used) { goHome() }
+        overlay.show(pkg, if (v == Verdict.LIMIT_REACHED) BlockKind.LIMIT else BlockKind.BLOCKED, used) {
+            lastClosedPkg = pkg
+            lastClosedAt = SystemClock.uptimeMillis()
+            goHome()
+        }
         return false
     }
 
@@ -244,6 +253,7 @@ class VerticalContentBlockerService : AccessibilityService() {
         private const val TICK_MS = 1_000L
         private const val SAVE_MS = 30_000L
         private const val FOCUS_GAP_MS = 3_000L
+        private const val REOPEN_GAP_MS = 1_500L
     }
 }
 
