@@ -1,0 +1,30 @@
+name: Release
+on: push
+permissions:
+  contents: write
+jobs:
+  release:
+    if: ${{ startsWith(github.event.head_commit.message, 'Release v') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/project-thread-f5b8zw
+          path: src
+      - uses: actions/checkout@v4
+        with:
+          path: out
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+      - uses: gradle/actions/setup-gradle@v4
+      - run: cd src && ./gradlew --no-daemon testDebugUnitTest assembleDebug
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp src/app/build/outputs/apk/debug/app-debug.apk step0-1.0.apk
+          gh release create v1.0 step0-1.0.apk --repo "$GITHUB_REPOSITORY" \
+            --target "$(git -C src rev-parse HEAD)" --title "Step0 1.0" --notes-file out/notas-v1.0.md
