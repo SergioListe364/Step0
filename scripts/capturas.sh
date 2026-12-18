@@ -12,7 +12,8 @@ mkdir -p "$OUT"
 log() { echo "== $*"; }
 debug() { adb shell am broadcast -n "$PKG/.DebugRuleReceiver" "$@" >/dev/null; sleep 1; }
 shot() { sleep 2; adb exec-out screencap -p > "$OUT/$1.png"; log "captura $1"; }
-open_step0() { adb shell am force-stop "$PKG"; adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 3; }
+# Sin force-stop: Android apaga la accesibilidad de una app cerrada a la fuerza.
+open_step0() { adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 3; }
 launch() { adb shell monkey -p "$1" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; }
 
 # Toca el primer elemento cuyo texto (o descripción) contenga $1.
@@ -42,8 +43,8 @@ adb shell cmd uimode night no
 
 # Tres apps de ejemplo que existan en esta imagen.
 APPS=()
-for p in com.android.chrome com.google.android.youtube com.google.android.gm com.google.android.deskclock com.android.deskclock \
-  com.google.android.contacts com.android.contacts com.google.android.calculator com.android.calculator2 com.google.android.apps.maps; do
+for p in com.google.android.youtube com.google.android.apps.maps com.google.android.deskclock com.android.deskclock \
+  com.google.android.contacts com.android.contacts com.google.android.calculator com.android.calculator2 com.android.chrome; do
   if adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER -a android.intent.action.MAIN "$p" | grep -q /; then
     APPS+=("$p")
   fi
