@@ -1,0 +1,46 @@
+name: Capturas
+on: push
+permissions:
+  contents: write
+jobs:
+  capturas:
+    if: ${{ contains(github.event.head_commit.message, 'Capturas') && !contains(github.event.head_commit.message, 'listas') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/project-thread-f5b8zw
+          path: src
+      - uses: actions/checkout@v4
+        with:
+          path: out
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+      - uses: gradle/actions/setup-gradle@v4
+      - run: cd src && ./gradlew --no-daemon assembleDebug
+      - name: Activar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: cd src && bash scripts/capturas.sh ../out/capturas
+      - run: |
+          cp src/app/build/outputs/apk/debug/app-debug.apk out/step0-rediseno.apk
+          cd out
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add capturas step0-rediseno.apk
+          git commit -m "Capturas listas"
+          git push
