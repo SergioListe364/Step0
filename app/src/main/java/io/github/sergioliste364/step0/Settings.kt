@@ -94,6 +94,11 @@ object Settings {
         }
     }
 
+    /** Pone el contador de un día (solo lo usan las pruebas de depuración). */
+    suspend fun setStops(context: Context, day: Long, count: Int) {
+        context.dataStore.edit { it[intPreferencesKey(STOPS + day)] = count }
+    }
+
     /** Media de pantalla al día que indicó el usuario (minutos); null si no lo hizo. */
     fun dailyScreenMinutes(context: Context): Flow<Int?> =
         context.dataStore.data.map { it[DAILY_SCREEN] }
