@@ -1,34 +1,114 @@
 # Step0
 
-App Android de código abierto para bajar el tiempo de pantalla: bloquea el contenido vertical (Reels, Shorts, TikTok) sin bloquear las apps enteras, y te deja bloquear o limitar las apps que tú elijas.
+**Recupera las horas que se te van deslizando vídeos.**
 
-> Estado: en desarrollo. Todavía no hay versión publicada.
+Step0 es una app Android gratuita y de código abierto que te saca de Reels, Shorts y TikTok sin bloquearte el resto del móvil. Instagram, YouTube y Facebook siguen funcionando para lo que de verdad los usas (mensajes, perfiles, vídeos normales); lo que se corta es el scroll infinito de vídeos verticales. Además puedes bloquear apps enteras o darles un tiempo al día.
+
+Sin cuentas, sin Internet, sin anuncios. Todo se queda en tu móvil.
+
+<p align="center">
+  <img src="docs/capturas/01-bienvenida.png" width="22%" alt="Bienvenida">
+  <img src="docs/capturas/08-panel.png" width="22%" alt="Panel principal">
+  <img src="docs/capturas/12-app-bloqueada.png" width="22%" alt="App bloqueada">
+  <img src="docs/capturas/14-panel-oscuro.png" width="22%" alt="Panel en modo oscuro">
+</p>
+
+**[Descargar el APK de la última versión](../../releases/latest)** · Android 8.0 o superior
+
+---
+
+## Por qué existe
+
+Los vídeos cortos están diseñados para que no pares: uno lleva a otro y, sin darte cuenta, ha pasado una hora. Con 4 horas de pantalla al día se van más de 1.400 horas al año, unos 60 días enteros sin dormir mirando el móvil.
+
+Step0 no pretende que dejes el móvil. Pretende que lo uses para lo que tú decides, y que la parte adictiva deje de estar a un gesto de distancia.
 
 ## Qué hace
 
-- **Bloqueo de contenido vertical**: Reels de Instagram, Shorts de YouTube, TikTok y Reels de Facebook. Instagram, YouTube y Facebook siguen funcionando (mensajes, perfiles, vídeos normales); solo se cierra la sección de vídeos verticales.
-- **Bloqueo total de apps**: eliges las apps que no quieres abrir y Step0 las cierra al instante.
-- **Temporizador diario**: das a una app un tiempo de uso al día (por ejemplo, 30 minutos). Al agotarlo, se bloquea hasta el día siguiente.
+### Corta el contenido vertical, no la app
+
+Cuando entras en **Reels de Instagram**, **Shorts de YouTube**, **TikTok** o **Reels de Facebook**, Step0 te saca y te enseña una pantalla tranquila: *Enfócate. Ahora no es el momento para vídeos cortos.* Puedes seguir usando el resto de la app con normalidad. Desde el panel eliges qué filtros quieres activos.
+
+### Bloquea apps enteras
+
+Elige las apps que no quieres abrir. Si lo intentas, Step0 te lo recuerda con *Ahora no es el momento* y te devuelve al inicio.
+
+### Un tiempo al día por app
+
+Dale a una app 30 o 45 minutos al día. Step0 lleva la cuenta y, al agotarlos, la cierra hasta mañana: *Se te acabó el tiempo.*
+
+<p align="center">
+  <img src="docs/capturas/10-apps.png" width="24%" alt="Lista de apps con sus límites">
+  <img src="docs/capturas/12-app-bloqueada.png" width="24%" alt="Pantalla de app bloqueada">
+  <img src="docs/capturas/13-se-acabo-el-tiempo.png" width="24%" alt="Pantalla de tiempo agotado">
+</p>
+
+### Tus horas, en claro
+
+- **Antes de empezar** puedes calcular cuántas horas al año se lleva la pantalla con tu media diaria (la tienes en Bienestar digital).
+- **El panel** te enseña lo que llevas usado hoy de cada app con límite, cuántas apps tienes bloqueadas y cuánto tiempo has recuperado esta semana.
+- **Cada lunes** te llega un informe con el tiempo que te ahorraste la semana anterior por no quedarte deslizando vídeos (opcional, una sola notificación a la semana).
+
+<p align="center">
+  <img src="docs/capturas/02-horas-al-ano.png" width="24%" alt="Calculadora de horas al año">
+  <img src="docs/capturas/08-panel.png" width="24%" alt="Panel con el uso de hoy">
+  <img src="docs/capturas/09-panel-abajo.png" width="24%" alt="Informe de la semana y filtros">
+</p>
+
+## Configuración guiada
+
+Step0 necesita unos pocos permisos, y el asistente te lleva paso a paso explicando para qué es cada uno:
+
+1. **Ajustes restringidos** (Android 13 o superior, solo si no la instalaste desde Google Play): Android bloquea la accesibilidad de las apps instaladas a mano hasta que lo permites.
+2. **Accesibilidad**: es la única forma, sin root, de saber que has entrado en Reels o Shorts y sacarte de ahí.
+3. **Batería sin restricciones**: para que Android no cierre Step0 al rato.
+4. **Ajustes de tu marca**, si hace falta. Xiaomi, Samsung, Oppo, OnePlus y realme cierran apps a la fuerza para ahorrar batería, y eso apaga la accesibilidad. Step0 detecta tu marca y te lleva directo a cada ajuste (inicio automático, apps que nunca se suspenden, fijar la tarjeta en recientes). En Google Pixel no hace falta nada más.
+5. **Informe semanal** (opcional).
+
+<p align="center">
+  <img src="docs/capturas/03-ajustes-restringidos.png" width="19%" alt="Paso de ajustes restringidos">
+  <img src="docs/capturas/04-accesibilidad.png" width="19%" alt="Paso de accesibilidad">
+  <img src="docs/capturas/05-bateria.png" width="19%" alt="Paso de batería">
+  <img src="docs/capturas/06-informe-semanal.png" width="19%" alt="Paso del informe semanal">
+  <img src="docs/capturas/07-listo.png" width="19%" alt="Todo listo">
+</p>
+
+Si algún día Android apaga Step0, el panel te avisa y te dice qué reactivar.
 
 ## Instalar
 
-1. Descarga el último `.apk` desde [Releases](../../releases).
+1. Descarga el `.apk` de la [última versión](../../releases/latest).
 2. Ábrelo en el móvil y permite instalar desde esta fuente.
-3. Abre Step0 y activa su servicio de accesibilidad cuando te lo pida.
+3. Abre Step0 y sigue el asistente.
 
 Requiere Android 8.0 (API 26) o superior.
 
-## Por qué usa accesibilidad
-
-Android no deja a otras apps saber qué pantalla estás viendo dentro de Instagram o YouTube. El servicio de accesibilidad es la única forma de detectar que has entrado en Reels o Shorts y sacarte de ahí, sin root.
-
 ## Privacidad
 
-- Step0 **no recoge, guarda ni envía ningún dato**. No tiene permiso de Internet, ni analítica, ni anuncios.
-- Lo que ve el servicio de accesibilidad se procesa en el momento en tu móvil y se descarta.
-- Tu configuración (apps bloqueadas y límites) solo se guarda en tu dispositivo.
+- Step0 **no tiene permiso de Internet**: no puede enviar nada a ningún sitio.
+- Sin analítica, sin anuncios, sin cuentas.
+- Lo que ve el servicio de accesibilidad se procesa en el momento y se descarta. No se guarda ni se registra.
+- Lo único que se guarda, y solo en tu móvil, es tu configuración (filtros, apps bloqueadas y límites), los minutos de uso de las apps con límite un contador de cuántas veces te ha parado Step0 cada día (para el informe semanal) y tu media de pantalla si la apuntas.
 - El código es abierto: puedes comprobarlo tú mismo.
+
+## Diseño
+
+Colores cálidos y tranquilos (crema, salvia y melocotón), la tipografía Manrope, animaciones suaves y modo oscuro. Las pantallas de bloqueo son sencillas a propósito: un mensaje corto y un botón, sin sermones.
+
+<p align="center">
+  <img src="docs/capturas/14-panel-oscuro.png" width="24%" alt="Panel en modo oscuro">
+  <img src="docs/capturas/15-app-bloqueada-oscuro.png" width="24%" alt="App bloqueada en modo oscuro">
+</p>
+
+## Para desarrolladores
+
+- Kotlin y Jetpack Compose, minSdk 26, muy pocas dependencias.
+- `./gradlew testDebugUnitTest` ejecuta las pruebas unitarias.
+- `scripts/e2e.sh` comprueba en un emulador que el bloqueo sigue funcionando aunque se cierre Step0 o Android mate su proceso (se ejecuta en cada push con GitHub Actions).
+- `scripts/capturas.sh` recorre la app en un emulador y saca estas capturas.
 
 ## Licencia
 
 [GPL-3.0](LICENSE).
+
+La tipografía [Manrope](https://github.com/sharanda/manrope) va incluida en la app bajo la licencia SIL Open Font License 1.1.

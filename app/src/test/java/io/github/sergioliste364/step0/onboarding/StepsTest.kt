@@ -35,6 +35,36 @@ class StepsTest {
         assertEquals(Step.BATTERY, firstPending(s))
     }
 
+    @Test fun asksForWeeklyReportOnceAfterBattery() {
+        val s = fresh.copy(welcomeSeen = true, accessibilityOn = true, batteryUnrestricted = true, notificationsAllowed = false)
+        assertEquals(Step.NOTIFICATIONS, firstPending(s))
+        assertEquals(Step.DONE, firstPending(s.copy(notificationsAsked = true)))
+        assertEquals(Step.DONE, firstPending(s.copy(notificationsAllowed = true)))
+        assertFalse(missingPermission(s))
+    }
+
+    @Test fun notificationStepHiddenWhenAlreadyAllowed() {
+        assertFalse(Step.NOTIFICATIONS in visibleSteps(fresh))
+        assertTrue(Step.NOTIFICATIONS in visibleSteps(fresh.copy(notificationsAllowed = false)))
+    }
+
+    @Test fun brandGetsItsOwnStepAfterBattery() {
+        val s = fresh.copy(welcomeSeen = true, accessibilityOn = true, batteryUnrestricted = true, vendor = Vendor.SAMSUNG)
+        assertEquals(Step.VENDOR, firstPending(s))
+        assertTrue(Step.VENDOR in visibleSteps(s))
+        assertEquals(Step.DONE, firstPending(s.copy(vendorConfirmed = true)))
+        assertFalse(Step.VENDOR in visibleSteps(fresh))
+    }
+
+    @Test fun detectsCommonBrands() {
+        assertEquals(Vendor.XIAOMI, vendorOf("Xiaomi"))
+        assertEquals(Vendor.XIAOMI, vendorOf("POCO"))
+        assertEquals(Vendor.SAMSUNG, vendorOf("samsung"))
+        assertEquals(Vendor.OPPO, vendorOf("OnePlus"))
+        assertEquals(Vendor.OPPO, vendorOf("realme"))
+        assertEquals(null, vendorOf("Google"))
+    }
+
     @Test fun lostPermissionReopensItsStep() {
         val done = fresh.copy(welcomeSeen = true, restrictedConfirmed = true, accessibilityOn = true, batteryUnrestricted = true)
         assertFalse(missingPermission(done))

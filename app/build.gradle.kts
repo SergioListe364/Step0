@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.sergioliste364.step0"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 10
+        versionName = "1.0"
     }
 
     buildFeatures {
