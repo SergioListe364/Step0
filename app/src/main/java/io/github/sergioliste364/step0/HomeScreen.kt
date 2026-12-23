@@ -1,0 +1,561 @@
+package io.github.sergioliste364.step0
+
+import android.content.Context
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.sergioliste364.step0.limits.BLOCKED
+import io.github.sergioliste364.step0.limits.DailyUsage
+import io.github.sergioliste364.step0.life.weekReport
+import io.github.sergioliste364.step0.onboarding.PermState
+import io.github.sergioliste364.step0.onboarding.Permissions
+import io.github.sergioliste364.step0.onboarding.missingPermission
+import io.github.sergioliste364.step0.vertical.BlockedApp
+import io.github.sergioliste364.step0.vertical.detectors
+import kotlinx.coroutines.launch
+import java.time.LocalTime
+
+/** Uso de hoy de una app con límite. */
+private data class Timer(val pkg: String, val label: String, val usedMin: Int, val limitMin: Int) {
+    val fraction get() = usedMin / limitMin.toFloat()
+}
+
+@Composable
+fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit, onOpenCalculator: () -> Unit) {
+    val context = LocalContext.current
+    val vertical by remember { Settings.verticalBlocked(context) }.collectAsState(initial = null)
+    val rules by remember { Settings.rules(context) }.collectAsState(initial = null)
+    val usage by remember { Settings.usage(context) }.collectAsState(initial = DailyUsage(today()))
+    val stops by remember { Settings.stops(context) }.collectAsState(initial = emptyMap())
+    val dailyScreen by remember { Settings.dailyScreenMinutes(context) }.collectAsState(initial = null)
+    val verticalOn = vertical
+    val appRules = rules
+    if (verticalOn == null || appRules == null) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) // cargando (instantáneo)
+        return
+    }
+
+    val day = today()
+    val timers = remember(appRules, usage) {
+        appRules.filterValues { it > 0 }.map { (pkg, limit) ->
+            Timer(pkg, appLabel(context, pkg), (usage.usedMs(pkg, day) / 60_000).toInt(), limit)
+        }.sortedByDescending { it.fraction }
+    }
+    val blocked = remember(appRules) {
+        appRules.filterValues { it == BLOCKED }.keys.map { it to appLabel(context, it) }.sortedBy { it.second.lowercase() }
+    }
+
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(top = 8.dp, bottom = 120.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Header(state.accessibilityOn && !state.serviceStuck, Modifier.enter(0))
+            AnimatedVisibility(
+                visible = missingPermission(state) || state.serviceStuck,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                if (missingPermission(state)) {
+                    AlertBanner("Falta un permiso", "Step0 no puede bloquear nada hasta que lo actives.", onFix)
+                } else {
+                    AlertBanner(
+                        "Android ha parado Step0",
+                        "En Accesibilidad, apaga Step0 y vuelve a encenderlo.",
+                        { Permissions.openAccessibility(context) },
+                    )
+                }
+            }
+            HeroCard(timers, verticalOn.size, blocked.size, Modifier.enter(1))
+            StatsRow(verticalOn.size, blocked.size, timers.size, Modifier.enter(2))
+            Spacer(Modifier.height(4.dp))
+            SectionTitle("Tu semana", Modifier.enter(3))
+            WeekReportPanel(weekReport(stops, day), dailyScreen, onOpenCalculator, Modifier.enter(3))
+            Spacer(Modifier.height(4.dp))
+            SectionTitle("Contenido vertical", Modifier.enter(3))
+            VerticalContentPanel(verticalOn, state.accessibilityOn, Modifier.enter(3))
+            Spacer(Modifier.height(4.dp))
+            SectionTitle("Temporizadores", Modifier.enter(4)) {
+                if (timers.isNotEmpty()) TextAction("Editar", onOpenApps)
+            }
+            TimersPanel(timers, onOpenApps, Modifier.enter(4))
+            Spacer(Modifier.height(4.dp))
+            SectionTitle("Apps bloqueadas", Modifier.enter(5)) {
+                if (blocked.isNotEmpty()) TextAction("Editar", onOpenApps)
+            }
+            BlockedPanel(blocked, onOpenApps, Modifier.enter(5))
+            PrivacyNote(Modifier.enter(6))
+        }
+        BottomAction(onOpenApps, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+@Composable
+private fun Header(active: Boolean, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                greeting(LocalTime.now().hour),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text("Tu foco de hoy", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+        }
+        StatusPill(active)
+    }
+}
+
+@Composable
+private fun StatusPill(active: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(colors.surfaceContainer)
+            .border(1.dp, colors.outlineVariant, CircleShape)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        PulseDot(if (active) colors.primary else colors.error, active)
+        AnimatedContent(active, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "estado") {
+            Text(
+                if (it) "Protegido" else "En pausa",
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurface,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AlertBanner(title: String, body: String, onFix: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .pressable(onClick = onFix)
+            .background(colors.errorContainer)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        GlyphIcon(Glyph.ALERT, colors.onErrorContainer)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = colors.onErrorContainer)
+            Text(
+                body,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onErrorContainer.copy(alpha = 0.8f),
+            )
+        }
+        Text("Arreglar", style = MaterialTheme.typography.labelLarge, color = colors.onErrorContainer)
+        GlyphIcon(Glyph.ARROW, colors.onErrorContainer, size = 16.dp)
+    }
+}
+
+/**
+ * La pieza protagonista: tarjeta oscura con el tiempo de hoy en grande y un anillo por app con límite.
+ * Sin límites, enseña las protecciones activas.
+ */
+@Composable
+private fun HeroCard(timers: List<Timer>, filters: Int, blocked: Int, modifier: Modifier = Modifier) {
+    val ink = Ink
+    val glow = rememberInfiniteTransition(label = "brillo")
+    val drift by glow.animateFloat(0f, 1f, infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Reverse), label = "deriva")
+    val ringColors = listOf(ink.accent, ink.accent.copy(alpha = 0.62f), ink.accent.copy(alpha = 0.36f))
+    val shownTimers = timers.take(3)
+
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(ink.surface)
+            .drawBehind {
+                // Halo de luz que se mueve muy despacio: da vida sin distraer.
+                val center = Offset(size.width * (0.65f + 0.25f * drift), size.height * (0.1f + 0.2f * drift))
+                drawCircle(
+                    Brush.radialGradient(listOf(ink.warm.copy(alpha = 0.45f), Color.Transparent), center, size.width * 0.7f),
+                    radius = size.width * 0.7f,
+                    center = center,
+                )
+            }
+            .border(1.dp, ink.line, CardShape)
+            .padding(24.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                val total = shownTimers.isNotEmpty()
+                Text(
+                    if (total) "Usado hoy" else "Protecciones activas",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ink.muted,
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    RollingNumber(
+                        if (total) timers.sumOf { it.usedMin } else filters + blocked,
+                        MaterialTheme.typography.displayMedium,
+                        ink.content,
+                    )
+                    if (total) {
+                        Text(
+                            "min",
+                            Modifier.padding(start = 6.dp, bottom = 10.dp),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = ink.muted,
+                        )
+                    }
+                }
+                Text(
+                    if (total) "de ${timers.sumOf { it.limitMin }} min que te has dado"
+                    else "$filters de ${BlockedApp.entries.size} filtros · $blocked apps bloqueadas",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ink.muted,
+                )
+            }
+            Box(contentAlignment = Alignment.Center) {
+                ProgressRings(
+                    values = if (shownTimers.isNotEmpty()) shownTimers.map { it.fraction }
+                    else listOf(filters / BlockedApp.entries.size.toFloat()),
+                    colors = ringColors,
+                    track = ink.content.copy(alpha = 0.08f),
+                    modifier = Modifier.size(112.dp),
+                    stroke = 11.dp,
+                    gap = 5.dp,
+                    overColor = MaterialTheme.colorScheme.error,
+                )
+                GlyphIcon(if (shownTimers.isNotEmpty()) Glyph.TIMER else Glyph.SHIELD, ink.content, size = 22.dp)
+            }
+        }
+        if (shownTimers.isNotEmpty()) {
+            Spacer(Modifier.height(20.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(ink.line))
+            Spacer(Modifier.height(16.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                shownTimers.forEachIndexed { i, t ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (t.fraction > 1f) MaterialTheme.colorScheme.error else ringColors[i]))
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            t.label,
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ink.content,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text("${t.usedMin} / ${t.limitMin} min", style = MaterialTheme.typography.labelMedium, color = ink.muted)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatsRow(filters: Int, blocked: Int, limited: Int, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        StatTile(Glyph.PHONE, filters, "Filtros", Modifier.weight(1f))
+        StatTile(Glyph.LOCK, blocked, "Bloqueadas", Modifier.weight(1f))
+        StatTile(Glyph.TIMER, limited, "Con límite", Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun StatTile(glyph: Glyph, value: Int, label: String, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Panel(modifier, padding = 16.dp) {
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(colors.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) { GlyphIcon(glyph, colors.onPrimaryContainer, size = 16.dp) }
+        Spacer(Modifier.height(12.dp))
+        RollingNumber(value, MaterialTheme.typography.headlineSmall, colors.onSurface)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+/** Paquete instalado de cada filtro (para enseñar su icono real). */
+private fun packageFor(context: Context, app: BlockedApp): String {
+    val candidates = detectors.filterValues { it.first == app.key }.keys
+    return candidates.firstOrNull { runCatching { context.packageManager.getApplicationInfo(it, 0) }.isSuccess }
+        ?: candidates.first()
+}
+
+@Composable
+private fun VerticalContentPanel(on: Set<String>, serviceOn: Boolean, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val colors = MaterialTheme.colorScheme
+    Panel(modifier, padding = 4.dp) {
+        BlockedApp.entries.forEachIndexed { i, app ->
+            val pkg = remember(app) { packageFor(context, app) }
+            val checked = app.key in on
+            if (i > 0) Divider()
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppIcon(pkg, app.label, 40.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(app.label, style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+                    AnimatedContent(checked to serviceOn, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "sub") { (c, s) ->
+                        Text(
+                            when {
+                                !c -> "Permitido"
+                                !s -> "En pausa: falta la accesibilidad"
+                                else -> "Te para al entrar"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                }
+                Toggle(checked, { scope.launch { Settings.setVerticalBlocked(context, app, it) } })
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimersPanel(timers: List<Timer>, onOpenApps: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    if (timers.isEmpty()) {
+        EmptyState(Glyph.TIMER, "Sin temporizadores", "Dale a una app unos minutos al día. Al agotarlos, se cierra hasta mañana.", "Poner un límite", onOpenApps, modifier)
+        return
+    }
+    Panel(modifier, padding = 4.dp) {
+        timers.forEachIndexed { i, t ->
+            if (i > 0) Divider()
+            val over = t.fraction >= 1f
+            val left = (t.limitMin - t.usedMin).coerceAtLeast(0)
+            Row(
+                Modifier.fillMaxWidth().pressable(onClick = onOpenApps).padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppIcon(t.pkg, t.label, 40.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            t.label,
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            if (over) "Agotado" else "Quedan $left min",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (over) colors.error else colors.onSurfaceVariant,
+                        )
+                    }
+                    ProgressBar(
+                        t.fraction,
+                        color = if (t.fraction >= 0.9f) colors.error else colors.primary,
+                        track = colors.surfaceContainerHighest,
+                    )
+                    Text("${t.usedMin} de ${t.limitMin} min hoy", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BlockedPanel(blocked: List<Pair<String, String>>, onOpenApps: () -> Unit, modifier: Modifier = Modifier) {
+    if (blocked.isEmpty()) {
+        EmptyState(Glyph.LOCK, "Ninguna app bloqueada", "Bloquea por completo las apps que te roban el tiempo.", "Bloquear una app", onOpenApps, modifier)
+        return
+    }
+    val colors = MaterialTheme.colorScheme
+    Panel(modifier, padding = 0.dp) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .fadeEdges()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            blocked.forEach { (pkg, label) ->
+                Column(
+                    Modifier.width(64.dp).pressable(onClick = onOpenApps),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box {
+                        AppIcon(pkg, label, 52.dp, Modifier.graphicsLayer { alpha = 0.55f })
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(colors.onSurface)
+                                .border(2.dp, colors.surfaceContainer, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) { GlyphIcon(Glyph.LOCK, colors.surface, size = 12.dp) }
+                    }
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun EmptyState(glyph: Glyph, title: String, body: String, action: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Panel(modifier) {
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).background(colors.surfaceContainerHigh),
+                contentAlignment = Alignment.Center,
+            ) { GlyphIcon(glyph, colors.onSurfaceVariant, size = 20.dp) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+                Text(body, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    Modifier.pressable(CircleShape, onClick = onAction).padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(action, style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                    GlyphIcon(Glyph.ARROW, colors.primary, size = 16.dp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrivacyNote(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GlyphIcon(Glyph.SHIELD, colors.onSurfaceVariant, size = 16.dp)
+        Text(
+            "Sin Internet. Todo se queda en tu móvil.",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun TextAction(text: String, onClick: () -> Unit) {
+    Text(
+        text,
+        Modifier.pressable(CircleShape, onClick = onClick).padding(horizontal = 8.dp, vertical = 4.dp),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+    )
+}
+
+@Composable
+fun Divider(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+}
+
+/** Botón fijo abajo, sobre un velo del color del fondo para que el contenido se funda al pasar por debajo. */
+@Composable
+private fun BottomAction(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val bg = MaterialTheme.colorScheme.background
+    Box(
+        modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(bg.copy(alpha = 0f), bg.copy(alpha = 0.92f), bg)))
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 16.dp)
+            .enter(7),
+    ) {
+        PrimaryButton("Gestionar apps", onClick, Modifier.fillMaxWidth(), glyph = Glyph.ARROW)
+    }
+}
+
+/** Máscara que desvanece los bordes de un carrusel horizontal. */
+fun Modifier.fadeEdges(): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val edge = 24.dp.toPx() / size.width
+        drawRect(
+            Brush.horizontalGradient(
+                0f to Color.Transparent,
+                edge to Color.Black,
+                1f - edge to Color.Black,
+                1f to Color.Transparent,
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }

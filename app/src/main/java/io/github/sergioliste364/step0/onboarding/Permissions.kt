@@ -1,5 +1,6 @@
 package io.github.sergioliste364.step0.onboarding
 
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -14,14 +15,65 @@ import io.github.sergioliste364.step0.vertical.VerticalContentBlockerService
 /** Comprobaciones y accesos directos a los ajustes del sistema. */
 object Permissions {
 
-    fun state(context: Context, welcomeSeen: Boolean, restrictedConfirmed: Boolean) = PermState(
+    fun state(
+        context: Context,
+        welcomeSeen: Boolean,
+        restrictedConfirmed: Boolean,
+        notificationsAsked: Boolean,
+        vendorConfirmed: Boolean,
+    ) = PermState(
         welcomeSeen = welcomeSeen,
         needsRestricted = needsRestricted(context),
         restrictedConfirmed = restrictedConfirmed,
         accessibilityOn = Settings.isServiceEnabled(context),
         batteryUnrestricted = context.getSystemService(PowerManager::class.java)
             .isIgnoringBatteryOptimizations(context.packageName),
+        notificationsAllowed = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
+        notificationsAsked = notificationsAsked,
+        vendor = vendorOf(Build.MANUFACTURER),
+        vendorConfirmed = vendorConfirmed,
     )
+
+    /** Xiaomi: Seguridad > Permisos > Inicio automático. */
+    fun openXiaomiAutostart(context: Context) {
+        val ok = context.open(
+            Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+        )
+        if (!ok) openAppDetails(context)
+    }
+
+    /** Xiaomi: ahorro de batería de Step0 (para elegir "Sin restricciones"). */
+    fun openXiaomiBattery(context: Context) {
+        val ok = context.open(
+            Intent("miui.intent.action.HIDDEN_APPS_CONFIG_ACTIVITY")
+                .setClassName("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity")
+                .putExtra("package_name", context.packageName)
+                .putExtra("package_label", "Step0"),
+        )
+        if (!ok) openAppDetails(context)
+    }
+
+    /** Samsung: Batería > Límites de uso en segundo plano (para "Apps que nunca se suspenden"). */
+    fun openSamsungBattery(context: Context) {
+        val ok = context.openFirst(
+            Intent().setClassName("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"),
+            Intent().setClassName("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"),
+            Intent().setClassName("com.samsung.android.sm", "com.samsung.android.sm.ui.battery.BatteryActivity"),
+        )
+        if (!ok) openAppDetails(context)
+    }
+
+    /** Oppo, OnePlus y realme (ColorOS): Inicio automático. */
+    fun openOppoAutostart(context: Context) {
+        val ok = context.openFirst(
+            Intent().setClassName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
+            Intent().setClassName("com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"),
+            Intent().setClassName("com.oplus.safecenter", "com.oplus.safecenter.permission.startup.StartupAppListActivity"),
+            Intent().setClassName("com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"),
+            Intent().setClassName("com.oneplus.security", "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"),
+        )
+        if (!ok) openAppDetails(context)
+    }
 
     private fun needsRestricted(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
@@ -44,6 +96,10 @@ object Permissions {
         context.open(intent)
     }
 
+    fun openNotificationSettings(context: Context) = context.open(
+        Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName),
+    )
+
     fun requestBatteryUnrestricted(context: Context) {
         val ok = context.open(
             Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")),
@@ -53,12 +109,12 @@ object Permissions {
 
     /** Ajuste extra de algunas marcas que cierran apps en segundo plano; null si no hace falta. */
     fun vendorNote(): String? = when (Build.MANUFACTURER.lowercase()) {
-        "xiaomi", "redmi", "poco" -> "En Xiaomi, activa también \"Inicio automático\" para Step0 en los ajustes de la app."
-        "samsung" -> "En Samsung, en Batería, pon Step0 en \"Sin restricciones\" y quítala de \"Apps en suspensión\"."
         "huawei", "honor" -> "En Huawei, en \"Inicio de apps\", deja Step0 en gestión manual con todo activado."
-        "oppo", "realme", "oneplus", "vivo" -> "En tu móvil, activa también el \"Inicio automático\" de Step0 en los ajustes de la app."
+        "vivo" -> "En tu móvil, activa también el \"Inicio automático\" de Step0 en los ajustes de la app."
         else -> null
     }
+
+    private fun Context.openFirst(vararg intents: Intent): Boolean = intents.any { open(it) }
 
     private fun Context.open(intent: Intent): Boolean = runCatching {
         startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

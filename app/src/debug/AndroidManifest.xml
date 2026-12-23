@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo en la versión de depuración: para las pruebas automáticas en el emulador. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Protegido con DUMP: solo adb (shell) puede usarlo, ninguna otra app. -->
+        <receiver
+            android:name=".DebugRuleReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

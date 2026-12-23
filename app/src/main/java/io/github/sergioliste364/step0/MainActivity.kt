@@ -1,50 +1,41 @@
 package io.github.sergioliste364.step0
 
-import android.content.Intent
+import android.app.ActivityManager
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
+import io.github.sergioliste364.step0.vertical.VerticalContentBlockerService
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import io.github.sergioliste364.step0.limits.BLOCKED
-import io.github.sergioliste364.step0.limits.DailyUsage
-import io.github.sergioliste364.step0.limits.formatMinutes
 import io.github.sergioliste364.step0.onboarding.OnboardingScreen
-import io.github.sergioliste364.step0.onboarding.PermState
 import io.github.sergioliste364.step0.onboarding.Permissions
 import io.github.sergioliste364.step0.onboarding.Step
 import io.github.sergioliste364.step0.onboarding.firstPending
-import io.github.sergioliste364.step0.onboarding.missingPermission
-import io.github.sergioliste364.step0.vertical.BlockedApp
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -52,6 +43,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent { Step0Theme { App() } }
+    }
+
+    /** Con todo configurado, al salir de Step0 su tarjeta desaparece de recientes. */
+    var removeOnLeave = false
+
+    override fun onStop() {
+        super.onStop()
+        if (removeOnLeave && !isChangingConfigurations) finishAndRemoveTask()
     }
 }
 
@@ -61,117 +60,105 @@ private fun App() {
     val scope = rememberCoroutineScope()
     val welcomeSeen by remember { Settings.flag(context, WELCOME) }.collectAsState(initial = null)
     val restrictedConfirmed by remember { Settings.flag(context, RESTRICTED) }.collectAsState(initial = false)
+    val notificationsAsked by remember { Settings.flag(context, NOTIFICATIONS_ASKED) }.collectAsState(initial = false)
+    val vendorConfirmed by remember { Settings.flag(context, VENDOR_DONE) }.collectAsState(initial = false)
     var resumes by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
         resumes++
         onPauseOrDispose {}
     }
     val seen = welcomeSeen ?: return // aún cargando
-    val state = remember(seen, restrictedConfirmed, resumes) { Permissions.state(context, seen, restrictedConfirmed) }
-    var onboarding by rememberSaveable { mutableStateOf(firstPending(state) != Step.DONE) }
-
-    if (onboarding) {
-        OnboardingScreen(
-            state = state,
-            onWelcomeSeen = { scope.launch { Settings.setFlag(context, WELCOME) } },
-            onRestrictedConfirmed = { scope.launch { Settings.setFlag(context, RESTRICTED) } },
-            onClose = { onboarding = false },
-        )
-    } else {
-        HomeScreen(state, onFix = { onboarding = true })
+    val base = remember(seen, restrictedConfirmed, notificationsAsked, vendorConfirmed, resumes) {
+        Permissions.state(context, seen, restrictedConfirmed, notificationsAsked, vendorConfirmed)
     }
-}
-
-private const val WELCOME = "welcome_seen"
-private const val RESTRICTED = "restricted_confirmed"
-
-@Composable
-private fun HomeScreen(state: PermState, onFix: () -> Unit) {
-    Scaffold { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text("Step0", style = MaterialTheme.typography.headlineLarge)
-            if (missingPermission(state)) MissingPermissionBanner(onFix)
-            VerticalContentCard(state.accessibilityOn)
-            LimitsCards()
+    // Activada en Ajustes pero sin correr: Android la paró. Se mira con margen por si aún está arrancando.
+    val stuck by produceState(false, base, resumes) {
+        value = false
+        if (base.accessibilityOn) {
+            delay(2_000)
+            value = Settings.isServiceEnabled(context) && !VerticalContentBlockerService.running
         }
     }
-}
-
-@Composable
-private fun MissingPermissionBanner(onFix: () -> Unit) {
-    Card(
-        Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Falta un permiso: Step0 no puede bloquear nada hasta que lo actives.",
-                Modifier.weight(1f),
-                color = MaterialTheme.colorScheme.onErrorContainer,
-            )
-            TextButton(onClick = onFix) { Text("Arreglar") }
-        }
+    val state = base.copy(serviceStuck = stuck)
+    var screen by rememberSaveable {
+        mutableStateOf(if (firstPending(state) != Step.DONE) Screen.ONBOARDING else Screen.HOME)
     }
-}
+    // Con todo configurado, Step0 no sale en recientes: muchas marcas fuerzan el cierre de lo que
+    // se desliza ahí, y Android apaga la accesibilidad de una app cerrada a la fuerza.
+    // Durante el asistente sí sale, para poder volver desde Ajustes.
+    // En Xiaomi, Samsung y Oppo no: allí lo que protege es fijar la tarjeta en recientes
+    // (candado / "Mantener abierta" / "Bloquear"), y para eso hace falta que salga.
+    val hideFromRecents = screen != Screen.ONBOARDING && state.vendor == null
+    LaunchedEffect(hideFromRecents) {
+        setExcludeFromRecents(context, hideFromRecents)
+        (context as? MainActivity)?.removeOnLeave = hideFromRecents
+    }
+    var lifeFromOnboarding by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = screen == Screen.APPS || screen == Screen.LIFE) {
+        screen = if (screen == Screen.LIFE && lifeFromOnboarding) Screen.ONBOARDING else Screen.HOME
+    }
 
-@Composable
-private fun VerticalContentCard(serviceOn: Boolean) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val blocked by remember { Settings.verticalBlocked(context) }.collectAsState(initial = emptySet())
-
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Contenido vertical", style = MaterialTheme.typography.titleMedium)
-            Text(
-                if (serviceOn) "Activo" else "En pausa: falta el permiso de accesibilidad",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    AnimatedContent(
+        targetState = screen,
+        transitionSpec = {
+            if (initialState == Screen.ONBOARDING || targetState == Screen.ONBOARDING) {
+                // Del asistente al panel (y al revés): fundido con un ligero zoom.
+                (fadeIn(tween(400, delayMillis = 80)) + scaleIn(tween(500), initialScale = 0.94f)) togetherWith
+                    (fadeOut(tween(200)) + scaleOut(tween(300), targetScale = 1.04f))
+            } else {
+                // Entre pantallas: la nueva entra desde el lado y la anterior se aparta un poco.
+                val forward = targetState.ordinal > initialState.ordinal
+                (slideInHorizontally(softSpring()) { if (forward) it else -it / 4 } + fadeIn(tween(250))) togetherWith
+                    (slideOutHorizontally(softSpring()) { if (forward) -it / 4 else it } + fadeOut(tween(250)))
+            }.using(SizeTransform(clip = false))
+        },
+        label = "pantalla",
+    ) { current ->
+        when (current) {
+            Screen.ONBOARDING -> OnboardingScreen(
+                state = state,
+                onWelcomeSeen = { scope.launch { Settings.setFlag(context, WELCOME) } },
+                onRestrictedConfirmed = { scope.launch { Settings.setFlag(context, RESTRICTED) } },
+                onVendorConfirmed = { scope.launch { Settings.setFlag(context, VENDOR_DONE) } },
+                onNotificationsAsked = {
+                    scope.launch { Settings.setFlag(context, NOTIFICATIONS_ASKED) }
+                    WeeklyReport.schedule(context)
+                },
+                onClose = { screen = Screen.HOME },
+                onOpenApps = { screen = Screen.APPS },
+                onOpenCalculator = { lifeFromOnboarding = true; screen = Screen.LIFE },
             )
-            BlockedApp.entries.forEach { app ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(app.label, Modifier.weight(1f))
-                    Switch(
-                        checked = app.key in blocked,
-                        onCheckedChange = { on -> scope.launch { Settings.setVerticalBlocked(context, app, on) } },
-                    )
+            Screen.HOME -> HomeScreen(
+                state,
+                onFix = { screen = Screen.ONBOARDING },
+                onOpenApps = { screen = Screen.APPS },
+                onOpenCalculator = { lifeFromOnboarding = false; screen = Screen.LIFE },
+            )
+            Screen.APPS -> AppsScreen(onBack = { screen = Screen.HOME })
+            Screen.LIFE -> {
+                val daily by remember { Settings.dailyScreenMinutes(context) }.collectAsState(initial = null)
+                val back = if (lifeFromOnboarding) Screen.ONBOARDING else Screen.HOME
+                ScreenTimeCalculator(daily, if (lifeFromOnboarding) "Empezar" else "Guardar", onBack = { screen = back }) {
+                    scope.launch {
+                        Settings.setDailyScreenMinutes(context, it)
+                        if (lifeFromOnboarding) Settings.setFlag(context, WELCOME)
+                    }
+                    screen = back
                 }
             }
         }
     }
 }
 
-@Composable
-private fun LimitsCards() {
-    val context = LocalContext.current
-    val rules by remember { Settings.rules(context) }.collectAsState(initial = emptyMap())
-    val usage by remember { Settings.usage(context) }.collectAsState(initial = DailyUsage(today()))
-    val openApps = { context.startActivity(Intent(context, AppsActivity::class.java)) }
-    val blocked = rules.filterValues { it == BLOCKED }.keys
-    val limited = rules.filterValues { it > 0 }
+/** Pantallas, en orden de profundidad (para el sentido de la transición). */
+private enum class Screen { ONBOARDING, HOME, APPS, LIFE }
 
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Apps bloqueadas", style = MaterialTheme.typography.titleMedium)
-            Text(
-                if (blocked.isEmpty()) "Ninguna" else blocked.joinToString { appLabel(context, it) },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Button(onClick = openApps) { Text("Elegir apps") }
-        }
-    }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Temporizadores", style = MaterialTheme.typography.titleMedium)
-            if (limited.isEmpty()) Text("Ninguno", style = MaterialTheme.typography.bodyMedium)
-            limited.forEach { (pkg, minutes) ->
-                val used = usage.usedMs(pkg, today())
-                Text("${appLabel(context, pkg)}: ${formatMinutes(used)} de $minutes min hoy")
-            }
-            Button(onClick = openApps) { Text("Poner límites") }
-        }
-    }
+private const val WELCOME = "welcome_seen"
+private const val RESTRICTED = "restricted_confirmed"
+private const val NOTIFICATIONS_ASKED = "notifications_asked"
+// La clave se queda como estaba para no volver a preguntar a quien ya lo hizo en Xiaomi.
+private const val VENDOR_DONE = "xiaomi_done"
+
+private fun setExcludeFromRecents(context: Context, exclude: Boolean) = runCatching {
+    context.getSystemService(ActivityManager::class.java).appTasks.forEach { it.setExcludeFromRecents(exclude) }
 }

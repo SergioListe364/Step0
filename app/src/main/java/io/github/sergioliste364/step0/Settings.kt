@@ -21,6 +21,9 @@ private val Context.dataStore by preferencesDataStore("settings")
 private const val RULE = "rule_"
 private const val USED = "used_"
 private val USED_DAY = longPreferencesKey("used_day")
+private const val STOPS = "stops_"
+private val DAILY_SCREEN = intPreferencesKey("daily_screen_min")
+private val REPORT_WEEK = longPreferencesKey("report_week")
 
 fun today(): Long = LocalDate.now().toEpochDay()
 
@@ -71,7 +74,47 @@ object Settings {
         }
     }
 
-    /** Marcas del onboarding: "welcome_seen", "restricted_confirmed". */
+    /** Paradas por día (epochDay -> número): solo un contador, nada de lo que había en pantalla. */
+    fun stops(context: Context): Flow<Map<Long, Int>> =
+        context.dataStore.data.map { prefs ->
+            prefs.asMap().entries
+                .filter { it.key.name.startsWith(STOPS) }
+                .associate { it.key.name.removePrefix(STOPS).toLong() to it.value as Int }
+        }
+
+    /** Suma una parada hoy y borra las de hace más de dos semanas. */
+    suspend fun addStop(context: Context) {
+        val day = today()
+        context.dataStore.edit { prefs ->
+            prefs.asMap().keys
+                .filter { it.name.startsWith(STOPS) && (it.name.removePrefix(STOPS).toLongOrNull() ?: 0) < day - 14 }
+                .forEach { prefs.remove(it) }
+            val k = intPreferencesKey(STOPS + day)
+            prefs[k] = (prefs[k] ?: 0) + 1
+        }
+    }
+
+    /** Pone el contador de un día (solo lo usan las pruebas de depuración). */
+    suspend fun setStops(context: Context, day: Long, count: Int) {
+        context.dataStore.edit { it[intPreferencesKey(STOPS + day)] = count }
+    }
+
+    /** Media de pantalla al día que indicó el usuario (minutos); null si no lo hizo. */
+    fun dailyScreenMinutes(context: Context): Flow<Int?> =
+        context.dataStore.data.map { it[DAILY_SCREEN] }
+
+    suspend fun setDailyScreenMinutes(context: Context, minutes: Int) {
+        context.dataStore.edit { it[DAILY_SCREEN] = minutes }
+    }
+
+    /** Lunes (epochDay) de la última semana con informe enviado. */
+    fun lastReportWeek(context: Context): Flow<Long?> = context.dataStore.data.map { it[REPORT_WEEK] }
+
+    suspend fun setLastReportWeek(context: Context, monday: Long) {
+        context.dataStore.edit { it[REPORT_WEEK] = monday }
+    }
+
+    /** Marcas del onboarding: "welcome_seen", "restricted_confirmed", "notifications_asked". */
     fun flag(context: Context, name: String): Flow<Boolean> =
         context.dataStore.data.map { it[booleanPreferencesKey(name)] ?: false }
 
