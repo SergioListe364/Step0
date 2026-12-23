@@ -1,7 +1,19 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+// Firma de release: la clave y sus contraseñas nunca van al repositorio.
+// Se leen de keystore.properties (ignorado por git) o de variables de entorno.
+val firma = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun datoFirma(clave: String, entorno: String): String? =
+    firma.getProperty(clave) ?: System.getenv(entorno)
+val keystorePath = datoFirma("storeFile", "STEP0_KEYSTORE")
 
 android {
     namespace = "io.github.sergioliste364.step0"
@@ -11,8 +23,25 @@ android {
         applicationId = "io.github.sergioliste364.step0"
         minSdk = 26
         targetSdk = 37
-        versionCode = 10
-        versionName = "1.0"
+        versionCode = 11
+        versionName = "1.0.1"
+    }
+
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = rootProject.file(keystorePath)
+                storePassword = datoFirma("storePassword", "STEP0_KEYSTORE_PASSWORD")
+                keyAlias = datoFirma("keyAlias", "STEP0_KEY_ALIAS")
+                keyPassword = datoFirma("keyPassword", "STEP0_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("release")
+        }
     }
 
     buildFeatures {
