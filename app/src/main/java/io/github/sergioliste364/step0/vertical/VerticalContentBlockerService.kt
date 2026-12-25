@@ -1,7 +1,6 @@
 package io.github.sergioliste364.step0.vertical
 
 import android.accessibilityservice.AccessibilityService
-import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.AlarmManager
 import android.graphics.Rect
 import android.os.Handler
@@ -15,7 +14,6 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
 import io.github.sergioliste364.step0.BlockKind
 import io.github.sergioliste364.step0.BlockOverlay
-import io.github.sergioliste364.step0.FeedCover
 import io.github.sergioliste364.step0.WeeklyReport
 import io.github.sergioliste364.step0.Settings
 import io.github.sergioliste364.step0.appLabel
@@ -26,6 +24,7 @@ import io.github.sergioliste364.step0.focus.Phase
 import io.github.sergioliste364.step0.focus.PhaseKind
 import io.github.sergioliste364.step0.focus.Scope
 import io.github.sergioliste364.step0.focus.Session
+import io.github.sergioliste364.step0.focus.withArticle
 import io.github.sergioliste364.step0.limits.DailyUsage
 import io.github.sergioliste364.step0.limits.Verdict
 import io.github.sergioliste364.step0.limits.shouldWarn
@@ -61,8 +60,6 @@ class VerticalContentBlockerService : AccessibilityService() {
     @Volatile private var reelsMode = ReelsMode.ALL
     /** Solo se toca desde [detectThread]. */
     private val reelsGuard = InstagramReelsGuard()
-    @Volatile private var coverFeed = false
-    private val cover by lazy { FeedCover(this) }
     private var rules: Map<String, Int> = emptyMap()
     private var usage = DailyUsage(today())
 
@@ -100,22 +97,20 @@ class VerticalContentBlockerService : AccessibilityService() {
             scope.launch { WeeklyReport.show(this@VerticalContentBlockerService) }
         }
         scope.launch {
-            usage = Settings.usage(this@VerticalContentBlockerService).first()
             Settings.verticalBlocked(this@VerticalContentBlockerService).collect { verticalOn = it }
         }
         scope.launch {
             Settings.reelsMode(this@VerticalContentBlockerService).collect { reelsMode = it }
         }
         scope.launch {
-            Settings.coverFeed(this@VerticalContentBlockerService).collect { coverFeed = it }
-        }
-        scope.launch {
-            Settings.rules(this@VerticalContentBlockerService).collect {
-                rules = it
-                listen()
+            // Primero lo ya usado hoy: si se empezara a contar antes, al guardar se perdería.
+            usage = Settings.usage(this@VerticalContentBlockerService).first()
+            launch {
+                Settings.rules(this@VerticalContentBlockerService).collect {
+                    rules = it
+                    listen()
+                }
             }
-        }
-        scope.launch {
             FocusStore.data(this@VerticalContentBlockerService).collect {
                 focus = it
                 runCatching { refreshFocus() }
@@ -198,8 +193,6 @@ class VerticalContentBlockerService : AccessibilityService() {
             }
             if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && pkg == INSTAGRAM) onInstagramScroll(event)
             val app = detectors[pkg]
-            if (app != null) tuneForCover(pkg)
-            if (pkg == INSTAGRAM && tuned) followFeed(event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED)
             if (app != null && app.first in verticalOn && !isRestApp(pkg, app.first) && detecting.compareAndSet(false, true)) {
                 detectHandler.post {
                     try {
@@ -279,11 +272,11 @@ class VerticalContentBlockerService : AccessibilityService() {
     }
 
     private fun focusNote(phase: Phase): String {
-        val until = DateFormat.getTimeFormat(this).format(Date(phase.endMs))
+        val until = withArticle(DateFormat.getTimeFormat(this).format(Date(phase.endMs)))
         return when {
-            phase.kind == PhaseKind.REST -> "Vuelves a las $until."
-            phase.endMs == focusSession?.endMs -> "Terminas a las $until."
-            else -> "Descanso a las $until."
+            phase.kind == PhaseKind.REST -> "Vuelves a $until."
+            phase.endMs == focusSession?.endMs -> "Terminas a $until."
+            else -> "Descanso a $until."
         }
     }
 
@@ -339,62 +332,6 @@ class VerticalContentBlockerService : AccessibilityService() {
         }
     }
 
-    // --- Reels del inicio de Instagram ---
-
-    private var tuned = false
-
-    /**
-     * Para tapar los reels hay que ver nodos que Android suele esconder y enterarse antes de los cambios.
-     * Solo en Instagram y con la opción activa: en el resto sería gastar batería.
-     */
-    private fun tuneForCover(pkg: String) {
-        val want = pkg == INSTAGRAM && coverFeed && BlockedApp.INSTAGRAM.key in verticalOn
-        if (want == tuned) return
-        tuned = want
-        val extra = AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
-        serviceInfo = serviceInfo.apply {
-            flags = if (want) flags or extra else flags and extra.inv()
-            notificationTimeout = if (want) COVER_EVENTS_MS else EVENTS_MS
-        }
-    }
-
-    /** Solo se tocan desde [detectThread]. */
-    private var covered: List<Box> = emptyList()
-    private var coverMovedAt = 0L
-
-    /** Algo ha cambiado en Instagram: mira el inicio y, si se está deslizando ([moving]), síguelo de cerca. */
-    private fun followFeed(moving: Boolean) {
-        detectHandler.post {
-            if (moving) coverMovedAt = SystemClock.uptimeMillis()
-            coverStep.run()
-        }
-    }
-
-    /** Mientras el inicio se mueve, mira casi en cada fotograma; quieto y tapado, de vez en cuando. */
-    private val coverStep = object : Runnable {
-        override fun run() {
-            detectHandler.removeCallbacks(this)
-            val boxes = runCatching { reelsToCover() }.getOrDefault(emptyList())
-            val now = SystemClock.uptimeMillis()
-            if (boxes != covered) {
-                covered = boxes
-                coverMovedAt = now
-                handler.post { runCatching { cover.show(boxes) } }
-            }
-            when {
-                now - coverMovedAt < 400 -> detectHandler.postDelayed(this, 16)
-                boxes.isNotEmpty() -> detectHandler.postDelayed(this, 120)
-            }
-        }
-    }
-
-    private fun reelsToCover(): List<Box> {
-        if (!coverFeed || BlockedApp.INSTAGRAM.key !in verticalOn) return emptyList()
-        if (!getSystemService(PowerManager::class.java).isInteractive) return emptyList()
-        val root = rootInActiveWindow?.takeIf { it.packageName?.toString() == INSTAGRAM } ?: return emptyList()
-        return feedReels(NodeAdapter(root, Rect().also(root::getBoundsInScreen)))
-    }
-
     private fun openFeedTab(root: AccessibilityNodeInfo): Boolean =
         root.findAccessibilityNodeInfosByViewId(FEED_TAB_ID)
             .any { it.isVisibleToUser && it.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
@@ -443,7 +380,6 @@ class VerticalContentBlockerService : AccessibilityService() {
     override fun onDestroy() {
         running = false
         runCatching { overlay.hide() }
-        runCatching { cover.hide() }
         runCatching { stopCounting() }
         runCatching { getSystemService(AlarmManager::class.java).cancel(focusAlarm) }
         scope.cancel()
@@ -460,9 +396,6 @@ class VerticalContentBlockerService : AccessibilityService() {
         private const val SAVE_MS = 30_000L
         private const val FOCUS_GAP_MS = 3_000L
         private const val REOPEN_GAP_MS = 1_500L
-        /** Cada cuánto llegan los eventos; el primero, igual que en accessibility_config.xml. */
-        private const val EVENTS_MS = 300L
-        private const val COVER_EVENTS_MS = 30L
         private const val INSTAGRAM = "com.instagram.android"
     }
 }
@@ -478,7 +411,6 @@ private class NodeAdapter(private val node: AccessibilityNodeInfo, private val s
     override val isLongClickable get() = node.isLongClickable
     override val widthFraction get() = bounds.width().toFloat() / screen.width().coerceAtLeast(1)
     override val heightFraction get() = bounds.height().toFloat() / screen.height().coerceAtLeast(1)
-    override val box get() = Box(bounds.left, bounds.top, bounds.right, bounds.bottom)
     override val children get() = (0 until node.childCount).asSequence()
         .mapNotNull { node.getChild(it) }
         .filter { it.isVisibleToUser }

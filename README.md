@@ -35,8 +35,6 @@ En Instagram eliges hasta dónde llega el filtro:
 - **Permitir los que te mandan**: se abren los que te llegan por mensaje y, al deslizar al siguiente, se cierra.
 - **Bloquear solo la sección**: se cierran la pestaña Reels y los de Explorar; los del inicio, perfiles y mensajes se abren de uno en uno.
 
-Además puedes **tapar en negro los reels que salen entre las publicaciones** del inicio. Instagram no deja quitarlos; al deslizar pueden asomar un instante.
-
 ### Concentración
 
 - **Bloquea todo menos lo que necesitas**, o solo las apps que elijas. Teléfono, Reloj y Ajustes funcionan siempre.
@@ -63,7 +61,7 @@ Dale a una app 30 o 45 minutos al día. Step0 lleva la cuenta y, al agotarlos, l
 
 - **Antes de empezar** puedes calcular cuántas horas al año se lleva la pantalla con tu media diaria (la tienes en Bienestar digital).
 - **El panel** te enseña lo que llevas usado hoy de cada app con límite, cuántas apps tienes bloqueadas y cuánto tiempo has recuperado esta semana.
-- **Cada lunes** te llega un informe con el tiempo que te ahorraste la semana anterior por no quedarte deslizando vídeos (opcional, una sola notificación a la semana).
+- **Cada lunes** te llega un informe con el tiempo que te ahorraste la semana anterior por no quedarte deslizando vídeos (opcional).
 
 <p align="center">
   <img src="docs/capturas/02-horas-al-ano.png" width="24%" alt="Calculadora de horas al año">

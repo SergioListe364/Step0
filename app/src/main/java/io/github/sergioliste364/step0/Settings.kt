@@ -16,6 +16,7 @@ import io.github.sergioliste364.step0.vertical.ReelsMode
 import io.github.sergioliste364.step0.vertical.VerticalContentBlockerService
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.text.Normalizer
 import java.time.LocalDate
 
 /** Un único archivo para toda la configuración (también la de concentración). */
@@ -27,7 +28,6 @@ private val USED_DAY = longPreferencesKey("used_day")
 private const val STOPS = "stops_"
 private val DAILY_SCREEN = intPreferencesKey("daily_screen_min")
 private val REELS_MODE = stringPreferencesKey("reels_mode")
-private val COVER_FEED = booleanPreferencesKey("cover_feed_reels")
 private val REPORT_WEEK = longPreferencesKey("report_week")
 
 fun today(): Long = LocalDate.now().toEpochDay()
@@ -54,13 +54,6 @@ object Settings {
 
     suspend fun setReelsMode(context: Context, mode: ReelsMode) {
         context.dataStore.edit { it[REELS_MODE] = mode.name }
-    }
-
-    /** Tapar en negro los reels que salen entre las publicaciones del inicio de Instagram. */
-    fun coverFeed(context: Context): Flow<Boolean> = context.dataStore.data.map { it[COVER_FEED] ?: false }
-
-    suspend fun setCoverFeed(context: Context, on: Boolean) {
-        context.dataStore.edit { it[COVER_FEED] = on }
     }
 
     /** Paquete -> regla (0 = bloqueada, >0 = minutos al día). */
@@ -166,13 +159,16 @@ fun launchableApps(context: Context): List<AppInfo> {
         .sortedBy { it.label.lowercase() }
 }
 
+/** ¿Coincide con lo buscado? Sin mirar mayúsculas ni tildes: "camara" encuentra "Cámara". */
+fun matches(label: String, query: String): Boolean = plain(label).contains(plain(query.trim()))
+
+private fun plain(text: String) =
+    Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase()
+
+fun isInstalled(context: Context, pkg: String): Boolean =
+    runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.isSuccess
+
 fun appLabel(context: Context, pkg: String): String = runCatching {
     val pm = context.packageManager
     pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
 }.getOrDefault(pkg)
-
-fun ruleText(rule: Int?): String = when (rule) {
-    null -> "Sin límite"
-    io.github.sergioliste364.step0.limits.BLOCKED -> "Bloqueada"
-    else -> "$rule min al día"
-}

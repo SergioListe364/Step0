@@ -57,6 +57,10 @@ fun weekReport(stops: Map<Long, Int>, today: Long): WeekReport {
     )
 }
 
+/** 8.3 -> "8,3 años"; 1.0 -> "1 año". */
+fun yearsText(years: Double): String =
+    years.toString().removeSuffix(".0").replace('.', ',') + if (years == 1.0) " año" else " años"
+
 /** "2 h 15 min", "45 min". */
 fun formatDuration(minutes: Int): String = when {
     minutes < 60 -> "$minutes min"
@@ -66,7 +70,7 @@ fun formatDuration(minutes: Int): String = when {
 
 /** Texto de la notificación del lunes, a partir del informe de la semana que acaba de terminar. */
 fun weeklyMessage(r: WeekReport): String = when {
-    r.stops == 0 -> "Esta semana Step0 no ha tenido que pararte ni una vez."
-    else -> "Recuperaste ${formatDuration(r.savedMinutes)}, unos ${formatDuration(r.avgMinutesPerDay)} al día. " +
+    r.stops == 0 -> "La semana pasada Step0 no tuvo que pararte ni una vez."
+    else -> "Recuperaste ${formatDuration(r.savedMinutes)}, una media de ${formatDuration(r.avgMinutesPerDay)} al día. " +
         "La semana anterior: ${formatDuration(r.lastWeekSavedMinutes)}."
 }

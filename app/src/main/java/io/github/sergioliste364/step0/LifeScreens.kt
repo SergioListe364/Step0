@@ -50,6 +50,7 @@ import io.github.sergioliste364.step0.life.MINUTES_PER_STOP
 import io.github.sergioliste364.step0.life.WeekReport
 import io.github.sergioliste364.step0.life.formatDuration
 import io.github.sergioliste364.step0.life.screenTimeCost
+import io.github.sergioliste364.step0.life.yearsText
 import kotlinx.coroutines.delay
 
 /**
@@ -153,7 +154,7 @@ fun ScreenTimeCalculator(
             Row(Modifier.enter(4), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Fact("${cost.awakePercent} %", "de las horas que estás despierto", Modifier.weight(1f))
                 Fact(
-                    "${cost.yearsIn50.toString().replace('.', ',')} años",
+                    yearsText(cost.yearsIn50),
                     "de los próximos 50, en la pantalla",
                     Modifier.weight(1f),
                 )

@@ -240,9 +240,9 @@ fun OnboardingScreen(
             body = "Cada lunes por la mañana, Step0 te enseña en una notificación cuánto tiempo recuperaste la semana anterior " +
                 "por no quedarte deslizando vídeos.",
             steps = listOf(
-                "Solo una notificación a la semana, nada más.",
-                "Sin anuncios ni recordatorios para que abras la app.",
-                "Puedes quitarla cuando quieras en los ajustes del móvil.",
+                "El informe llega solo una vez a la semana.",
+                "Si usas la concentración, también te avisa al cambiar de fase y al terminar.",
+                "Sin anuncios. Puedes quitar los avisos cuando quieras en los ajustes del móvil.",
             ),
             note = "Android pide permiso para que una app te envíe notificaciones. Por eso te lo preguntamos.",
             action = "Activar el informe",

@@ -114,4 +114,11 @@ class FocusTest {
         assertEquals("L X", daysText(setOf(DayOfWeek.WEDNESDAY, DayOfWeek.MONDAY)))
         assertEquals("09:05", clockText(545))
     }
+
+    @Test fun articleBeforeTheTime() {
+        assertEquals("la 1:30", withArticle("1:30"))
+        assertEquals("la 01:00", withArticle("01:00"))
+        assertEquals("las 13:00", withArticle("13:00"))
+        assertEquals("las 10:15", withArticle("10:15"))
+    }
 }

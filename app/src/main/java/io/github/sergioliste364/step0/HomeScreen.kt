@@ -86,7 +86,8 @@ fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit, onOp
     val stops by remember { Settings.stops(context) }.collectAsState(initial = emptyMap())
     val dailyScreen by remember { Settings.dailyScreenMinutes(context) }.collectAsState(initial = null)
     val verticalOn = vertical
-    val appRules = rules
+    // Las apps desinstaladas no se enseñan, pero su regla vuelve si se instalan otra vez.
+    val appRules = remember(rules) { rules?.filterKeys { isInstalled(context, it) } }
     if (verticalOn == null || appRules == null) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) // cargando (instantáneo)
         return
@@ -272,7 +273,7 @@ private fun HeroCard(timers: List<Timer>, filters: Int, blocked: Int, modifier: 
                 }
                 Text(
                     if (total) "de ${timers.sumOf { it.limitMin }} min que te has dado"
-                    else "$filters de ${BlockedApp.entries.size} filtros · $blocked apps bloqueadas",
+                    else "$filters de ${BlockedApp.entries.size} filtros · $blocked ${if (blocked == 1) "app bloqueada" else "apps bloqueadas"}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = ink.muted,
                 )
@@ -389,13 +390,7 @@ private fun VerticalContentPanel(on: Set<String>, serviceOn: Boolean, modifier: 
         }
     }
     if (choosingReels) {
-        val coverFeed by remember { Settings.coverFeed(context) }.collectAsState(initial = false)
-        ReelsModeSheet(
-            reelsMode,
-            coverFeed,
-            onCoverFeed = { scope.launch { Settings.setCoverFeed(context, it) } },
-            onDismiss = { choosingReels = false },
-        ) {
+        ReelsModeSheet(reelsMode, onDismiss = { choosingReels = false }) {
             scope.launch { Settings.setReelsMode(context, it) }
             choosingReels = false
         }
@@ -404,30 +399,11 @@ private fun VerticalContentPanel(on: Set<String>, serviceOn: Boolean, modifier: 
 
 /** Qué reels de Instagram se cierran. */
 @Composable
-private fun ReelsModeSheet(
-    current: ReelsMode,
-    coverFeed: Boolean,
-    onCoverFeed: (Boolean) -> Unit,
-    onDismiss: () -> Unit,
-    onSelect: (ReelsMode) -> Unit,
-) {
+private fun ReelsModeSheet(current: ReelsMode, onDismiss: () -> Unit, onSelect: (ReelsMode) -> Unit) {
     BottomSheet(onDismiss) {
         Text("Reels de Instagram", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ReelsMode.entries.forEach { OptionRow(it.label, it.explain, it == current, { onSelect(it) }) }
-        }
-        Panel(padding = 16.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text("Tapar los del inicio", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                    Text(
-                        "Pone un recuadro negro sobre los reels que salen entre las publicaciones. Al deslizar pueden asomar un instante.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Toggle(coverFeed, onCoverFeed)
-            }
         }
     }
 }
@@ -461,7 +437,7 @@ private fun TimersPanel(timers: List<Timer>, onOpenApps: () -> Unit, modifier: M
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            if (over) "Agotado" else "Quedan $left min",
+                            if (over) "Agotado" else if (left == 1) "Queda 1 min" else "Quedan $left min",
                             style = MaterialTheme.typography.labelMedium,
                             color = if (over) colors.error else colors.onSurfaceVariant,
                         )

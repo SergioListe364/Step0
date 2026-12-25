@@ -208,27 +208,6 @@ check_reel "solo la sección: se abre el del inicio" si inicio visor
 check_reel "solo la sección: se cierra la pestaña Reels" no inicio pestana
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
-# Tapar los reels del inicio: negro sobre el reel, la foto intacta y también después de deslizar.
-debug --es reels ALL --ez cover_feed true
-check_cover() {
-  sleep "${2:-2}"
-  adb exec-out screencap > /tmp/pantalla.raw
-  if python3 scripts/mirar_tapado.py /tmp/pantalla.raw; then log "OK   - $1"; else log "FAIL - $1"; FAIL=1; fi
-}
-adb shell input keyevent KEYCODE_HOME; sleep 4
-ig inicio
-check_cover "los reels del inicio quedan tapados y las fotos no"
-adb shell input swipe 540 1700 540 1000 300
-check_cover "siguen tapados después de deslizar"
-adb shell input swipe 540 1900 540 300 1500 & sleep 0.8
-adb exec-out screencap > /tmp/pantalla.raw
-log "Mientras se desliza (informativo): $(python3 scripts/mirar_tapado.py /tmp/pantalla.raw)"
-wait
-adb shell input keyevent KEYCODE_HOME; sleep 2
-if adb shell dumpsys window windows | grep -q Step0Cover; then log "FAIL - la capa negra sigue fuera de Instagram"; FAIL=1
-else log "OK   - la capa negra desaparece al salir de Instagram"; fi
-debug --ez cover_feed false
-
 # 7) Diagnóstico (no cuenta como fallo): un cierre forzado hace que Android apague la accesibilidad
 #    de Step0. Por eso Step0 no sale en recientes. Si pasa, el panel pide reactivarla.
 SAVED_FAIL=$FAIL

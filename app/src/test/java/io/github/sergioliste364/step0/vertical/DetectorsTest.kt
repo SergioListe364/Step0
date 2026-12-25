@@ -14,7 +14,6 @@ internal data class FakeNode(
     override val isLongClickable: Boolean = false,
     override val widthFraction: Float = 0.5f,
     override val heightFraction: Float = 0.1f,
-    override val box: Box = Box(0, 0, 0, 0),
     val kids: List<FakeNode> = emptyList(),
 ) : ScreenNode {
     override val children get() = kids.asSequence()

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,6 +38,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,10 +62,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.limits.BLOCKED
@@ -85,14 +92,14 @@ fun AppsScreen(onBack: () -> Unit) {
     val colors = MaterialTheme.colorScheme
 
     val shown = apps.orEmpty().filter { app ->
-        app.label.contains(query.trim(), ignoreCase = true) && when (filter) {
+        matches(app.label, query) && when (filter) {
             Filter.ALL -> true
             Filter.LIMITED -> (rules[app.pkg] ?: -1) > 0
             Filter.BLOCKED -> rules[app.pkg] == BLOCKED
         }
     }
 
-    Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding().imePadding()) {
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Spacer(Modifier.height(8.dp))
             IconButton(Glyph.BACK, "Volver", onBack)
@@ -109,7 +116,7 @@ fun AppsScreen(onBack: () -> Unit) {
                 Filter.entries.map { it.label },
                 filter.ordinal,
                 { filter = Filter.entries[it] },
-                counts = listOf(0, rules.values.count { it > 0 }, rules.values.count { it == BLOCKED }),
+                counts = listOf(0, apps.orEmpty().count { (rules[it.pkg] ?: 0) > 0 }, apps.orEmpty().count { rules[it.pkg] == BLOCKED }),
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -143,6 +150,7 @@ fun AppsScreen(onBack: () -> Unit) {
 @Composable
 fun SearchField(query: String, onChange: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val focus = LocalFocusManager.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -165,6 +173,9 @@ fun SearchField(query: String, onChange: (String) -> Unit) {
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
                 cursorBrush = SolidColor(colors.primary),
+                // Sin corrector: cambiaría los nombres de las apps.
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions { focus.clearFocus() },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -288,7 +299,7 @@ private fun RuleSheet(app: AppInfo, current: Int?, onSave: (Int?) -> Unit) {
     }
     var minutes by remember { mutableIntStateOf(current?.takeIf { it > 0 } ?: 30) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AppIcon(app.pkg, app.label, 52.dp)
             Spacer(Modifier.width(16.dp))

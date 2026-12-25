@@ -162,6 +162,9 @@ fun durationText(minutes: Int): String = when {
     else -> "${minutes / 60} h ${minutes % 60} min"
 }
 
+/** "16:00" -> "las 16:00"; "1:30" -> "la 1:30". */
+fun withArticle(time: String): String = (if (Regex("0?1\\D.*").matches(time)) "la " else "las ") + time
+
 fun clockText(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)
 
 private val dayLetters = listOf("L", "M", "X", "J", "V", "S", "D")

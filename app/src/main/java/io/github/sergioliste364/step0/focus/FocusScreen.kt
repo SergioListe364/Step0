@@ -28,7 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TimeInput
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import io.github.sergioliste364.step0.AppIcon
 import io.github.sergioliste364.step0.AppInfo
 import io.github.sergioliste364.step0.BottomSheet
@@ -75,6 +76,7 @@ import io.github.sergioliste364.step0.StepButton
 import io.github.sergioliste364.step0.Toggle
 import io.github.sergioliste364.step0.appLabel
 import io.github.sergioliste364.step0.launchableApps
+import io.github.sergioliste364.step0.matches
 import io.github.sergioliste364.step0.onboarding.Permissions
 import io.github.sergioliste364.step0.pressable
 import io.github.sergioliste364.step0.today
@@ -89,7 +91,8 @@ import java.util.Date
 /** Espera para terminar antes de tiempo cuando se ha pedido que cueste. */
 private const val STRICT_WAIT_S = 60
 
-private fun timeText(context: Context, ms: Long): String = DateFormat.getTimeFormat(context).format(Date(ms))
+/** "las 16:00", "la 1:30". */
+private fun timeText(context: Context, ms: Long): String = withArticle(DateFormat.getTimeFormat(context).format(Date(ms)))
 
 /** 754000 -> "12:34"; con horas, "1:02:34". */
 private fun countdown(ms: Long): String {
@@ -146,8 +149,8 @@ fun FocusCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {
             )
             Text(
                 when {
-                    session != null -> "Hasta las ${timeText(context, session.endMs)}"
-                    next != null && next - now < 24 * 60 * MINUTE -> "Próximo horario a las ${timeText(context, next)}"
+                    session != null -> "Hasta ${timeText(context, session.endMs)}"
+                    next != null && next - now < 24 * 60 * MINUTE -> "Próximo horario a ${timeText(context, next)}"
                     else -> "Bloquea todo menos lo que necesitas"
                 },
                 style = MaterialTheme.typography.bodySmall,
@@ -247,9 +250,9 @@ private fun ActiveSession(config: FocusConfig, session: Session, phase: Phase, n
         Spacer(Modifier.height(4.dp))
         Text(
             when {
-                phase.endMs == session.endMs -> "Terminas a las ${timeText(context, session.endMs)}."
-                rest -> "Vuelves a las ${timeText(context, phase.endMs)}. Terminas a las ${timeText(context, session.endMs)}."
-                else -> "Descanso a las ${timeText(context, phase.endMs)}. Terminas a las ${timeText(context, session.endMs)}."
+                phase.endMs == session.endMs -> "Terminas a ${timeText(context, session.endMs)}."
+                rest -> "Vuelves a ${timeText(context, phase.endMs)}. Terminas a ${timeText(context, session.endMs)}."
+                else -> "Descanso a ${timeText(context, phase.endMs)}. Terminas a ${timeText(context, session.endMs)}."
             },
             style = MaterialTheme.typography.bodyMedium,
             color = ink.muted,
@@ -366,7 +369,7 @@ private fun Setup(data: FocusData, ready: Boolean, notificationsOn: Boolean, now
         { change(config.copy(usePomodoro = it == 1)) },
     )
     val total = if (config.usePomodoro) config.pomodoro.totalMinutes else config.minutes
-    val summary = "${durationText(total)}, hasta las ${timeText(context, now + total * MINUTE)}"
+    val summary = "${durationText(total)}, hasta ${timeText(context, now + total * MINUTE)}"
     if (config.usePomodoro) {
         PomodoroPanel(config.pomodoro, summary) { change(config.copy(pomodoro = it)) }
     } else {
@@ -549,7 +552,7 @@ private fun AppsSheet(title: String, selected: Set<String>, onDismiss: () -> Uni
                 Box(Modifier.weight(1f)) { LoadingList() }
             } else {
                 LazyColumn(Modifier.weight(1f)) {
-                    items(list.filter { it.label.contains(query.trim(), ignoreCase = true) }, key = { it.pkg }) { app ->
+                    items(list.filter { matches(it.label, query) }, key = { it.pkg }) { app ->
                         Row(
                             Modifier.fillMaxWidth().padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -578,7 +581,6 @@ private fun AppsSheet(title: String, selected: Set<String>, onDismiss: () -> Uni
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ScheduleSheet(
     initial: Schedule,
@@ -590,10 +592,10 @@ private fun ScheduleSheet(
     val colors = MaterialTheme.colorScheme
     var days by remember { mutableStateOf(initial.days) }
     var pomodoro by remember { mutableStateOf(initial.pomodoro) }
-    val start = rememberTimePickerState(initial.start / 60, initial.start % 60, is24Hour = true)
-    val end = rememberTimePickerState(initial.end / 60, initial.end % 60, is24Hour = true)
-    val startMin = start.hour * 60 + start.minute
-    val endMin = end.hour * 60 + end.minute
+    var start by remember { mutableIntStateOf(initial.start) }
+    var end by remember { mutableIntStateOf(initial.end) }
+    // true: se está eligiendo la hora de inicio; false: la de fin.
+    var pickingStart by remember { mutableStateOf<Boolean?>(null) }
     BottomSheet(onDismiss) {
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
@@ -623,14 +625,17 @@ private fun ScheduleSheet(
                     }
                 }
             }
-            listOf("Desde" to start, "Hasta" to end).forEach { (label, state) ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, Modifier.width(72.dp), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
-                    TimeInput(state)
-                }
+            Panel(padding = 4.dp) {
+                TimeRow("Desde", start) { pickingStart = true }
+                Divider()
+                TimeRow("Hasta", end) { pickingStart = false }
             }
-            if (endMin < startMin) {
-                Text("Termina al día siguiente.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            if (end <= start) {
+                Text(
+                    if (end == start) "La hora de inicio y la de fin no pueden ser la misma." else "Termina al día siguiente.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
             }
             Panel(padding = 4.dp) {
                 SettingRow("Con Pomodoro", "Usa tus tiempos y tus apps de descanso") {
@@ -640,10 +645,51 @@ private fun ScheduleSheet(
         }
         PrimaryButton(
             "Guardar",
-            { onSave(initial.copy(days = days, start = startMin, end = endMin, pomodoro = pomodoro)) },
+            { onSave(initial.copy(days = days, start = start, end = end, pomodoro = pomodoro)) },
             Modifier.fillMaxWidth(),
-            enabled = days.isNotEmpty() && startMin != endMin,
+            enabled = days.isNotEmpty() && start != end,
         )
         if (!isNew) QuietButton("Eliminar horario", onDelete, Modifier.fillMaxWidth())
+    }
+    pickingStart?.let { isStart ->
+        ClockDialog(if (isStart) "Desde" else "Hasta", if (isStart) start else end, { pickingStart = null }) {
+            if (isStart) start = it else end = it
+            pickingStart = null
+        }
+    }
+}
+
+@Composable
+private fun TimeRow(label: String, minutes: Int, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().pressable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+        Text(clockText(minutes), style = MaterialTheme.typography.headlineSmall, color = colors.primary)
+    }
+}
+
+/** La hora se elige en un reloj: los campos de Material para teclearla no dejan escribir encima. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ClockDialog(title: String, minutes: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val state = rememberTimePickerState(minutes / 60, minutes % 60, is24Hour = true)
+    Dialog(onDismiss) {
+        Column(
+            Modifier
+                .clip(CardShape)
+                .background(colors.surfaceContainerLow)
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+            Spacer(Modifier.height(16.dp))
+            TimePicker(state)
+            PrimaryButton("Listo", { onPick(state.hour * 60 + state.minute) }, Modifier.fillMaxWidth())
+        }
     }
 }
