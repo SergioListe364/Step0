@@ -37,6 +37,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -45,8 +48,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -79,6 +86,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
@@ -209,6 +217,56 @@ fun IconButton(glyph: Glyph, description: String, onClick: () -> Unit, modifier:
         contentAlignment = Alignment.Center,
     ) {
         GlyphIcon(glyph, MaterialTheme.colorScheme.onSurface, size = 20.dp, description = description)
+    }
+}
+
+/** Hoja inferior con los márgenes de la app. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BottomSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(topStart = Radius + 8.dp, topEnd = Radius + 8.dp),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+            content = content,
+        )
+    }
+}
+
+/** Opción de una lista en la que solo se elige una. */
+@Composable
+fun OptionRow(title: String, body: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val bg by animateColorAsState(if (selected) colors.primaryContainer else colors.surfaceContainer, label = "fondo")
+    Row(
+        modifier
+            .fillMaxWidth()
+            .pressable(role = Role.RadioButton, onClick = onClick)
+            .semantics { this.selected = selected }
+            .background(bg)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            val content = if (selected) colors.onPrimaryContainer else colors.onSurface
+            Text(title, style = MaterialTheme.typography.titleSmall, color = content)
+            Text(
+                body,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (selected) content.copy(alpha = 0.8f) else colors.onSurfaceVariant,
+            )
+        }
+        if (selected) GlyphIcon(Glyph.CHECK, colors.onPrimaryContainer, size = 20.dp)
     }
 }
 

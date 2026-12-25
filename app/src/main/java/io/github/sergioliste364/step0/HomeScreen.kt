@@ -40,8 +40,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,6 +66,7 @@ import io.github.sergioliste364.step0.onboarding.PermState
 import io.github.sergioliste364.step0.onboarding.Permissions
 import io.github.sergioliste364.step0.onboarding.missingPermission
 import io.github.sergioliste364.step0.vertical.BlockedApp
+import io.github.sergioliste364.step0.vertical.ReelsMode
 import io.github.sergioliste364.step0.vertical.detectors
 import kotlinx.coroutines.launch
 import java.time.LocalTime
@@ -345,13 +349,19 @@ private fun VerticalContentPanel(on: Set<String>, serviceOn: Boolean, modifier: 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
+    val reelsMode by remember { Settings.reelsMode(context) }.collectAsState(initial = ReelsMode.ALL)
+    var choosingReels by rememberSaveable { mutableStateOf(false) }
     Panel(modifier, padding = 4.dp) {
         BlockedApp.entries.forEachIndexed { i, app ->
             val pkg = remember(app) { packageFor(context, app) }
             val checked = app.key in on
+            val hasModes = app == BlockedApp.INSTAGRAM && checked
             if (i > 0) Divider()
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (hasModes) Modifier.pressable { choosingReels = true } else Modifier)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AppIcon(pkg, app.label, 40.dp)
@@ -363,16 +373,40 @@ private fun VerticalContentPanel(on: Set<String>, serviceOn: Boolean, modifier: 
                             when {
                                 !c -> "Permitido"
                                 !s -> "En pausa: falta la accesibilidad"
+                                hasModes -> reelsMode.label
                                 else -> "Te para al entrar"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant,
                         )
                     }
+                    if (hasModes) Text("Cambiar", style = MaterialTheme.typography.labelMedium, color = colors.primary)
                 }
                 Toggle(checked, { scope.launch { Settings.setVerticalBlocked(context, app, it) } })
             }
         }
+    }
+    if (choosingReels) {
+        ReelsModeSheet(reelsMode, onDismiss = { choosingReels = false }) {
+            scope.launch { Settings.setReelsMode(context, it) }
+            choosingReels = false
+        }
+    }
+}
+
+/** Qué reels de Instagram se cierran. */
+@Composable
+private fun ReelsModeSheet(current: ReelsMode, onDismiss: () -> Unit, onSelect: (ReelsMode) -> Unit) {
+    BottomSheet(onDismiss) {
+        Text("Reels de Instagram", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ReelsMode.entries.forEach { OptionRow(it.label, it.explain, it == current, { onSelect(it) }) }
+        }
+        Text(
+            "Los reels que Instagram mezcla en el inicio no se pueden quitar de la lista, solo cerrar al abrirlos.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private data class FakeNode(
+internal data class FakeNode(
     override val viewId: String? = null,
     override val className: String? = null,
     override val contentDescription: String? = null,
@@ -19,7 +19,7 @@ private data class FakeNode(
     override val children get() = kids.asSequence()
 }
 
-private fun root(vararg kids: FakeNode) = FakeNode(kids = kids.toList())
+internal fun root(vararg kids: FakeNode) = FakeNode(kids = kids.toList())
 
 class DetectorsTest {
 

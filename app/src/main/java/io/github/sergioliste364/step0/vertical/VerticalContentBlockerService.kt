@@ -44,6 +44,9 @@ class VerticalContentBlockerService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
 
     @Volatile private var verticalOn: Set<String> = emptySet()
+    @Volatile private var reelsMode = ReelsMode.ALL
+    /** Solo se toca desde [detectThread]. */
+    private val reelsGuard = InstagramReelsGuard()
     private var rules: Map<String, Int> = emptyMap()
     private var usage = DailyUsage(today())
     private var lastBackMs = 0L
@@ -75,6 +78,9 @@ class VerticalContentBlockerService : AccessibilityService() {
             Settings.verticalBlocked(this@VerticalContentBlockerService).collect { verticalOn = it }
         }
         scope.launch {
+            Settings.reelsMode(this@VerticalContentBlockerService).collect { reelsMode = it }
+        }
+        scope.launch {
             Settings.rules(this@VerticalContentBlockerService).collect {
                 rules = it
                 listenTo(detectors.keys + it.keys)
@@ -99,6 +105,7 @@ class VerticalContentBlockerService : AccessibilityService() {
             ) {
                 onForeground(pkg)
             }
+            if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && pkg == INSTAGRAM) onInstagramScroll(event)
             val app = detectors[pkg]
             if (app != null && app.first in verticalOn && detecting.compareAndSet(false, true)) {
                 detectHandler.post {
@@ -200,13 +207,39 @@ class VerticalContentBlockerService : AccessibilityService() {
         if (key !in verticalOn) return
         val root = rootInActiveWindow ?: return
         if (root.packageName?.toString() != pkg) return
-        if (!detector.isVertical(NodeAdapter(root, Rect().also(root::getBoundsInScreen)))) return
+        val screen = NodeAdapter(root, Rect().also(root::getBoundsInScreen))
+        val instagram = if (pkg == INSTAGRAM) instagramScreen(screen) else null
+        val close = if (instagram != null) reelsGuard.shouldClose(instagram, reelsMode, SystemClock.uptimeMillis())
+        else detector.isVertical(screen)
+        if (!close) return
 
         val now = System.currentTimeMillis()
         when (chooseAction(now, lastBackMs)) {
-            Exit.BACK -> { performGlobalAction(GLOBAL_ACTION_BACK); lastBackMs = now; showFocus(pkg) }
+            Exit.BACK -> {
+                // En la pestaña Reels, "atrás" puede cerrar Instagram: mejor pasar a la de inicio.
+                if (instagram != InstagramScreen.REELS_TAB || !openFeedTab(root)) performGlobalAction(GLOBAL_ACTION_BACK)
+                lastBackMs = now
+                showFocus(pkg)
+            }
             Exit.HOME -> { performGlobalAction(GLOBAL_ACTION_HOME); lastBackMs = 0L; showFocus(pkg) }
             Exit.WAIT -> Unit
+        }
+    }
+
+    private fun openFeedTab(root: AccessibilityNodeInfo): Boolean =
+        root.findAccessibilityNodeInfosByViewId(FEED_TAB_ID)
+            .any { it.isVisibleToUser && it.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
+
+    /** Deslizar dentro del visor de reels. El que se desplaza puede ser el visor o la lista que lleva dentro. */
+    private fun onInstagramScroll(event: AccessibilityEvent) {
+        val source = event.source ?: return
+        val index = event.fromIndex
+        detectHandler.post {
+            runCatching {
+                if (source.viewIdResourceName == REELS_PAGER_ID || source.parent?.viewIdResourceName == REELS_PAGER_ID) {
+                    reelsGuard.onPagerScrolled(index, SystemClock.uptimeMillis())
+                }
+            }
         }
     }
 
@@ -254,6 +287,7 @@ class VerticalContentBlockerService : AccessibilityService() {
         private const val SAVE_MS = 30_000L
         private const val FOCUS_GAP_MS = 3_000L
         private const val REOPEN_GAP_MS = 1_500L
+        private const val INSTAGRAM = "com.instagram.android"
     }
 }
 
@@ -273,6 +307,8 @@ private class NodeAdapter(private val node: AccessibilityNodeInfo, private val s
         .filter { it.isVisibleToUser }
         .map { NodeAdapter(it, screen) }
 
-    override fun hasVisibleViewId(fullId: String) =
-        node.findAccessibilityNodeInfosByViewId(fullId).any { it.isVisibleToUser }
+    override fun visibleByViewId(fullId: String) =
+        node.findAccessibilityNodeInfosByViewId(fullId).asSequence()
+            .filter { it.isVisibleToUser }
+            .map { NodeAdapter(it, screen) }
 }
