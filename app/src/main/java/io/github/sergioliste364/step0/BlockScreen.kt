@@ -75,8 +75,8 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
                     BlockKind.VERTICAL -> "Enfócate"
                     BlockKind.BLOCKED -> "Ahora no es el momento"
                     BlockKind.LIMIT -> "Se te acabó el tiempo"
-                    BlockKind.FOCUS -> "Estás concentrado"
-                    BlockKind.REST -> "Estás descansando"
+                    BlockKind.FOCUS -> "Toca concentrarse"
+                    BlockKind.REST -> "Toca descansar"
                 },
                 style = MaterialTheme.typography.headlineLarge,
                 color = ink.content,

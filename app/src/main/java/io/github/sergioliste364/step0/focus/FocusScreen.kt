@@ -330,7 +330,7 @@ private fun StopSheet(onDismiss: () -> Unit, onStop: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        PrimaryButton("Seguir concentrado", onDismiss, Modifier.fillMaxWidth())
+        PrimaryButton("Seguir con la sesión", onDismiss, Modifier.fillMaxWidth())
         QuietButton(if (left > 0) "Terminar en $left s" else "Terminar", { if (left == 0) onStop() }, Modifier.fillMaxWidth())
     }
 }
