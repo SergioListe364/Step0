@@ -11,6 +11,8 @@ interface ScreenNode {
     /** Ancho y alto del nodo respecto a la pantalla (0..1). */
     val widthFraction: Float
     val heightFraction: Float
+    /** Lo que se ve del nodo, en píxeles de pantalla. */
+    val box: Box
     val children: Sequence<ScreenNode>
 
     /** Busca por view ID completo ("paquete:id/nombre"). Android lo resuelve con un índice. */

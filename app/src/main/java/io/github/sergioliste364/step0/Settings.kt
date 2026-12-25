@@ -27,6 +27,7 @@ private val USED_DAY = longPreferencesKey("used_day")
 private const val STOPS = "stops_"
 private val DAILY_SCREEN = intPreferencesKey("daily_screen_min")
 private val REELS_MODE = stringPreferencesKey("reels_mode")
+private val COVER_FEED = booleanPreferencesKey("cover_feed_reels")
 private val REPORT_WEEK = longPreferencesKey("report_week")
 
 fun today(): Long = LocalDate.now().toEpochDay()
@@ -53,6 +54,13 @@ object Settings {
 
     suspend fun setReelsMode(context: Context, mode: ReelsMode) {
         context.dataStore.edit { it[REELS_MODE] = mode.name }
+    }
+
+    /** Tapar en negro los reels que salen entre las publicaciones del inicio de Instagram. */
+    fun coverFeed(context: Context): Flow<Boolean> = context.dataStore.data.map { it[COVER_FEED] ?: false }
+
+    suspend fun setCoverFeed(context: Context, on: Boolean) {
+        context.dataStore.edit { it[COVER_FEED] = on }
     }
 
     /** Paquete -> regla (0 = bloqueada, >0 = minutos al día). */

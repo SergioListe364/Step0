@@ -389,7 +389,13 @@ private fun VerticalContentPanel(on: Set<String>, serviceOn: Boolean, modifier: 
         }
     }
     if (choosingReels) {
-        ReelsModeSheet(reelsMode, onDismiss = { choosingReels = false }) {
+        val coverFeed by remember { Settings.coverFeed(context) }.collectAsState(initial = false)
+        ReelsModeSheet(
+            reelsMode,
+            coverFeed,
+            onCoverFeed = { scope.launch { Settings.setCoverFeed(context, it) } },
+            onDismiss = { choosingReels = false },
+        ) {
             scope.launch { Settings.setReelsMode(context, it) }
             choosingReels = false
         }
@@ -398,17 +404,31 @@ private fun VerticalContentPanel(on: Set<String>, serviceOn: Boolean, modifier: 
 
 /** Qué reels de Instagram se cierran. */
 @Composable
-private fun ReelsModeSheet(current: ReelsMode, onDismiss: () -> Unit, onSelect: (ReelsMode) -> Unit) {
+private fun ReelsModeSheet(
+    current: ReelsMode,
+    coverFeed: Boolean,
+    onCoverFeed: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    onSelect: (ReelsMode) -> Unit,
+) {
     BottomSheet(onDismiss) {
         Text("Reels de Instagram", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ReelsMode.entries.forEach { OptionRow(it.label, it.explain, it == current, { onSelect(it) }) }
         }
-        Text(
-            "Los reels que Instagram mezcla en el inicio no se pueden quitar de la lista, solo cerrar al abrirlos.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Panel(padding = 16.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("Tapar los del inicio", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        "Pone un recuadro negro sobre los reels que salen entre las publicaciones. Al deslizar pueden asomar un instante.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Toggle(coverFeed, onCoverFeed)
+            }
+        }
     }
 }
 

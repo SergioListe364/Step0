@@ -6,6 +6,7 @@ import android.content.Intent
 import io.github.sergioliste364.step0.focus.FocusConfig
 import io.github.sergioliste364.step0.focus.FocusStore
 import io.github.sergioliste364.step0.focus.Pomodoro
+import io.github.sergioliste364.step0.vertical.ReelsMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -19,6 +20,7 @@ import kotlinx.coroutines.launch
  * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --ei focus_min 10 --es allowed <app>
  * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --ei work 1 --ei rest 1 --ei rounds 2 --es rest_app <app>
  * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --ez focus_stop true
+ * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --ez cover_feed true --es reels FRIENDS
  *   (demo: semana de ejemplo para las capturas; used_*: minutos ya usados hoy de una app)
  */
 class DebugRuleReceiver : BroadcastReceiver() {
@@ -56,6 +58,8 @@ class DebugRuleReceiver : BroadcastReceiver() {
                     FocusStore.start(app, config.newSession(now))
                 }
                 if (intent.getBooleanExtra("focus_stop", false)) FocusStore.stop(app, FocusStore.data(app).first(), now)
+                if (intent.hasExtra("cover_feed")) Settings.setCoverFeed(app, intent.getBooleanExtra("cover_feed", false))
+                intent.getStringExtra("reels")?.let { Settings.setReelsMode(app, ReelsMode.valueOf(it)) }
                 if (usedPkg != null) {
                     val usage = Settings.usage(context.applicationContext).first()
                     usage.add(usedPkg, usedMin * 60_000L, today())
