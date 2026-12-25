@@ -407,6 +407,8 @@ class VerticalContentBlockerService : AccessibilityService() {
             runCatching {
                 if (source.viewIdResourceName == REELS_PAGER_ID || source.parent?.viewIdResourceName == REELS_PAGER_ID) {
                     reelsGuard.onPagerScrolled(index, SystemClock.uptimeMillis())
+                    // Aquí mismo: la comprobación de este evento se salta si ya había otra en marcha.
+                    if (BlockedApp.INSTAGRAM.key in verticalOn) blockVertical(INSTAGRAM)
                 }
             }
         }
