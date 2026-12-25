@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.sergioliste364.step0.focus.FocusCard
 import io.github.sergioliste364.step0.limits.BLOCKED
 import io.github.sergioliste364.step0.limits.DailyUsage
 import io.github.sergioliste364.step0.life.weekReport
@@ -77,7 +78,7 @@ private data class Timer(val pkg: String, val label: String, val usedMin: Int, v
 }
 
 @Composable
-fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit, onOpenCalculator: () -> Unit) {
+fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit, onOpenFocus: () -> Unit, onOpenCalculator: () -> Unit) {
     val context = LocalContext.current
     val vertical by remember { Settings.verticalBlocked(context) }.collectAsState(initial = null)
     val rules by remember { Settings.rules(context) }.collectAsState(initial = null)
@@ -127,6 +128,7 @@ fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit, onOp
                     )
                 }
             }
+            FocusCard(onOpenFocus, Modifier.enter(1))
             HeroCard(timers, verticalOn.size, blocked.size, Modifier.enter(1))
             StatsRow(verticalOn.size, blocked.size, timers.size, Modifier.enter(2))
             Spacer(Modifier.height(4.dp))

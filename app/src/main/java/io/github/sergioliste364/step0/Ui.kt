@@ -33,6 +33,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -217,6 +221,60 @@ fun IconButton(glyph: Glyph, description: String, onClick: () -> Unit, modifier:
         contentAlignment = Alignment.Center,
     ) {
         GlyphIcon(glyph, MaterialTheme.colorScheme.onSurface, size = 20.dp, description = description)
+    }
+}
+
+/** Pestañas con un indicador que se desliza. Los contadores a cero no se enseñan. */
+@Composable
+fun Segmented(
+    labels: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    counts: List<Int> = emptyList(),
+) {
+    val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    BoxWithConstraints(
+        modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(CardShape)
+            .background(colors.surfaceContainerHigh)
+            .padding(4.dp),
+    ) {
+        val tab = maxWidth / labels.size
+        val x by animateDpAsState(tab * selected, softSpring(), label = "indicador")
+        Box(
+            Modifier
+                .offset(x = x)
+                .width(tab)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(Radius - 4.dp))
+                .background(colors.surfaceContainerLowest),
+        )
+        Row(Modifier.fillMaxSize()) {
+            labels.forEachIndexed { i, label ->
+                val color by animateColorAsState(if (i == selected) colors.onSurface else colors.onSurfaceVariant, label = "color")
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .pressable(RoundedCornerShape(Radius - 4.dp), role = Role.Tab) {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onSelect(i)
+                        }
+                        .semantics { this.selected = i == selected },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(label, style = MaterialTheme.typography.labelMedium, color = color)
+                    counts.getOrNull(i)?.takeIf { it > 0 }?.let {
+                        Text(" $it", style = MaterialTheme.typography.labelMedium, color = colors.primary)
+                    }
+                }
+            }
+        }
     }
 }
 

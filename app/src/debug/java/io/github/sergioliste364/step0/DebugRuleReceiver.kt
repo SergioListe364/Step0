@@ -3,6 +3,9 @@ package io.github.sergioliste364.step0
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import io.github.sergioliste364.step0.focus.FocusConfig
+import io.github.sergioliste364.step0.focus.FocusStore
+import io.github.sergioliste364.step0.focus.Pomodoro
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -13,6 +16,9 @@ import kotlinx.coroutines.launch
  * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --es pkg <app> --ei rule 0
  * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --es flag welcome_seen
  * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --ez demo true --es used_pkg <app> --ei used_min 12
+ * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --ei focus_min 10 --es allowed <app>
+ * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --ei work 1 --ei rest 1 --ei rounds 2 --es rest_app <app>
+ * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --ez focus_stop true
  *   (demo: semana de ejemplo para las capturas; used_*: minutos ya usados hoy de una app)
  */
 class DebugRuleReceiver : BroadcastReceiver() {
@@ -26,13 +32,30 @@ class DebugRuleReceiver : BroadcastReceiver() {
         val result = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                val app = context.applicationContext
                 if (pkg != null) Settings.setRule(context.applicationContext, pkg, rule)
                 if (flag != null) Settings.setFlag(context.applicationContext, flag)
                 if (demo) {
-                    val app = context.applicationContext
                     listOf(6, 9, 4, 11, 7, 8, 5).forEachIndexed { i, n -> Settings.setStops(app, today() - 6 + i, n) }
                     Settings.setDailyScreenMinutes(app, 210)
                 }
+                val now = System.currentTimeMillis()
+                if (intent.hasExtra("focus_min") || intent.hasExtra("work")) {
+                    val config = FocusConfig(
+                        allowed = setOfNotNull(intent.getStringExtra("allowed")),
+                        restApps = setOfNotNull(intent.getStringExtra("rest_app")),
+                        minutes = intent.getIntExtra("focus_min", 60),
+                        usePomodoro = intent.hasExtra("work"),
+                        pomodoro = Pomodoro(
+                            work = intent.getIntExtra("work", 25),
+                            rest = intent.getIntExtra("rest", 5),
+                            rounds = intent.getIntExtra("rounds", 4),
+                        ),
+                    )
+                    FocusStore.saveConfig(app, config)
+                    FocusStore.start(app, config.newSession(now))
+                }
+                if (intent.getBooleanExtra("focus_stop", false)) FocusStore.stop(app, FocusStore.data(app).first(), now)
                 if (usedPkg != null) {
                     val usage = Settings.usage(context.applicationContext).first()
                     usage.add(usedPkg, usedMin * 60_000L, today())

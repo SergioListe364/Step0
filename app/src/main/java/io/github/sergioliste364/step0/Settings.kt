@@ -18,7 +18,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
-private val Context.dataStore by preferencesDataStore("settings")
+/** Un único archivo para toda la configuración (también la de concentración). */
+internal val Context.dataStore by preferencesDataStore("settings")
 
 private const val RULE = "rule_"
 private const val USED = "used_"

@@ -35,13 +35,13 @@ import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.limits.formatMinutes
 
 /** Por qué se enseña la pantalla. */
-enum class BlockKind { VERTICAL, BLOCKED, LIMIT }
+enum class BlockKind { VERTICAL, BLOCKED, LIMIT, FOCUS, REST }
 
 /** Una respiración: 4 s inhalar, 4 s exhalar. */
 private const val BREATH_MS = 4000
 
 @Composable
-fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, onLeave: () -> Unit) {
+fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note: String?, onLeave: () -> Unit) {
     val ink = Ink
     Column(
         Modifier
@@ -75,6 +75,8 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, onLea
                     BlockKind.VERTICAL -> "Enfócate"
                     BlockKind.BLOCKED -> "Ahora no es el momento"
                     BlockKind.LIMIT -> "Se te acabó el tiempo"
+                    BlockKind.FOCUS -> "Estás concentrado"
+                    BlockKind.REST -> "Estás descansando"
                 },
                 style = MaterialTheme.typography.headlineLarge,
                 color = ink.content,
@@ -85,6 +87,8 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, onLea
                     BlockKind.VERTICAL -> "Ahora no es el momento para vídeos cortos."
                     BlockKind.BLOCKED -> "$label está bloqueada."
                     BlockKind.LIMIT -> "Hoy ya has usado ${formatMinutes(usedMs)} de $label. Mañana más."
+                    BlockKind.FOCUS -> "$label puede esperar. ${note.orEmpty()}"
+                    BlockKind.REST -> "$label no es una de tus apps de descanso. ${note.orEmpty()}"
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 color = ink.muted,

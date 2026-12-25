@@ -29,6 +29,20 @@ Step0 no pretende que dejes el móvil. Pretende que lo uses para lo que tú deci
 
 Cuando entras en **Reels de Instagram**, **Shorts de YouTube**, **TikTok** o **Reels de Facebook**, Step0 te saca y te enseña una pantalla tranquila: *Enfócate. Ahora no es el momento para vídeos cortos.* Puedes seguir usando el resto de la app con normalidad. Desde el panel eliges qué filtros quieres activos.
 
+En Instagram eliges hasta dónde llega el filtro:
+
+- **Bloquear todos**: ningún reel se abre; las publicaciones se siguen viendo.
+- **Permitir los que te mandan**: se abren los que te llegan por mensaje y, al deslizar al siguiente, se cierra.
+- **Bloquear solo la sección**: se cierran la pestaña Reels y los de Explorar; los del inicio, perfiles y mensajes se abren de uno en uno.
+
+### Concentración
+
+- **Bloquea todo menos lo que necesitas**, o solo las apps que elijas. Teléfono, Reloj y Ajustes funcionan siempre.
+- **Sesiones**: decide cuánto rato (por ejemplo, 3 horas para estudiar) y al acabar todo vuelve a la normalidad.
+- **Horarios**: días y horas fijos, como de lunes a viernes de 16:00 a 19:00. Se activan solos.
+- **Pomodoro**: tiempos y rondas a tu gusto, con apps de descanso que solo se abren en las pausas.
+- **Que cueste salir**: si quieres, terminar antes de tiempo obliga a esperar un minuto.
+
 ### Bloquea apps enteras
 
 Elige las apps que no quieres abrir. Si lo intentas, Step0 te lo recuerda con *Ahora no es el momento* y te devuelve al inicio.
@@ -87,8 +101,8 @@ Requiere Android 8.0 (API 26) o superior.
 
 - Step0 **no tiene permiso de Internet**: no puede enviar nada a ningún sitio.
 - Sin analítica, sin anuncios, sin cuentas.
-- Lo que ve el servicio de accesibilidad se procesa en el momento y se descarta. No se guarda ni se registra.
-- Lo único que se guarda, y solo en tu móvil, es tu configuración (filtros, apps bloqueadas y límites), los minutos de uso de las apps con límite un contador de cuántas veces te ha parado Step0 cada día (para el informe semanal) y tu media de pantalla si la apuntas.
+- Lo que ve el servicio de accesibilidad se procesa en el momento y se descarta. No se guarda ni se registra. Con "todo menos..." activo, solo mira qué app abres, y solo mientras dura la sesión.
+- Lo único que se guarda, y solo en tu móvil, es tu configuración (filtros, apps bloqueadas y límites), los minutos de uso de las apps con límite, tus horarios y el tiempo concentrado de cada día, un contador de cuántas veces te ha parado Step0 cada día (para el informe semanal) y tu media de pantalla si la apuntas.
 - El código es abierto: puedes comprobarlo tú mismo.
 
 ## Diseño

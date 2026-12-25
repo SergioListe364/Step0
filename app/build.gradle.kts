@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.sergioliste364.step0"
         minSdk = 26
         targetSdk = 37
-        versionCode = 11
-        versionName = "1.0.1"
+        versionCode = 12
+        versionName = "1.1.0"
     }
 
     signingConfigs {

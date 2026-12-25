@@ -59,9 +59,9 @@ overlay_shown() { adb shell dumpsys window windows | grep -q "Step0Block"; }
 
 # Abre la app objetivo y mira si sale la pantalla de bloqueo.
 check_block() {
-  local name="$1"
+  local name="$1" target="${2:-$TARGET}"
   adb shell input keyevent KEYCODE_HOME; sleep 1
-  adb shell monkey -p "$TARGET" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  adb shell monkey -p "$target" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
   local ok=0
   for _ in $(seq 1 10); do
     sleep 1
@@ -118,7 +118,56 @@ check_block "tras matar el proceso de golpe (kill -9)"
 sleep 60
 check_block "un minuto después, sin abrir Step0"
 
-# 5) Diagnóstico (no cuenta como fallo): un cierre forzado hace que Android apague la accesibilidad
+# 5) Concentración: se bloquea todo menos lo permitido, sin reglas por app.
+debug() { adb shell am broadcast -n "$PKG/.DebugRuleReceiver" "$@" >/dev/null; sleep 2; }
+# Abre una app y comprueba que NO sale la pantalla de bloqueo.
+check_open() {
+  local name="$1" target="$2" shown=0
+  adb shell input keyevent KEYCODE_HOME; sleep 1
+  adb shell monkey -p "$target" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  for _ in $(seq 1 5); do sleep 1; if overlay_shown; then shown=1; fi; done
+  if [ $shown = 0 ] && focus | grep -q "$target"; then log "OK   - $name: se puede usar"
+  else log "FAIL - $name: bloqueado o sin abrir ($(focus))"; FAIL=1; fi
+}
+debug --es pkg "$TARGET"
+CLOCK=""; OTHER=""
+for p in com.google.android.deskclock com.android.deskclock com.google.android.contacts com.android.contacts com.android.camera2 com.android.chrome; do
+  adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER -a android.intent.action.MAIN "$p" | grep -q / || continue
+  case $p in *deskclock) CLOCK=${CLOCK:-$p};; *) OTHER=${OTHER:-$p};; esac
+done
+log "Concentración con $OTHER (reloj: $CLOCK)"
+[ -n "$OTHER" ] && [ -n "$CLOCK" ] || { log "FAIL - faltan apps para probar la concentración"; FAIL=1; }
+
+check_open "sin sesión" "$OTHER"
+debug --ei focus_min 30
+check_block "sesión de concentración" "$OTHER"
+check_open "Ajustes durante la sesión" com.android.settings
+check_open "Reloj durante la sesión" "$CLOCK"
+adb shell "run-as $PKG kill -9 \$(pidof $PKG)" 2>/dev/null || adb shell am kill "$PKG"; sleep 6
+check_block "sesión tras matar el proceso" "$OTHER"
+debug --ei focus_min 30 --es allowed "$OTHER"
+check_open "app permitida durante la sesión" "$OTHER"
+debug --ez focus_stop true
+check_open "sesión terminada antes de tiempo" "$OTHER"
+
+# Pomodoro de 1 min + 1 min de descanso: la app de descanso solo se abre en la pausa y se cierra sola al acabar.
+adb shell input keyevent KEYCODE_HOME; sleep 1
+debug --ei work 1 --ei rest 1 --ei rounds 2 --es rest_app "$OTHER"
+T0=$(date +%s)
+check_block "app de descanso mientras trabajas" "$OTHER"
+sleep $(( 63 - ($(date +%s) - T0) ))
+check_open "app de descanso en la pausa" "$OTHER"
+sleep $(( 124 - ($(date +%s) - T0) ))
+if overlay_shown; then log "OK   - al acabar la pausa se cierra sola"
+else log "FAIL - la pausa ha acabado y $OTHER sigue abierta ($(focus))"; FAIL=1; fi
+adb shell input keyevent KEYCODE_BACK; sleep 2
+sleep $(( 184 - ($(date +%s) - T0) ))
+check_open "Pomodoro terminado" "$OTHER"
+log "Avisos: $(adb shell dumpsys notification --noredact | grep -E 'android.title=.*(Sesi|Descanso|Concentra)' | sort -u | tr -s ' ' | head -5)"
+adb shell input keyevent KEYCODE_HOME; sleep 1
+debug --es pkg "$TARGET" --ei rule 0
+
+# 6) Diagnóstico (no cuenta como fallo): un cierre forzado hace que Android apague la accesibilidad
 #    de Step0. Por eso Step0 no sale en recientes. Si pasa, el panel pide reactivarla.
 SAVED_FAIL=$FAIL
 adb shell am force-stop "$PKG"; sleep 3

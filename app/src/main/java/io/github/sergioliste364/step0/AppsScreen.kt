@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -20,18 +19,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -40,13 +36,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -79,7 +71,6 @@ import kotlinx.coroutines.withContext
 private enum class Filter(val label: String) { ALL("Todas"), LIMITED("Con límite"), BLOCKED("Bloqueadas") }
 
 /** Elegir por app: sin límite, bloqueada o límite diario. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -114,7 +105,12 @@ fun AppsScreen(onBack: () -> Unit) {
                 )
             }
             SearchField(query, { query = it })
-            FilterTabs(filter, { filter = it }, rules)
+            Segmented(
+                Filter.entries.map { it.label },
+                filter.ordinal,
+                { filter = Filter.entries[it] },
+                counts = listOf(0, rules.values.count { it > 0 }, rules.values.count { it == BLOCKED }),
+            )
         }
         Spacer(Modifier.height(8.dp))
         AnimatedContent(apps == null, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "carga") { loading ->
@@ -135,26 +131,17 @@ fun AppsScreen(onBack: () -> Unit) {
     }
 
     editing?.let { app ->
-        val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { editing = null },
-            sheetState = sheet,
-            containerColor = colors.surfaceContainerLow,
-            shape = RoundedCornerShape(topStart = Radius + 8.dp, topEnd = Radius + 8.dp),
-        ) {
+        BottomSheet(onDismiss = { editing = null }) {
             RuleSheet(app, rules[app.pkg]) { rule ->
-                scope.launch {
-                    Settings.setRule(context, app.pkg, rule)
-                    sheet.hide()
-                    editing = null
-                }
+                scope.launch { Settings.setRule(context, app.pkg, rule) }
+                editing = null
             }
         }
     }
 }
 
 @Composable
-private fun SearchField(query: String, onChange: (String) -> Unit) {
+fun SearchField(query: String, onChange: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier
@@ -186,58 +173,6 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
                 Modifier.size(40.dp).pressable(CircleShape) { onChange("") },
                 contentAlignment = Alignment.Center,
             ) { GlyphIcon(Glyph.CLOSE, colors.onSurfaceVariant, size = 16.dp, description = "Borrar búsqueda") }
-        }
-    }
-}
-
-/** Pestañas con un indicador que se desliza. */
-@Composable
-private fun FilterTabs(selected: Filter, onSelect: (Filter) -> Unit, rules: Map<String, Int>) {
-    val colors = MaterialTheme.colorScheme
-    val haptics = LocalHapticFeedback.current
-    val counts = mapOf(
-        Filter.ALL to null,
-        Filter.LIMITED to rules.values.count { it > 0 },
-        Filter.BLOCKED to rules.values.count { it == BLOCKED },
-    )
-    BoxWithConstraints(
-        Modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .clip(CardShape)
-            .background(colors.surfaceContainerHigh)
-            .padding(4.dp),
-    ) {
-        val tab = maxWidth / Filter.entries.size
-        val x by animateDpAsState(tab * selected.ordinal, softSpring(), label = "indicador")
-        Box(
-            Modifier
-                .offset(x = x)
-                .width(tab)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(Radius - 4.dp))
-                .background(colors.surfaceContainerLowest),
-        )
-        Row(Modifier.fillMaxSize()) {
-            Filter.entries.forEach { f ->
-                val color by animateColorAsState(if (f == selected) colors.onSurface else colors.onSurfaceVariant, label = "color")
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .pressable(RoundedCornerShape(Radius - 4.dp), role = Role.Tab) {
-                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            onSelect(f)
-                        },
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(f.label, style = MaterialTheme.typography.labelMedium, color = color)
-                    counts[f]?.takeIf { it > 0 }?.let {
-                        Text(" $it", style = MaterialTheme.typography.labelMedium, color = colors.primary)
-                    }
-                }
-            }
         }
     }
 }
@@ -292,7 +227,7 @@ private fun Badge(text: String, glyph: Glyph, bg: Color, fg: Color) {
 
 /** Filas grises que laten mientras se cargan las apps. */
 @Composable
-private fun LoadingList() {
+fun LoadingList() {
     val t = rememberInfiniteTransition(label = "carga")
     val a by t.animateFloat(0.35f, 0.8f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "alfa")
     val c = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -336,7 +271,7 @@ private fun EmptyList(query: String, filter: Filter) {
 
 private enum class Mode(val label: String, val glyph: Glyph) { FREE("Libre", Glyph.LEAF), LIMIT("Límite", Glyph.TIMER), BLOCK("Bloquear", Glyph.LOCK) }
 
-private val presets = listOf(5, 15, 30, 60, 120)
+private val dailyPresets = listOf(5, 15, 30, 60, 120)
 
 @Composable
 private fun RuleSheet(app: AppInfo, current: Int?, onSave: (Int?) -> Unit) {
@@ -353,14 +288,7 @@ private fun RuleSheet(app: AppInfo, current: Int?, onSave: (Int?) -> Unit) {
     }
     var minutes by remember { mutableIntStateOf(current?.takeIf { it > 0 } ?: 30) }
 
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AppIcon(app.pkg, app.label, 52.dp)
             Spacer(Modifier.width(16.dp))
@@ -436,9 +364,14 @@ private fun Explain(text: String) {
     )
 }
 
-/** Minutos al día: número grande que rueda, botones de -/+ y atajos. */
+/** Minutos: número grande que rueda, botones de -/+ y atajos. */
 @Composable
-private fun MinutesPicker(minutes: Int, onChange: (Int) -> Unit) {
+fun MinutesPicker(
+    minutes: Int,
+    caption: String = "minutos al día",
+    presets: List<Int> = dailyPresets,
+    onChange: (Int) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     fun step(up: Boolean) {
@@ -452,7 +385,7 @@ private fun MinutesPicker(minutes: Int, onChange: (Int) -> Unit) {
                 StepButton(false, "Menos") { step(false) }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     RollingNumber(minutes, MaterialTheme.typography.displayMedium, colors.onSurface)
-                    Text("minutos al día", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Text(caption, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
                 StepButton(true, "Más") { step(true) }
             }
@@ -478,7 +411,7 @@ private fun MinutesPicker(minutes: Int, onChange: (Int) -> Unit) {
 }
 
 @Composable
-private fun StepButton(plus: Boolean, description: String, onClick: () -> Unit) {
+fun StepButton(plus: Boolean, description: String, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Box(
         Modifier
