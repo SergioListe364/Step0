@@ -63,10 +63,13 @@ class InstagramReelsGuard {
     /** El visor se ha desplazado. [index] es la posición del reel, o -1 si Android no la da. */
     fun onPagerScrolled(index: Int, nowMs: Long) {
         val opened = openedAt ?: return
+        val settling = nowMs - opened <= SETTLE_MS
         when {
-            index < 0 -> if (nowMs - opened > SETTLE_MS) swiped = true
-            firstIndex < 0 -> firstIndex = index
-            index != firstIndex -> swiped = true
+            index < 0 -> if (!settling) swiped = true
+            settling && firstIndex < 0 -> firstIndex = index
+            // Sin aviso al colocarse, el visor se abrió por el primero. Android agrupa los avisos:
+            // el primero que llega puede ser ya el del reel siguiente.
+            index != firstIndex.coerceAtLeast(0) -> swiped = true
         }
     }
 

@@ -71,6 +71,19 @@ class InstagramReelsTest {
         assertFalse(g.shouldClose(InstagramScreen.VIEWER, ReelsMode.FRIENDS, 7_100))
     }
 
+    @Test fun firstEventCanAlreadyBeTheNextReel() {
+        val g = InstagramReelsGuard()
+        g.shouldClose(InstagramScreen.MESSAGES, ReelsMode.FRIENDS, 0)
+        g.shouldClose(InstagramScreen.VIEWER, ReelsMode.FRIENDS, 100)
+        g.onPagerScrolled(0, 4_000) // asomarse
+        assertFalse(g.shouldClose(InstagramScreen.VIEWER, ReelsMode.FRIENDS, 4_000))
+        val h = InstagramReelsGuard()
+        h.shouldClose(InstagramScreen.MESSAGES, ReelsMode.FRIENDS, 0)
+        h.shouldClose(InstagramScreen.VIEWER, ReelsMode.FRIENDS, 100)
+        h.onPagerScrolled(1, 4_000)
+        assertTrue(h.shouldClose(InstagramScreen.VIEWER, ReelsMode.FRIENDS, 4_000))
+    }
+
     @Test fun withoutIndexOnlyLateScrollsCount() {
         val g = InstagramReelsGuard()
         g.shouldClose(InstagramScreen.MESSAGES, ReelsMode.FRIENDS, 0)
