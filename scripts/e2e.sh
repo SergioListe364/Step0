@@ -32,6 +32,18 @@ sleep 3
 
 open_step0() { adb shell am start -W -n "$PKG/.MainActivity" >/dev/null; sleep 2; }
 
+# Alguna vez el emulador arranca con el foco atascado en la pantalla de inicio y falla todo lo demás.
+for i in 1 2 3; do
+  adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 4
+  if adb shell dumpsys window | grep mCurrentFocus | grep -q com.android.settings; then break; fi
+  [ $i = 3 ] && { echo "El emulador no cambia el foco de ventana"; exit 1; }
+  log "Foco atascado: se reinicia el emulador"
+  adb reboot; adb wait-for-device
+  until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
+  sleep 15
+done
+adb shell input keyevent KEYCODE_HOME; sleep 1
+
 # Dejar Step0 configurado como lo deja el asistente: bienvenida vista, batería e informe.
 adb shell dumpsys deviceidle whitelist +"$PKG"
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
@@ -187,7 +199,8 @@ debug --es reels FRIENDS
 check_reel "permitir los que te mandan: se cierra el del inicio" no inicio visor
 adb shell input keyevent KEYCODE_BACK; sleep 1
 check_reel "permitir los que te mandan: se abre el de un chat" si inicio chat visor
-adb shell input swipe 540 1700 540 300 200; sleep 2
+adb shell input swipe 540 1700 540 300 200
+for _ in 1 2 3 4 5; do sleep 1; if overlay_shown; then break; fi; done
 if overlay_shown; then log "OK   - al deslizar al siguiente reel se cierra"; else log "FAIL - se puede seguir deslizando reels ($(focus))"; FAIL=1; fi
 adb shell input keyevent KEYCODE_BACK; sleep 1
 debug --es reels SECTION
