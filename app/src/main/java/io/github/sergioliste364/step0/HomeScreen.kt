@@ -40,8 +40,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +59,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.sergioliste364.step0.focus.FocusCard
 import io.github.sergioliste364.step0.limits.BLOCKED
 import io.github.sergioliste364.step0.limits.DailyUsage
 import io.github.sergioliste364.step0.life.weekReport
@@ -63,6 +67,7 @@ import io.github.sergioliste364.step0.onboarding.PermState
 import io.github.sergioliste364.step0.onboarding.Permissions
 import io.github.sergioliste364.step0.onboarding.missingPermission
 import io.github.sergioliste364.step0.vertical.BlockedApp
+import io.github.sergioliste364.step0.vertical.ReelsMode
 import io.github.sergioliste364.step0.vertical.detectors
 import kotlinx.coroutines.launch
 import java.time.LocalTime
@@ -73,7 +78,7 @@ private data class Timer(val pkg: String, val label: String, val usedMin: Int, v
 }
 
 @Composable
-fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit, onOpenCalculator: () -> Unit) {
+fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit, onOpenFocus: () -> Unit, onOpenCalculator: () -> Unit) {
     val context = LocalContext.current
     val vertical by remember { Settings.verticalBlocked(context) }.collectAsState(initial = null)
     val rules by remember { Settings.rules(context) }.collectAsState(initial = null)
@@ -81,7 +86,8 @@ fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit, onOp
     val stops by remember { Settings.stops(context) }.collectAsState(initial = emptyMap())
     val dailyScreen by remember { Settings.dailyScreenMinutes(context) }.collectAsState(initial = null)
     val verticalOn = vertical
-    val appRules = rules
+    // Las apps desinstaladas no se enseñan, pero su regla vuelve si se instalan otra vez.
+    val appRules = remember(rules) { rules?.filterKeys { isInstalled(context, it) } }
     if (verticalOn == null || appRules == null) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) // cargando (instantáneo)
         return
@@ -123,6 +129,7 @@ fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit, onOp
                     )
                 }
             }
+            FocusCard(onOpenFocus, Modifier.enter(1))
             HeroCard(timers, verticalOn.size, blocked.size, Modifier.enter(1))
             StatsRow(verticalOn.size, blocked.size, timers.size, Modifier.enter(2))
             Spacer(Modifier.height(4.dp))
@@ -266,7 +273,7 @@ private fun HeroCard(timers: List<Timer>, filters: Int, blocked: Int, modifier: 
                 }
                 Text(
                     if (total) "de ${timers.sumOf { it.limitMin }} min que te has dado"
-                    else "$filters de ${BlockedApp.entries.size} filtros · $blocked apps bloqueadas",
+                    else "$filters de ${BlockedApp.entries.size} filtros · $blocked ${if (blocked == 1) "app bloqueada" else "apps bloqueadas"}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = ink.muted,
                 )
@@ -345,13 +352,19 @@ private fun VerticalContentPanel(on: Set<String>, serviceOn: Boolean, modifier: 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
+    val reelsMode by remember { Settings.reelsMode(context) }.collectAsState(initial = ReelsMode.ALL)
+    var choosingReels by rememberSaveable { mutableStateOf(false) }
     Panel(modifier, padding = 4.dp) {
         BlockedApp.entries.forEachIndexed { i, app ->
             val pkg = remember(app) { packageFor(context, app) }
             val checked = app.key in on
+            val hasModes = app == BlockedApp.INSTAGRAM && checked
             if (i > 0) Divider()
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (hasModes) Modifier.pressable { choosingReels = true } else Modifier)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AppIcon(pkg, app.label, 40.dp)
@@ -363,15 +376,34 @@ private fun VerticalContentPanel(on: Set<String>, serviceOn: Boolean, modifier: 
                             when {
                                 !c -> "Permitido"
                                 !s -> "En pausa: falta la accesibilidad"
+                                hasModes -> reelsMode.label
                                 else -> "Te para al entrar"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant,
                         )
                     }
+                    if (hasModes) Text("Cambiar", style = MaterialTheme.typography.labelMedium, color = colors.primary)
                 }
                 Toggle(checked, { scope.launch { Settings.setVerticalBlocked(context, app, it) } })
             }
+        }
+    }
+    if (choosingReels) {
+        ReelsModeSheet(reelsMode, onDismiss = { choosingReels = false }) {
+            scope.launch { Settings.setReelsMode(context, it) }
+            choosingReels = false
+        }
+    }
+}
+
+/** Qué reels de Instagram se cierran. */
+@Composable
+private fun ReelsModeSheet(current: ReelsMode, onDismiss: () -> Unit, onSelect: (ReelsMode) -> Unit) {
+    BottomSheet(onDismiss) {
+        Text("Reels de Instagram", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ReelsMode.entries.forEach { OptionRow(it.label, it.explain, it == current, { onSelect(it) }) }
         }
     }
 }
@@ -405,7 +437,7 @@ private fun TimersPanel(timers: List<Timer>, onOpenApps: () -> Unit, modifier: M
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            if (over) "Agotado" else "Quedan $left min",
+                            if (over) "Agotado" else if (left == 1) "Queda 1 min" else "Quedan $left min",
                             style = MaterialTheme.typography.labelMedium,
                             color = if (over) colors.error else colors.onSurfaceVariant,
                         )

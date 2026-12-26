@@ -1,5 +1,5 @@
 <resources>
     <string name="app_name">Step0</string>
     <string name="accessibility_label">Step0</string>
-    <string name="accessibility_description">Step0 usa la accesibilidad para saber qué app tienes abierta: así te saca de Reels, Shorts, TikTok y Facebook Reels con un aviso de \"Enfócate\", bloquea las apps que elijas y cuenta su tiempo de uso diario. Solo escucha esas apps. No guarda, no registra y no envía nada de lo que hay en tu pantalla. El tiempo de uso se guarda solo en tu móvil y Step0 no tiene acceso a Internet.</string>
+    <string name="accessibility_description">Step0 usa la accesibilidad para saber qué app tienes abierta: así te saca de Reels, Shorts, TikTok y Facebook Reels con un aviso de \"Enfócate\", bloquea las apps que elijas y cuenta su tiempo de uso diario. Solo escucha esas apps, salvo en una sesión de concentración con todo bloqueado, en la que mira qué app abres y nada más. No guarda, no registra y no envía nada de lo que hay en tu pantalla. El tiempo de uso se guarda solo en tu móvil y Step0 no tiene acceso a Internet.</string>
 </resources>

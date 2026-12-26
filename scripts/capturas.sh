@@ -97,10 +97,34 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 launch "$DONE"; sleep 4; shot 13-se-acabo-el-tiempo
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
+# --- Concentración ---
+open_step0
+tap_text "Concentrarme" && shot 16-concentracion
+adb shell input swipe 540 1700 540 500 400; shot 17-concentracion-abajo
+tap_text "Apps permitidas" && shot 18-elegir-apps
+tap_text "Listo"
+tap_text "horario" && shot 19-horario
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell input swipe 540 700 540 1900 400
+tap_text "Pomodoro" && shot 20-pomodoro
+debug --ei work 25 --ei rest 5 --ei rounds 4 --es allowed "$TIMER"
+shot 21-sesion-en-marcha
+adb shell input keyevent KEYCODE_BACK; shot 22-panel-con-sesion
+adb shell input keyevent KEYCODE_HOME; sleep 1
+OTHER=com.google.android.contacts
+launch "$OTHER"; sleep 4; shot 23-bloqueada-por-concentracion
+adb shell input keyevent KEYCODE_BACK; sleep 2
+debug --ez focus_stop true
+open_step0
+adb shell input swipe 540 1700 540 700 400; sleep 1
+tap_text "Bloquear todos" && shot 24-reels-de-instagram
+adb shell input keyevent KEYCODE_BACK; sleep 1
+
 # --- Modo oscuro ---
 adb shell cmd uimode night yes; sleep 2
 open_step0
 shot 14-panel-oscuro
+tap_text "Concentrarme" && shot 25-concentracion-oscuro
 adb shell input keyevent KEYCODE_HOME; sleep 2
 launch "$BLOCK"; sleep 4; shot 15-app-bloqueada-oscuro
 adb shell input keyevent KEYCODE_BACK; sleep 1

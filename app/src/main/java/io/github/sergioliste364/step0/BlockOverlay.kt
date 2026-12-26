@@ -30,8 +30,8 @@ class BlockOverlay(private val service: AccessibilityService) {
 
     private var onClose: (() -> Unit)? = null
 
-    /** [onClose] se llama al cerrarla con el botón o con "atrás". */
-    fun show(pkg: String, kind: BlockKind, usedMs: Long = 0, onClose: (() -> Unit)? = null) {
+    /** [note] explica hasta cuándo dura el bloqueo. [onClose] se llama al cerrarla con el botón o con "atrás". */
+    fun show(pkg: String, kind: BlockKind, usedMs: Long = 0, note: String? = null, onClose: (() -> Unit)? = null) {
         // Ya está en pantalla por lo mismo: no la vuelvas a crear (evita parpadeos).
         if (isShowing && shownFor == pkg to kind) {
             root?.requestFocus()
@@ -43,7 +43,7 @@ class BlockOverlay(private val service: AccessibilityService) {
         val label = appLabel(service, pkg)
         val owner = OverlayOwner().also { it.start() }
         val compose = ComposeView(service).apply {
-            setContent { Step0Theme { BlockScreen(pkg, label, kind, usedMs, ::close) } }
+            setContent { Step0Theme { BlockScreen(pkg, label, kind, usedMs, note, ::close) } }
         }
         val frame = object : FrameLayout(service) {
             // "Atrás" cierra la pantalla, igual que el botón.

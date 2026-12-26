@@ -137,7 +137,7 @@ private fun style(size: Int, weight: FontWeight, line: Int, tracking: Double = 0
 )
 
 private val Type = Typography(
-    displayLarge = style(72, FontWeight.ExtraBold, 76, -3.0),
+    displayLarge = style(52, FontWeight.Bold, 64, -1.0),
     displayMedium = style(56, FontWeight.ExtraBold, 60, -2.0),
     displaySmall = style(40, FontWeight.ExtraBold, 44, -1.2),
     headlineLarge = style(32, FontWeight.ExtraBold, 38, -0.8),

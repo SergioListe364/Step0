@@ -14,8 +14,10 @@ interface ScreenNode {
     val children: Sequence<ScreenNode>
 
     /** Busca por view ID completo ("paquete:id/nombre"). Android lo resuelve con un índice. */
-    fun hasVisibleViewId(fullId: String): Boolean =
-        walk().any { it.viewId == fullId }
+    fun visibleByViewId(fullId: String): Sequence<ScreenNode> =
+        walk().filter { it.viewId == fullId }
+
+    fun hasVisibleViewId(fullId: String): Boolean = visibleByViewId(fullId).any()
 }
 
 fun ScreenNode.walk(): Sequence<ScreenNode> = sequence {
@@ -30,7 +32,7 @@ fun interface VerticalContentDetector {
 
 /** Reels: el visor de Reels (pestaña o abierto desde el feed). */
 val instagramReels = VerticalContentDetector {
-    it.hasVisibleViewId("com.instagram.android:id/clips_viewer_view_pager")
+    it.hasVisibleViewId(REELS_PAGER_ID)
 }
 
 /** Shorts: el contenedor del reproductor de Shorts. */

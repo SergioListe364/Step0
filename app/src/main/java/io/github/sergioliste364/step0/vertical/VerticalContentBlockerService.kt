@@ -1,12 +1,14 @@
 package io.github.sergioliste364.step0.vertical
 
 import android.accessibilityservice.AccessibilityService
+import android.app.AlarmManager
 import android.graphics.Rect
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.text.format.DateFormat
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
@@ -15,6 +17,14 @@ import io.github.sergioliste364.step0.BlockOverlay
 import io.github.sergioliste364.step0.WeeklyReport
 import io.github.sergioliste364.step0.Settings
 import io.github.sergioliste364.step0.appLabel
+import io.github.sergioliste364.step0.focus.FocusData
+import io.github.sergioliste364.step0.focus.FocusNotification
+import io.github.sergioliste364.step0.focus.FocusStore
+import io.github.sergioliste364.step0.focus.Phase
+import io.github.sergioliste364.step0.focus.PhaseKind
+import io.github.sergioliste364.step0.focus.Scope
+import io.github.sergioliste364.step0.focus.Session
+import io.github.sergioliste364.step0.focus.withArticle
 import io.github.sergioliste364.step0.limits.DailyUsage
 import io.github.sergioliste364.step0.limits.Verdict
 import io.github.sergioliste364.step0.limits.shouldWarn
@@ -30,12 +40,15 @@ import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
+import java.util.Date
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Único servicio de Step0:
  * - Saca al usuario de Reels, Shorts, TikTok y Facebook Reels y le enseña "Enfócate".
  * - Bloquea apps y cuenta su tiempo de uso diario.
+ * - En una sesión de concentración, cierra lo que no toca en cada fase.
  * No guarda ni envía nada de lo que ve en pantalla; solo el tiempo de uso por app, en el móvil.
  */
 class VerticalContentBlockerService : AccessibilityService() {
@@ -44,8 +57,19 @@ class VerticalContentBlockerService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
 
     @Volatile private var verticalOn: Set<String> = emptySet()
+    @Volatile private var reelsMode = ReelsMode.ALL
+    /** Solo se toca desde [detectThread]. */
+    private val reelsGuard = InstagramReelsGuard()
     private var rules: Map<String, Int> = emptyMap()
     private var usage = DailyUsage(today())
+
+    @Volatile private var focus = FocusData()
+    private var focusSession: Session? = null
+    @Volatile private var focusPhase: Phase? = null
+    /** Cuándo toca volver a mirar la concentración (hora del reloj). */
+    private var focusNextMs = Long.MAX_VALUE
+    /** Apps que se pueden bloquear al concentrarse; se vacía en cada fase por si se instala algo. */
+    private val blockable = mutableMapOf<String, Boolean>()
     private var lastBackMs = 0L
 
     /** App con regla que está en primer plano, y cuándo se contó por última vez. */
@@ -66,41 +90,110 @@ class VerticalContentBlockerService : AccessibilityService() {
     override fun onServiceConnected() {
         running = true
         WeeklyReport.schedule(this)
+        // Si el proceso murió en plena sesión, su aviso puede haberse quedado; si sigue en marcha, vuelve a salir.
+        FocusNotification.end(this, completed = false)
         // Si el móvil estaba apagado el lunes, el informe sale ahora.
         if (LocalDate.now().dayOfWeek != DayOfWeek.MONDAY || LocalTime.now().hour >= 10) {
             scope.launch { WeeklyReport.show(this@VerticalContentBlockerService) }
         }
         scope.launch {
-            usage = Settings.usage(this@VerticalContentBlockerService).first()
             Settings.verticalBlocked(this@VerticalContentBlockerService).collect { verticalOn = it }
         }
         scope.launch {
-            Settings.rules(this@VerticalContentBlockerService).collect {
-                rules = it
-                listenTo(detectors.keys + it.keys)
+            Settings.reelsMode(this@VerticalContentBlockerService).collect { reelsMode = it }
+        }
+        scope.launch {
+            // Primero lo ya usado hoy: si se empezara a contar antes, al guardar se perdería.
+            usage = Settings.usage(this@VerticalContentBlockerService).first()
+            launch {
+                Settings.rules(this@VerticalContentBlockerService).collect {
+                    rules = it
+                    listen()
+                }
+            }
+            FocusStore.data(this@VerticalContentBlockerService).collect {
+                focus = it
+                runCatching { refreshFocus() }
             }
         }
     }
 
-    /** Solo recibimos eventos de las apps que importan. */
-    private fun listenTo(packages: Set<String>) {
-        serviceInfo = serviceInfo.apply { packageNames = packages.toTypedArray() }
+    /**
+     * Solo recibimos eventos de las apps que importan. Con "todo menos..." importan todas,
+     * pero únicamente mientras dura la sesión y solo se mira qué app es.
+     */
+    private fun listen() {
+        val packages = detectors.keys + rules.keys + focus.config.blocked + focus.config.restApps
+        val all = focusPhase != null && focus.config.scope == Scope.ALL_EXCEPT
+        serviceInfo = serviceInfo.apply { packageNames = if (all) null else packages.toTypedArray() }
     }
+
+    // --- Concentración ---
+
+    private val focusAlarm = AlarmManager.OnAlarmListener { runCatching { refreshFocus() } }
+
+    /** Mira en qué fase estamos, avisa si ha cambiado y programa el próximo cambio. */
+    private fun refreshFocus() {
+        val now = System.currentTimeMillis()
+        val zone = ZoneId.systemDefault()
+        val before = focusSession
+        val oldPhase = focusPhase
+        val session = focus.active(now, zone)
+        val phase = session?.phaseAt(now)
+        focusSession = session
+        focusPhase = phase
+        blockable.clear()
+        listen()
+
+        if (before != null && phase != oldPhase) {
+            scope.launch { FocusStore.addWork(this@VerticalContentBlockerService, before, now) }
+        }
+        // La sesión a mano ha terminado (quizá con el móvil apagado): se apunta y se borra.
+        focus.manual?.takeIf { now >= it.endMs }?.let { done ->
+            scope.launch { FocusStore.finish(this@VerticalContentBlockerService, done) }
+        }
+        if (phase != oldPhase) {
+            if (phase != null && session != null) FocusNotification.show(this, session, phase)
+            else FocusNotification.end(this, completed = before != null && now >= before.endMs)
+            // La app que ya estaba abierta también cuenta.
+            rootInActiveWindow?.packageName?.toString()?.let(::onForeground)
+        }
+
+        focusNextMs = focus.nextChange(now, zone) ?: Long.MAX_VALUE
+        val alarms = getSystemService(AlarmManager::class.java)
+        alarms.cancel(focusAlarm)
+        if (focusNextMs != Long.MAX_VALUE) {
+            // Con un listener no hace falta el permiso de alarmas exactas.
+            alarms.setExact(AlarmManager.RTC_WAKEUP, focusNextMs, "step0-focus", focusAlarm, handler)
+        }
+    }
+
+    /** ¿Se cierra esta app en la fase [kind]? */
+    private fun focusBlocks(pkg: String, kind: PhaseKind): Boolean =
+        focus.config.blocks(pkg, kind, focusSession?.pomodoro != null) &&
+            blockable.getOrPut(pkg) { FocusStore.canBlock(this, pkg) }
+
+    /** Apps que hay que vigilar mientras están abiertas: con regla, o que se cierran en alguna fase. */
+    private fun watched(pkg: String): Boolean =
+        pkg in rules || focusPhase != null && focusBlocks(pkg, PhaseKind.WORK)
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         // Un fallo aquí haría que Android pare el servicio para siempre: nunca dejamos que escape.
         try {
             val pkg = event.packageName?.toString() ?: return
+            // Por si la alarma llega tarde (móvil en reposo).
+            if (System.currentTimeMillis() >= focusNextMs) refreshFocus()
             // Cualquier evento de una app con regla cuenta como "en uso": así se vuelve a contar
             // tras bajar la cortina de notificaciones, que no genera un cambio de ventana.
-            if (pkg != current && pkg in rules &&
+            if (pkg != current && watched(pkg) &&
                 (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
                     rootInActiveWindow?.packageName?.toString() == pkg)
             ) {
                 onForeground(pkg)
             }
+            if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && pkg == INSTAGRAM) onInstagramScroll(event)
             val app = detectors[pkg]
-            if (app != null && app.first in verticalOn && detecting.compareAndSet(false, true)) {
+            if (app != null && app.first in verticalOn && !isRestApp(pkg, app.first) && detecting.compareAndSet(false, true)) {
                 detectHandler.post {
                     try {
                         blockVertical(pkg)
@@ -119,7 +212,7 @@ class VerticalContentBlockerService : AccessibilityService() {
     private fun onForeground(pkg: String) {
         if (pkg == current) return
         stopCounting()
-        if (pkg !in rules) return
+        if (!watched(pkg)) return
         current = pkg
         lastTick = SystemClock.elapsedRealtime()
         if (enforce(pkg)) handler.postDelayed(tick, TICK_MS)
@@ -136,7 +229,7 @@ class VerticalContentBlockerService : AccessibilityService() {
                 stopCounting()
                 return
             }
-            if (interactive) usage.add(pkg, now - lastTick, today())
+            if (interactive && pkg in rules) usage.add(pkg, now - lastTick, today())
             lastTick = now
             if (now - lastSave > SAVE_MS) save()
             if (enforce(pkg)) handler.postDelayed(this, TICK_MS)
@@ -148,7 +241,8 @@ class VerticalContentBlockerService : AccessibilityService() {
         val rule = rules[pkg]
         val used = usage.usedMs(pkg, today())
         val v = verdict(rule, used)
-        if (v == Verdict.ALLOWED) {
+        val phase = focusPhase?.takeIf { focusBlocks(pkg, it.kind) }
+        if (v == Verdict.ALLOWED && phase == null) {
             val warnKey = "${usage.day}:$pkg"
             if (shouldWarn(rule, used) && warned.add(warnKey)) {
                 Toast.makeText(this, "Queda 1 minuto de ${appLabel(this, pkg)} por hoy", Toast.LENGTH_LONG).show()
@@ -163,13 +257,32 @@ class VerticalContentBlockerService : AccessibilityService() {
         // basta con volver al inicio, sin abrirla otra vez encima del escritorio.
         if (pkg == lastClosedPkg && SystemClock.uptimeMillis() - lastClosedAt < REOPEN_GAP_MS) return false
         // Al cerrarla, otra vez al inicio: si la app aún se estaba abriendo, no queda debajo.
-        overlay.show(pkg, if (v == Verdict.LIMIT_REACHED) BlockKind.LIMIT else BlockKind.BLOCKED, used) {
+        val kind = when {
+            phase?.kind == PhaseKind.WORK -> BlockKind.FOCUS
+            phase?.kind == PhaseKind.REST -> BlockKind.REST
+            v == Verdict.LIMIT_REACHED -> BlockKind.LIMIT
+            else -> BlockKind.BLOCKED
+        }
+        overlay.show(pkg, kind, used, phase?.let { focusNote(it) }) {
             lastClosedPkg = pkg
             lastClosedAt = SystemClock.uptimeMillis()
             goHome()
         }
         return false
     }
+
+    private fun focusNote(phase: Phase): String {
+        val until = withArticle(DateFormat.getTimeFormat(this).format(Date(phase.endMs)))
+        return when {
+            phase.kind == PhaseKind.REST -> "Vuelves a $until."
+            phase.endMs == focusSession?.endMs -> "Terminas a $until."
+            else -> "Descanso a $until."
+        }
+    }
+
+    /** TikTok es todo vídeo vertical: si es una app de descanso, en el descanso se deja abrir. */
+    private fun isRestApp(pkg: String, key: String): Boolean =
+        key == BlockedApp.TIKTOK.key && focusPhase?.kind == PhaseKind.REST && pkg in focus.config.restApps
 
     /**
      * Al inicio. Se repite pasado un momento: si la app bloqueada aún estaba con la animación
@@ -200,13 +313,41 @@ class VerticalContentBlockerService : AccessibilityService() {
         if (key !in verticalOn) return
         val root = rootInActiveWindow ?: return
         if (root.packageName?.toString() != pkg) return
-        if (!detector.isVertical(NodeAdapter(root, Rect().also(root::getBoundsInScreen)))) return
+        val screen = NodeAdapter(root, Rect().also(root::getBoundsInScreen))
+        val instagram = if (pkg == INSTAGRAM) instagramScreen(screen) else null
+        val close = if (instagram != null) reelsGuard.shouldClose(instagram, reelsMode, SystemClock.uptimeMillis())
+        else detector.isVertical(screen)
+        if (!close) return
 
         val now = System.currentTimeMillis()
         when (chooseAction(now, lastBackMs)) {
-            Exit.BACK -> { performGlobalAction(GLOBAL_ACTION_BACK); lastBackMs = now; showFocus(pkg) }
+            Exit.BACK -> {
+                // En la pestaña Reels, "atrás" puede cerrar Instagram: mejor pasar a la de inicio.
+                if (instagram != InstagramScreen.REELS_TAB || !openFeedTab(root)) performGlobalAction(GLOBAL_ACTION_BACK)
+                lastBackMs = now
+                showFocus(pkg)
+            }
             Exit.HOME -> { performGlobalAction(GLOBAL_ACTION_HOME); lastBackMs = 0L; showFocus(pkg) }
             Exit.WAIT -> Unit
+        }
+    }
+
+    private fun openFeedTab(root: AccessibilityNodeInfo): Boolean =
+        root.findAccessibilityNodeInfosByViewId(FEED_TAB_ID)
+            .any { it.isVisibleToUser && it.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
+
+    /** Deslizar dentro del visor de reels. El que se desplaza puede ser el visor o la lista que lleva dentro. */
+    private fun onInstagramScroll(event: AccessibilityEvent) {
+        val source = event.source ?: return
+        val index = event.fromIndex
+        detectHandler.post {
+            runCatching {
+                if (source.viewIdResourceName == REELS_PAGER_ID || source.parent?.viewIdResourceName == REELS_PAGER_ID) {
+                    reelsGuard.onPagerScrolled(index, SystemClock.uptimeMillis())
+                    // Aquí mismo: la comprobación de este evento se salta si ya había otra en marcha.
+                    if (BlockedApp.INSTAGRAM.key in verticalOn) blockVertical(INSTAGRAM)
+                }
+            }
         }
     }
 
@@ -240,6 +381,7 @@ class VerticalContentBlockerService : AccessibilityService() {
         running = false
         runCatching { overlay.hide() }
         runCatching { stopCounting() }
+        runCatching { getSystemService(AlarmManager::class.java).cancel(focusAlarm) }
         scope.cancel()
         detectThread.quitSafely()
         super.onDestroy()
@@ -254,6 +396,7 @@ class VerticalContentBlockerService : AccessibilityService() {
         private const val SAVE_MS = 30_000L
         private const val FOCUS_GAP_MS = 3_000L
         private const val REOPEN_GAP_MS = 1_500L
+        private const val INSTAGRAM = "com.instagram.android"
     }
 }
 
@@ -273,6 +416,8 @@ private class NodeAdapter(private val node: AccessibilityNodeInfo, private val s
         .filter { it.isVisibleToUser }
         .map { NodeAdapter(it, screen) }
 
-    override fun hasVisibleViewId(fullId: String) =
-        node.findAccessibilityNodeInfosByViewId(fullId).any { it.isVisibleToUser }
+    override fun visibleByViewId(fullId: String) =
+        node.findAccessibilityNodeInfosByViewId(fullId).asSequence()
+            .filter { it.isVisibleToUser }
+            .map { NodeAdapter(it, screen) }
 }

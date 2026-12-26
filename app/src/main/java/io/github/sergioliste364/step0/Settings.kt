@@ -8,21 +8,26 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.sergioliste364.step0.limits.DailyUsage
 import io.github.sergioliste364.step0.vertical.BlockedApp
+import io.github.sergioliste364.step0.vertical.ReelsMode
 import io.github.sergioliste364.step0.vertical.VerticalContentBlockerService
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.text.Normalizer
 import java.time.LocalDate
 
-private val Context.dataStore by preferencesDataStore("settings")
+/** Un único archivo para toda la configuración (también la de concentración). */
+internal val Context.dataStore by preferencesDataStore("settings")
 
 private const val RULE = "rule_"
 private const val USED = "used_"
 private val USED_DAY = longPreferencesKey("used_day")
 private const val STOPS = "stops_"
 private val DAILY_SCREEN = intPreferencesKey("daily_screen_min")
+private val REELS_MODE = stringPreferencesKey("reels_mode")
 private val REPORT_WEEK = longPreferencesKey("report_week")
 
 fun today(): Long = LocalDate.now().toEpochDay()
@@ -39,6 +44,16 @@ object Settings {
 
     suspend fun setVerticalBlocked(context: Context, app: BlockedApp, on: Boolean) {
         context.dataStore.edit { it[key(app)] = on }
+    }
+
+    /** Qué reels de Instagram se cierran (cuando su filtro está activo). */
+    fun reelsMode(context: Context): Flow<ReelsMode> =
+        context.dataStore.data.map { prefs ->
+            ReelsMode.entries.firstOrNull { it.name == prefs[REELS_MODE] } ?: ReelsMode.ALL
+        }
+
+    suspend fun setReelsMode(context: Context, mode: ReelsMode) {
+        context.dataStore.edit { it[REELS_MODE] = mode.name }
     }
 
     /** Paquete -> regla (0 = bloqueada, >0 = minutos al día). */
@@ -144,13 +159,16 @@ fun launchableApps(context: Context): List<AppInfo> {
         .sortedBy { it.label.lowercase() }
 }
 
+/** ¿Coincide con lo buscado? Sin mirar mayúsculas ni tildes: "camara" encuentra "Cámara". */
+fun matches(label: String, query: String): Boolean = plain(label).contains(plain(query.trim()))
+
+private fun plain(text: String) =
+    Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase()
+
+fun isInstalled(context: Context, pkg: String): Boolean =
+    runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.isSuccess
+
 fun appLabel(context: Context, pkg: String): String = runCatching {
     val pm = context.packageManager
     pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
 }.getOrDefault(pkg)
-
-fun ruleText(rule: Int?): String = when (rule) {
-    null -> "Sin límite"
-    io.github.sergioliste364.step0.limits.BLOCKED -> "Bloqueada"
-    else -> "$rule min al día"
-}

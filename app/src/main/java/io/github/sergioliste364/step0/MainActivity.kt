@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import io.github.sergioliste364.step0.focus.FocusScreen
 import io.github.sergioliste364.step0.onboarding.OnboardingScreen
 import io.github.sergioliste364.step0.onboarding.Permissions
 import io.github.sergioliste364.step0.onboarding.Step
@@ -94,7 +95,7 @@ private fun App() {
         (context as? MainActivity)?.removeOnLeave = hideFromRecents
     }
     var lifeFromOnboarding by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = screen == Screen.APPS || screen == Screen.LIFE) {
+    BackHandler(enabled = screen == Screen.APPS || screen == Screen.LIFE || screen == Screen.FOCUS) {
         screen = if (screen == Screen.LIFE && lifeFromOnboarding) Screen.ONBOARDING else Screen.HOME
     }
 
@@ -132,7 +133,14 @@ private fun App() {
                 state,
                 onFix = { screen = Screen.ONBOARDING },
                 onOpenApps = { screen = Screen.APPS },
+                onOpenFocus = { screen = Screen.FOCUS },
                 onOpenCalculator = { lifeFromOnboarding = false; screen = Screen.LIFE },
+            )
+            Screen.FOCUS -> FocusScreen(
+                ready = state.accessibilityOn && !state.serviceStuck,
+                notificationsOn = state.notificationsAllowed,
+                onFix = { screen = Screen.ONBOARDING },
+                onBack = { screen = Screen.HOME },
             )
             Screen.APPS -> AppsScreen(onBack = { screen = Screen.HOME })
             Screen.LIFE -> {
@@ -151,7 +159,7 @@ private fun App() {
 }
 
 /** Pantallas, en orden de profundidad (para el sentido de la transición). */
-private enum class Screen { ONBOARDING, HOME, APPS, LIFE }
+private enum class Screen { ONBOARDING, HOME, APPS, FOCUS, LIFE }
 
 private const val WELCOME = "welcome_seen"
 private const val RESTRICTED = "restricted_confirmed"

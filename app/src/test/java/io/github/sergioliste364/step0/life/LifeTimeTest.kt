@@ -30,10 +30,16 @@ class LifeTimeTest {
         assertEquals("2 h 15 min", formatDuration(135))
     }
 
+    @Test fun years() {
+        assertEquals("0,5 años", yearsText(0.5))
+        assertEquals("1 año", yearsText(1.0))
+        assertEquals("8,3 años", yearsText(8.3))
+    }
+
     @Test fun mondayMessage() {
         val sunday = LocalDate.of(2026, 12, 20).toEpochDay()
         val r = weekReport(mapOf(sunday to 14, sunday - 7 to 2), sunday)
-        assertEquals("Recuperaste 1 h 10 min, unos 10 min al día. La semana anterior: 10 min.", weeklyMessage(r))
-        assertEquals("Esta semana Step0 no ha tenido que pararte ni una vez.", weeklyMessage(weekReport(emptyMap(), sunday)))
+        assertEquals("Recuperaste 1 h 10 min, una media de 10 min al día. La semana anterior: 10 min.", weeklyMessage(r))
+        assertEquals("La semana pasada Step0 no tuvo que pararte ni una vez.", weeklyMessage(weekReport(emptyMap(), sunday)))
     }
 }
