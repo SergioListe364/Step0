@@ -7,4 +7,5 @@ App Android que bloquea contenido vertical (Reels, Shorts, TikTok, Facebook Reel
 - Privacidad primero: lo que lee el servicio de accesibilidad no se guarda ni se registra. Configuración solo en local (DataStore).
 - Código mínimo: pocas dependencias, nada de arquitectura que no haga falta.
 - Docs: `docs/checklist-legal-app.md` (requisitos de Play/legales) y `docs/reglas-diseno.md` (UI).
-- Skills del proyecto en `.claude/skills/` (find-docs para documentación de librerías).
+- Implementación mediana o grande: sigue las fases de `icm/CONTEXT.md`; cada una dice qué skills usar.
+- Skills del proyecto en `.claude/skills/`.
