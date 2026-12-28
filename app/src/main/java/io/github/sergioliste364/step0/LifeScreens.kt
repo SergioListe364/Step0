@@ -43,15 +43,21 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.life.MINUTES_PER_STOP
 import io.github.sergioliste364.step0.life.WeekReport
 import io.github.sergioliste364.step0.life.formatDuration
 import io.github.sergioliste364.step0.life.screenTimeCost
-import io.github.sergioliste364.step0.life.yearsText
+import io.github.sergioliste364.step0.life.yearsNumber
+import io.github.sergioliste364.step0.life.yearsQuantity
 import kotlinx.coroutines.delay
+import java.time.DayOfWeek
+import java.time.format.TextStyle
 
 /**
  * Calculadora: con tu media de pantalla al día, cuántas horas, días y años se van.
@@ -82,18 +88,18 @@ fun ScreenTimeCalculator(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Spacer(Modifier.height(8.dp))
-            IconButton(Glyph.BACK, "Volver", onBack, Modifier.enter(0))
+            IconButton(Glyph.BACK, stringResource(R.string.life_back), onBack, Modifier.enter(0))
             Column(Modifier.padding(horizontal = 4.dp).enter(1), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("¿Cuánto tiempo se lleva la pantalla?", style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
+                Text(stringResource(R.string.life_calc_title), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
                 Text(
-                    "Pon tu media diaria de uso del móvil. La tienes en Bienestar digital.",
+                    stringResource(R.string.life_calc_intro),
                     style = MaterialTheme.typography.bodyLarge,
                     color = colors.onSurfaceVariant,
                 )
             }
 
             Panel(Modifier.enter(2)) {
-                Text("Al día", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                Text(stringResource(R.string.life_per_day), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 Row(verticalAlignment = Alignment.Bottom) {
                     RollingNumber(minutes / 60, MaterialTheme.typography.displayMedium, colors.onSurface)
                     Text(" h ", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
@@ -124,7 +130,7 @@ fun ScreenTimeCalculator(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text("Ver mi media en Bienestar digital", style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                    Text(stringResource(R.string.life_open_wellbeing), style = MaterialTheme.typography.labelLarge, color = colors.primary)
                     GlyphIcon(Glyph.ARROW, colors.primary, size = 16.dp)
                 }
             }
@@ -139,23 +145,27 @@ fun ScreenTimeCalculator(
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text("Al año", style = MaterialTheme.typography.labelMedium, color = ink.muted)
+                Text(stringResource(R.string.life_per_year), style = MaterialTheme.typography.labelMedium, color = ink.muted)
                 Row(verticalAlignment = Alignment.Bottom) {
                     RollingNumber(cost.hoursPerYear, MaterialTheme.typography.displayMedium, ink.content)
-                    Text(" horas", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge, color = ink.muted)
+                    Text(" " + pluralStringResource(R.plurals.life_hours_unit, cost.hoursPerYear), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge, color = ink.muted)
                 }
                 Text(
-                    "Son ${cost.daysPerYear} días enteros, sin dormir, mirando el móvil.",
+                    pluralStringResource(R.plurals.life_full_days, cost.daysPerYear, cost.daysPerYear),
                     style = MaterialTheme.typography.bodyLarge,
                     color = ink.content,
                 )
             }
 
             Row(Modifier.enter(4), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Fact("${cost.awakePercent} %", "de las horas que estás despierto", Modifier.weight(1f))
+                Fact(stringResource(R.string.life_percent, cost.awakePercent), stringResource(R.string.life_awake_label), Modifier.weight(1f))
                 Fact(
-                    yearsText(cost.yearsIn50),
-                    "de los próximos 50, en la pantalla",
+                    pluralStringResource(
+                        R.plurals.life_years,
+                        yearsQuantity(cost.yearsIn50),
+                        yearsNumber(cost.yearsIn50, LocalConfiguration.current.locales[0]),
+                    ),
+                    stringResource(R.string.life_in50_label),
                     Modifier.weight(1f),
                 )
             }
@@ -193,7 +203,7 @@ private fun openWellbeing(context: Context) {
 fun WeekReportPanel(report: WeekReport, dailyScreenMinutes: Int?, onCalculator: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Panel(modifier) {
-        Text("Tiempo recuperado", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+        Text(stringResource(R.string.life_saved_title), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.Bottom) {
             if (report.savedMinutes >= 60) {
@@ -204,9 +214,11 @@ fun WeekReportPanel(report: WeekReport, dailyScreenMinutes: Int?, onCalculator: 
             Text(" min", Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
         }
         Text(
-            if (report.stops == 0) "Aún nada esta semana. Cada vez que Step0 te pare, sumará aquí."
-            else "Una media de ${formatDuration(report.avgMinutesPerDay)} al día · ${report.stops} " +
-                if (report.stops == 1) "parada" else "paradas",
+            if (report.stops == 0) {
+                stringResource(R.string.life_nothing_yet)
+            } else {
+                pluralStringResource(R.plurals.life_average, report.stops, formatDuration(report.avgMinutesPerDay), report.stops)
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,
         )
@@ -217,33 +229,33 @@ fun WeekReportPanel(report: WeekReport, dailyScreenMinutes: Int?, onCalculator: 
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Semana pasada: ${formatDuration(report.lastWeekSavedMinutes)}",
+                stringResource(R.string.life_last_week, formatDuration(report.lastWeekSavedMinutes)),
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
             )
             Text(
-                if (dailyScreenMinutes == null) "Calcular mi año" else "Mi año en pantalla",
+                stringResource(if (dailyScreenMinutes == null) R.string.life_calc_year else R.string.life_my_year),
                 Modifier.pressable(CircleShape, onClick = onCalculator).padding(horizontal = 8.dp, vertical = 4.dp),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.primary,
             )
         }
         Text(
-            "Estimado: $MINUTES_PER_STOP min por cada vez que Step0 te para.",
+            stringResource(R.string.life_estimate, MINUTES_PER_STOP),
             style = MaterialTheme.typography.bodySmall,
             color = colors.outline,
         )
     }
 }
 
-private val weekdays = listOf("L", "M", "X", "J", "V", "S", "D")
-
 @Composable
 private fun WeekBars(stopsPerDay: List<Int?>) {
     val colors = MaterialTheme.colorScheme
     val max = (stopsPerDay.maxOf { it ?: 0 }).coerceAtLeast(1)
     val todayIndex = stopsPerDay.indexOfLast { it != null }
+    val locale = LocalConfiguration.current.locales[0]
+    val weekdays = DayOfWeek.entries.map { it.getDisplayName(TextStyle.NARROW_STANDALONE, locale) }
     Row(Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         stopsPerDay.forEachIndexed { i, v ->
             key(i) {

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="groups_title">Grupos</string>
+    <string name="groups_new">Nuevo</string>
+    <string name="groups_empty_title">Sin grupos</string>
+    <string name="groups_empty_body">Junta varias apps y dales un tiempo para todas.</string>
+    <string name="groups_empty_action">Crear un grupo</string>
+    <string name="groups_sheet_new">Nuevo grupo</string>
+    <string name="groups_sheet_edit">Editar grupo</string>
+    <string name="groups_name_hint">Nombre, por ejemplo Redes</string>
+    <string name="groups_apps">Apps del grupo</string>
+    <string name="groups_pick_one">Elige al menos una</string>
+    <string name="groups_minutes_caption">minutos al día entre todas</string>
+    <string name="groups_save">Guardar</string>
+    <string name="groups_default_name">Mi grupo</string>
+    <string name="groups_delete">Borrar grupo</string>
+    <string name="apps_filter_all">Todas</string>
+    <string name="apps_filter_limited">Con límite</string>
+    <string name="apps_filter_blocked">Bloqueadas</string>
+    <string name="apps_back">Volver</string>
+    <string name="apps_title">Tus apps</string>
+    <string name="apps_subtitle">Toca una app para bloquearla o darle un tiempo al día.</string>
+    <string name="apps_search">Buscar una app</string>
+    <string name="apps_search_clear">Borrar</string>
+    <string name="apps_badge_blocked">Bloqueada</string>
+    <string name="apps_badge_pause">Pausa</string>
+    <string name="apps_empty_search">Ninguna app se llama \"%1$s\"</string>
+    <string name="apps_empty_limited">Aún no hay apps con límite</string>
+    <string name="apps_empty_blocked">Aún no hay apps bloqueadas</string>
+    <string name="apps_empty">No hay apps</string>
+    <string name="apps_mode_free">Libre</string>
+    <string name="apps_mode_limit">Límite</string>
+    <string name="apps_mode_block">Bloquear</string>
+    <string name="apps_how">¿Cómo quieres usarla?</string>
+    <string name="apps_free_explain">Sin límite de tiempo.</string>
+    <string name="apps_block_explain">Se cerrará cada vez que la abras, hasta que cambies esto.</string>
+    <string name="apps_opens_title">Veces al día</string>
+    <string name="apps_opens_any">Puedes abrirla las que quieras.</string>
+    <string name="apps_opens_less">Menos veces</string>
+    <string name="apps_opens_more">Más veces</string>
+    <string name="apps_pause_title">Pausa antes de abrirla</string>
+    <string name="apps_pause_explain">Espera 10 segundos y decide. Si la abres, volverá a preguntarte a los 5 minutos.</string>
+    <string name="apps_save">Guardar</string>
+    <string name="apps_minutes_per_day">minutos al día</string>
+    <string name="apps_less">Menos</string>
+    <string name="apps_more">Más</string>
+    <plurals name="groups_row_today">
+        <item quantity="one">%1$d de %2$d min hoy entre %3$d app</item>
+        <item quantity="other">%1$d de %2$d min hoy entre %3$d apps</item>
+    </plurals>
+    <plurals name="groups_app_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <plurals name="apps_times">
+        <item quantity="one">%1$d vez</item>
+        <item quantity="other">%1$d veces</item>
+    </plurals>
+    <plurals name="apps_opens_limit">
+        <item quantity="one">Se cerrará cuando la abras más de %1$d vez.</item>
+        <item quantity="other">Se cerrará cuando la abras más de %1$d veces.</item>
+    </plurals>
+</resources>

@@ -58,6 +58,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.focus.FocusCard
@@ -129,11 +131,11 @@ fun HomeScreen(
                 exit = shrinkVertically() + fadeOut(),
             ) {
                 if (missingPermission(state)) {
-                    AlertBanner("Falta un permiso", "Step0 no puede bloquear nada hasta que lo actives.", onFix)
+                    AlertBanner(stringResource(R.string.home_alert_permission_title), stringResource(R.string.home_alert_permission_body), onFix)
                 } else {
                     AlertBanner(
-                        "Android ha parado Step0",
-                        "En Accesibilidad, apaga Step0 y vuelve a encenderlo.",
+                        stringResource(R.string.home_alert_stopped_title),
+                        stringResource(R.string.home_alert_stopped_body),
                         { Permissions.openAccessibility(context) },
                     )
                 }
@@ -142,31 +144,31 @@ fun HomeScreen(
             HeroCard(timers, verticalOn.size, blocked.size, Modifier.enter(1))
             StatsRow(verticalOn.size, blocked.size, timers.size, Modifier.enter(2))
             Spacer(Modifier.height(4.dp))
-            SectionTitle("Tu semana", Modifier.enter(3)) { TextAction("Uso por app", onOpenUsage) }
+            SectionTitle(stringResource(R.string.home_week_title), Modifier.enter(3)) { TextAction(stringResource(R.string.home_week_usage), onOpenUsage) }
             WeekReportPanel(weekReport(stops, day), dailyScreen, onOpenCalculator, Modifier.enter(3))
             Spacer(Modifier.height(4.dp))
-            SectionTitle("Contenido vertical", Modifier.enter(3)) { DiagnosisAction() }
+            SectionTitle(stringResource(R.string.home_vertical_title), Modifier.enter(3)) { DiagnosisAction() }
             VerticalContentPanel(verticalOn, state.accessibilityOn, Modifier.enter(3))
             Text(
-                "También en sus páginas web, si las abres con Chrome, Brave, Edge, Firefox o Samsung Internet.",
+                stringResource(R.string.home_vertical_web),
                 Modifier.padding(horizontal = 4.dp).enter(3),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(4.dp))
-            SectionTitle("Temporizadores", Modifier.enter(4)) {
-                if (timers.isNotEmpty()) TextAction("Editar", onOpenApps)
+            SectionTitle(stringResource(R.string.home_timers_title), Modifier.enter(4)) {
+                if (timers.isNotEmpty()) TextAction(stringResource(R.string.home_edit), onOpenApps)
             }
             TimersPanel(timers, onOpenApps, Modifier.enter(4))
             Spacer(Modifier.height(4.dp))
             GroupsSection(usage, Modifier.enter(4))
             Spacer(Modifier.height(4.dp))
-            SectionTitle("Apps bloqueadas", Modifier.enter(5)) {
-                if (blocked.isNotEmpty()) TextAction("Editar", onOpenApps)
+            SectionTitle(stringResource(R.string.home_blocked_title), Modifier.enter(5)) {
+                if (blocked.isNotEmpty()) TextAction(stringResource(R.string.home_edit), onOpenApps)
             }
             BlockedPanel(blocked, onOpenApps, Modifier.enter(5))
             Spacer(Modifier.height(4.dp))
-            SectionTitle("Modo estricto", Modifier.enter(6))
+            SectionTitle(stringResource(R.string.home_strict_title), Modifier.enter(6))
             StrictPanel(Modifier.enter(6))
             Spacer(Modifier.height(4.dp))
             BackupSection(Modifier.enter(6))
@@ -181,11 +183,11 @@ private fun Header(active: Boolean, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(
-                greeting(LocalTime.now().hour),
+                stringResource(greeting(LocalTime.now().hour)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text("Tu foco de hoy", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+            Text(stringResource(R.string.home_headline), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
         }
         StatusPill(active)
     }
@@ -206,7 +208,7 @@ private fun StatusPill(active: Boolean) {
         PulseDot(if (active) colors.primary else colors.error, active)
         AnimatedContent(active, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "estado") {
             Text(
-                if (it) "Protegido" else "En pausa",
+                if (it) stringResource(R.string.home_status_protected) else stringResource(R.string.home_status_paused),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.onSurface,
             )
@@ -235,7 +237,7 @@ private fun AlertBanner(title: String, body: String, onFix: () -> Unit) {
                 color = colors.onErrorContainer.copy(alpha = 0.8f),
             )
         }
-        Text("Arreglar", style = MaterialTheme.typography.labelLarge, color = colors.onErrorContainer)
+        Text(stringResource(R.string.home_alert_fix), style = MaterialTheme.typography.labelLarge, color = colors.onErrorContainer)
         GlyphIcon(Glyph.ARROW, colors.onErrorContainer, size = 16.dp)
     }
 }
@@ -273,7 +275,7 @@ private fun HeroCard(timers: List<Timer>, filters: Int, blocked: Int, modifier: 
             Column(Modifier.weight(1f)) {
                 val total = shownTimers.isNotEmpty()
                 Text(
-                    if (total) "Usado hoy" else "Protecciones activas",
+                    if (total) stringResource(R.string.home_used_today) else stringResource(R.string.home_active_protections),
                     style = MaterialTheme.typography.labelMedium,
                     color = ink.muted,
                 )
@@ -294,8 +296,12 @@ private fun HeroCard(timers: List<Timer>, filters: Int, blocked: Int, modifier: 
                     }
                 }
                 Text(
-                    if (total) "de ${timers.sumOf { it.limitMin }} min que te has dado"
-                    else "$filters de ${BlockedApp.entries.size} filtros · $blocked ${if (blocked == 1) "app bloqueada" else "apps bloqueadas"}",
+                    if (total) stringResource(R.string.home_budget, timers.sumOf { it.limitMin })
+                    else stringResource(
+                        R.string.home_summary,
+                        stringResource(R.string.home_filters, filters, BlockedApp.entries.size),
+                        pluralStringResource(R.plurals.home_blocked_apps, blocked, blocked),
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = ink.muted,
                 )
@@ -342,9 +348,9 @@ private fun HeroCard(timers: List<Timer>, filters: Int, blocked: Int, modifier: 
 @Composable
 private fun StatsRow(filters: Int, blocked: Int, limited: Int, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        StatTile(Glyph.PHONE, filters, "Filtros", Modifier.weight(1f))
-        StatTile(Glyph.LOCK, blocked, "Bloqueadas", Modifier.weight(1f))
-        StatTile(Glyph.TIMER, limited, "Con límite", Modifier.weight(1f))
+        StatTile(Glyph.PHONE, filters, stringResource(R.string.home_stat_filters), Modifier.weight(1f))
+        StatTile(Glyph.LOCK, blocked, stringResource(R.string.home_stat_blocked), Modifier.weight(1f))
+        StatTile(Glyph.TIMER, limited, stringResource(R.string.home_stat_limited), Modifier.weight(1f))
     }
 }
 
@@ -397,16 +403,16 @@ private fun VerticalContentPanel(on: Set<String>, serviceOn: Boolean, modifier: 
                     AnimatedContent(checked to serviceOn, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "sub") { (c, s) ->
                         Text(
                             when {
-                                !c -> "Permitido"
-                                !s -> "En pausa: falta la accesibilidad"
-                                hasModes -> reelsMode.label
-                                else -> "Te para al entrar"
+                                !c -> stringResource(R.string.home_vertical_allowed)
+                                !s -> stringResource(R.string.home_vertical_no_accessibility)
+                                hasModes -> stringResource(reelsMode.label)
+                                else -> stringResource(R.string.home_vertical_stops)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant,
                         )
                     }
-                    if (hasModes) Text("Cambiar", style = MaterialTheme.typography.labelMedium, color = colors.primary)
+                    if (hasModes) Text(stringResource(R.string.home_vertical_change), style = MaterialTheme.typography.labelMedium, color = colors.primary)
                 }
                 Toggle(checked, app.label, { on -> gate(!on) { scope.launch { Settings.setVerticalBlocked(context, app, on) } } })
             }
@@ -428,26 +434,25 @@ private fun DiagnosisAction() {
     val colors = MaterialTheme.colorScheme
     var open by rememberSaveable { mutableStateOf(false) }
     val report = Diagnosis.report
-    TextAction(if (report == null) "¿Algo falla?" else "Ver informe") { open = true }
+    TextAction(if (report == null) stringResource(R.string.home_diag_problem) else stringResource(R.string.home_diag_view)) { open = true }
     if (!open) return
     BottomSheet({ open = false }) {
         Text(
-            if (report == null) "Si un filtro falla" else "Informe listo",
+            if (report == null) stringResource(R.string.home_diag_title) else stringResource(R.string.home_diag_ready),
             style = MaterialTheme.typography.titleLarge,
             color = colors.onSurface,
         )
         Text(
             if (report == null) {
-                "Las apps cambian por dentro y un filtro puede dejar de funcionar. Con el filtro activo, pulsa Empezar, " +
-                    "abre la pantalla que falla en los próximos 2 minutos y vuelve aquí."
+                stringResource(R.string.home_diag_how)
             } else {
-                "Solo lleva nombres internos y tamaños de la pantalla, sin textos ni imágenes. No sale del móvil si no lo compartes."
+                stringResource(R.string.home_diag_privacy)
             },
             style = MaterialTheme.typography.bodyLarge,
             color = colors.onSurfaceVariant,
         )
         if (report == null) {
-            PrimaryButton("Empezar", { Diagnosis.start(); open = false }, Modifier.fillMaxWidth())
+            PrimaryButton(stringResource(R.string.home_diag_start), { Diagnosis.start(); open = false }, Modifier.fillMaxWidth())
         } else {
             Text(
                 report,
@@ -456,14 +461,14 @@ private fun DiagnosisAction() {
                 color = colors.onSurfaceVariant,
             )
             PrimaryButton(
-                "Compartir",
+                stringResource(R.string.home_diag_share),
                 {
                     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report)
                     context.startActivity(Intent.createChooser(send, null))
                 },
                 Modifier.fillMaxWidth(),
             )
-            QuietButton("Borrar", { Diagnosis.clear(); open = false }, Modifier.fillMaxWidth())
+            QuietButton(stringResource(R.string.home_diag_delete), { Diagnosis.clear(); open = false }, Modifier.fillMaxWidth())
         }
     }
 }
@@ -472,9 +477,9 @@ private fun DiagnosisAction() {
 @Composable
 private fun ReelsModeSheet(current: ReelsMode, onDismiss: () -> Unit, onSelect: (ReelsMode) -> Unit) {
     BottomSheet(onDismiss) {
-        Text("Reels de Instagram", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        Text(stringResource(R.string.home_reels_title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ReelsMode.entries.forEach { OptionRow(it.label, it.explain, it == current, { onSelect(it) }) }
+            ReelsMode.entries.forEach { OptionRow(stringResource(it.label), stringResource(it.explain), it == current, { onSelect(it) }) }
         }
     }
 }
@@ -483,7 +488,7 @@ private fun ReelsModeSheet(current: ReelsMode, onDismiss: () -> Unit, onSelect: 
 private fun TimersPanel(timers: List<Timer>, onOpenApps: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     if (timers.isEmpty()) {
-        EmptyState(Glyph.TIMER, "Sin temporizadores", "Dale a una app unos minutos al día. Al agotarlos, se cierra hasta mañana.", "Poner un límite", onOpenApps, modifier)
+        EmptyState(Glyph.TIMER, stringResource(R.string.home_timers_empty_title), stringResource(R.string.home_timers_empty_body), stringResource(R.string.home_timers_empty_action), onOpenApps, modifier)
         return
     }
     Panel(modifier, padding = 4.dp) {
@@ -508,7 +513,7 @@ private fun TimersPanel(timers: List<Timer>, onOpenApps: () -> Unit, modifier: M
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            if (over) "Agotado" else if (left == 1) "Queda 1 min" else "Quedan $left min",
+                            if (over) stringResource(R.string.home_timer_out) else pluralStringResource(R.plurals.home_timer_left, left, left),
                             style = MaterialTheme.typography.labelMedium,
                             color = if (over) colors.error else colors.onSurfaceVariant,
                         )
@@ -518,7 +523,7 @@ private fun TimersPanel(timers: List<Timer>, onOpenApps: () -> Unit, modifier: M
                         color = if (t.fraction >= 0.9f) colors.error else colors.primary,
                         track = colors.surfaceContainerHighest,
                     )
-                    Text("${t.usedMin} de ${t.limitMin} min hoy", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Text(stringResource(R.string.home_timer_today, t.usedMin, t.limitMin), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
             }
         }
@@ -528,7 +533,7 @@ private fun TimersPanel(timers: List<Timer>, onOpenApps: () -> Unit, modifier: M
 @Composable
 private fun BlockedPanel(blocked: List<Pair<String, String>>, onOpenApps: () -> Unit, modifier: Modifier = Modifier) {
     if (blocked.isEmpty()) {
-        EmptyState(Glyph.LOCK, "Ninguna app bloqueada", "Bloquea por completo las apps que te roban el tiempo.", "Bloquear una app", onOpenApps, modifier)
+        EmptyState(Glyph.LOCK, stringResource(R.string.home_blocked_empty_title), stringResource(R.string.home_blocked_empty_body), stringResource(R.string.home_blocked_empty_action), onOpenApps, modifier)
         return
     }
     val colors = MaterialTheme.colorScheme
@@ -608,7 +613,7 @@ private fun PrivacyNote(modifier: Modifier = Modifier) {
     ) {
         GlyphIcon(Glyph.SHIELD, colors.onSurfaceVariant, size = 16.dp)
         Text(
-            "Sin Internet. Todo se queda en tu móvil.",
+            stringResource(R.string.home_privacy),
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
         )
@@ -642,7 +647,7 @@ private fun BottomAction(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 16.dp)
             .enter(7),
     ) {
-        PrimaryButton("Gestionar apps", onClick, Modifier.fillMaxWidth(), glyph = Glyph.ARROW)
+        PrimaryButton(stringResource(R.string.home_manage_apps), onClick, Modifier.fillMaxWidth(), glyph = Glyph.ARROW)
     }
 }
 

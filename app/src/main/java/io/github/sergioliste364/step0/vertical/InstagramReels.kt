@@ -1,10 +1,13 @@
 package io.github.sergioliste364.step0.vertical
 
+import androidx.annotation.StringRes
+import io.github.sergioliste364.step0.R
+
 /** Qué reels de Instagram se cierran. Las publicaciones, historias y mensajes nunca se tocan. */
-enum class ReelsMode(val label: String, val explain: String) {
-    ALL("Bloquear todos", "Ningún reel se abre. Las publicaciones se siguen viendo."),
-    FRIENDS("Permitir los que te mandan", "Se abren los que te llegan por mensaje. Al deslizar al siguiente, se cierra."),
-    SECTION("Bloquear solo la sección", "Cierra la pestaña Reels y los de Explorar. Los del inicio, perfiles y mensajes se abren de uno en uno."),
+enum class ReelsMode(@StringRes val label: Int, @StringRes val explain: Int) {
+    ALL(R.string.block_reels_all, R.string.block_reels_all_explain),
+    FRIENDS(R.string.block_reels_friends, R.string.block_reels_friends_explain),
+    SECTION(R.string.block_reels_section, R.string.block_reels_section_explain),
 }
 
 /** Pantalla de Instagram, lo justo para saber desde dónde se abre un reel. */

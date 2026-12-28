@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.sergioliste364.step0"
         minSdk = 26
         targetSdk = 37
-        versionCode = 17
-        versionName = "1.4"
+        versionCode = 18
+        versionName = "2.0"
     }
 
     signingConfigs {
@@ -45,6 +45,11 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
+    }
+
+    // Permite elegir el idioma de Step0 en los ajustes de Android.
+    androidResources {
+        generateLocaleConfig = true
     }
 
     buildFeatures {

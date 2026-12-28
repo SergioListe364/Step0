@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="usage_less_than_minute">menos de 1 min</string>
+    <string name="usage_title">Uso real</string>
+    <string name="usage_access_title">Mira cuánto usas cada app</string>
+    <string name="usage_access_body">Es opcional. Necesita el acceso a datos de uso de Android. Nada se guarda ni sale del móvil.</string>
+    <string name="usage_open_settings">Abrir Ajustes</string>
+    <string name="usage_loading">Leyendo el uso…</string>
+    <string name="usage_today">Hoy</string>
+    <string name="usage_day_title">%1$s %2$d</string>
+    <string name="usage_day_description">%1$s, %2$s</string>
+    <string name="usage_empty">No hay uso registrado este día.</string>
+    <string name="ui_back">Volver</string>
+    <string name="ui_start">Empezar</string>
+    <string name="ui_save">Guardar</string>
+    <string name="ui_good_morning">Buenos días</string>
+    <string name="ui_good_afternoon">Buenas tardes</string>
+    <string name="ui_good_evening">Buenas noches</string>
+</resources>

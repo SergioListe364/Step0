@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="block_title_vertical">Focus</string>
+    <string name="block_title_blocked">Not right now</string>
+    <string name="block_title_limit">Time\'s up</string>
+    <string name="block_title_opens">That\'s enough for today</string>
+    <string name="block_title_focus">Time to focus</string>
+    <string name="block_title_rest">Time to rest</string>
+    <string name="block_title_pause">Take a breath</string>
+    <string name="block_body_vertical">Now isn\'t the time for short videos.</string>
+    <string name="block_body_blocked">%1$s is blocked.</string>
+    <string name="block_body_limit">You\'ve already used %1$s of %2$s today. More tomorrow.</string>
+    <string name="block_body_group">You\'ve already used %1$s of the %2$s group today. More tomorrow.</string>
+    <string name="block_body_opens">You\'ve already opened %1$s %2$s today. More tomorrow.</string>
+    <string name="block_body_focus">%1$s can wait. %2$s</string>
+    <string name="block_body_rest">%1$s isn\'t one of your break apps. %2$s</string>
+    <string name="block_body_pause">Do you want to open %1$s, or was it just an impulse?</string>
+    <string name="block_dont_open">Don\'t open</string>
+    <string name="block_ok">OK</string>
+    <string name="block_open_in">Open in %1$d s</string>
+    <string name="block_open_5">Open for 5 minutes</string>
+    <string name="block_one_minute_left">1 minute of %1$s left for today</string>
+    <string name="block_note_back">You\'re back at %1$s.</string>
+    <string name="block_note_end">You\'re done at %1$s.</string>
+    <string name="block_note_break">Break at %1$s.</string>
+    <string name="block_reels_all">Block all</string>
+    <string name="block_reels_all_explain">No reel opens. You can still see posts.</string>
+    <string name="block_reels_friends">Allow the ones sent to you</string>
+    <string name="block_reels_friends_explain">Reels you get in messages open. Swipe to the next one and it closes.</string>
+    <string name="block_reels_section">Block only the section</string>
+    <string name="block_reels_section_explain">Closes the Reels tab and the ones in Explore. Those in your feed, profiles and messages open one at a time.</string>
+    <plurals name="block_times">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
+</resources>

@@ -16,14 +16,14 @@ object FocusNotification {
 
     fun show(context: Context, session: Session, phase: Phase) {
         val title = when {
-            phase.kind == PhaseKind.REST -> "Descanso"
-            session.pomodoro != null -> "Concentración, ronda ${phase.round}"
-            else -> "Concentración"
+            phase.kind == PhaseKind.REST -> context.getString(R.string.focus_rest)
+            session.pomodoro != null -> context.getString(R.string.focus_title_round, phase.round)
+            else -> context.getString(R.string.focus_title)
         }
         val text = when {
-            phase.kind == PhaseKind.REST -> "Levántate y descansa la vista."
-            phase.endMs == session.endMs -> "Es el último tramo."
-            else -> "Después, un descanso."
+            phase.kind == PhaseKind.REST -> context.getString(R.string.focus_notif_rest)
+            phase.endMs == session.endMs -> context.getString(R.string.focus_notif_last)
+            else -> context.getString(R.string.focus_notif_then_rest)
         }
         post(context, title, text) {
             setOngoing(true)
@@ -36,7 +36,7 @@ object FocusNotification {
 
     /** [completed]: la sesión ha llegado a su hora. Si se ha cortado antes, el aviso solo desaparece. */
     fun end(context: Context, completed: Boolean) {
-        if (completed) post(context, "Sesión terminada", "Buen trabajo. Ya puedes usar el móvil.") { setAutoCancel(true) }
+        if (completed) post(context, context.getString(R.string.focus_notif_done_title), context.getString(R.string.focus_notif_done_text)) { setAutoCancel(true) }
         else context.getSystemService(NotificationManager::class.java).cancel(ID)
     }
 
@@ -44,7 +44,7 @@ object FocusNotification {
         val manager = context.getSystemService(NotificationManager::class.java)
         if (!manager.areNotificationsEnabled()) return
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Concentración", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(CHANNEL, context.getString(R.string.focus_title), NotificationManager.IMPORTANCE_DEFAULT),
         )
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java),

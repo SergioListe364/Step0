@@ -1,8 +1,12 @@
 package io.github.sergioliste364.step0.focus
 
+import androidx.annotation.StringRes
+import io.github.sergioliste364.step0.R
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.TextStyle
+import java.util.Locale
 
 const val MINUTE = 60_000L
 
@@ -168,20 +172,27 @@ fun durationText(minutes: Int): String = when {
     else -> "${minutes / 60} h ${minutes % 60} min"
 }
 
-/** "16:00" -> "las 16:00"; "1:30" -> "la 1:30". */
-fun withArticle(time: String): String = (if (Regex("0?1\\D.*").matches(time)) "la " else "las ") + time
+/** En español, "16:00" -> "las 16:00" y "1:30" -> "la 1:30"; en otros idiomas, la hora tal cual. */
+fun withArticle(time: String): String = when {
+    Locale.getDefault().language != "es" -> time
+    Regex("0?1\\D.*").matches(time) -> "la $time"
+    else -> "las $time"
+}
 
 fun clockText(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)
 
-private val dayLetters = listOf("L", "M", "X", "J", "V", "S", "D")
-fun dayLetter(day: DayOfWeek) = dayLetters[day.ordinal]
+fun dayLetter(day: DayOfWeek): String = day.getDisplayName(TextStyle.NARROW, Locale.getDefault())
 
-fun daysText(days: Set<DayOfWeek>): String = when (days) {
-    DayOfWeek.entries.toSet() -> "Todos los días"
-    DayOfWeek.entries.take(5).toSet() -> "Lunes a viernes"
-    setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY) -> "Fines de semana"
-    else -> days.sorted().joinToString(" ") { dayLetter(it) }
+/** Nombre del conjunto de días, o null si no tiene uno propio y hay que listar [daysLetters]. */
+@StringRes
+fun daysPreset(days: Set<DayOfWeek>): Int? = when (days) {
+    DayOfWeek.entries.toSet() -> R.string.focus_every_day
+    DayOfWeek.entries.take(5).toSet() -> R.string.focus_weekdays
+    setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY) -> R.string.focus_weekends
+    else -> null
 }
+
+fun daysLetters(days: Set<DayOfWeek>): String = days.sorted().joinToString(" ") { dayLetter(it) }
 
 // ---------- Para guardarlo como texto ----------
 

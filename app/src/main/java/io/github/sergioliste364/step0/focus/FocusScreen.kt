@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -66,6 +67,7 @@ import io.github.sergioliste364.step0.LoadingList
 import io.github.sergioliste364.step0.MinutesPicker
 import io.github.sergioliste364.step0.Panel
 import io.github.sergioliste364.step0.PrimaryButton
+import io.github.sergioliste364.step0.R
 import io.github.sergioliste364.step0.ProgressBar
 import io.github.sergioliste364.step0.QuietButton
 import io.github.sergioliste364.step0.SearchField
@@ -115,10 +117,11 @@ private fun rememberNow(): Long {
     return now
 }
 
+@Composable
 private fun phaseTitle(session: Session, phase: Phase) = when {
-    phase.kind == PhaseKind.REST -> "Descanso"
-    session.pomodoro != null -> "Concentración, ronda ${phase.round}"
-    else -> "Concentración"
+    phase.kind == PhaseKind.REST -> stringResource(R.string.focus_rest)
+    session.pomodoro != null -> stringResource(R.string.focus_title_round, phase.round)
+    else -> stringResource(R.string.focus_title)
 }
 
 // ---------- Tarjeta del panel ----------
@@ -146,15 +149,15 @@ fun FocusCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {
         GlyphIcon(if (phase?.kind == PhaseKind.REST) Glyph.LEAF else Glyph.BOLT, colors.onPrimary)
         Column(Modifier.weight(1f)) {
             Text(
-                if (session != null && phase != null) phaseTitle(session, phase) else "Concentrarme",
+                if (session != null && phase != null) phaseTitle(session, phase) else stringResource(R.string.focus_card_start),
                 style = MaterialTheme.typography.titleMedium,
                 color = colors.onPrimary,
             )
             Text(
                 when {
-                    session != null -> "Hasta ${timeText(context, session.endMs)}"
-                    next != null && next - now < 24 * 60 * MINUTE -> "Próximo horario a ${timeText(context, next)}"
-                    else -> "Bloquea todo menos lo que necesitas"
+                    session != null -> stringResource(R.string.focus_card_until, timeText(context, session.endMs))
+                    next != null && next - now < 24 * 60 * MINUTE -> stringResource(R.string.focus_card_next, timeText(context, next))
+                    else -> stringResource(R.string.focus_card_hint)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onPrimary.copy(alpha = 0.85f),
@@ -196,7 +199,7 @@ fun FocusScreen(ready: Boolean, notificationsOn: Boolean, onFix: () -> Unit, onB
             .padding(top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        IconButton(Glyph.BACK, "Volver", onBack)
+        IconButton(Glyph.BACK, stringResource(R.string.focus_back), onBack)
         if (session != null && phase != null) {
             ActiveSession(data.config, session, phase, now) {
                 scope.launch { FocusStore.stop(context, data, System.currentTimeMillis()) }
@@ -216,10 +219,10 @@ private fun WorkedPanel(worked: Map<Long, Long>) {
     val weekMin = (worked.filterKeys { it > day - 7 }.values.sum() / MINUTE).toInt()
     if (weekMin == 0) return
     val colors = MaterialTheme.colorScheme
-    SectionTitle("Tiempo concentrado")
+    SectionTitle(stringResource(R.string.focus_worked_section))
     Panel {
         Row {
-            listOf("Hoy" to todayMin, "Últimos 7 días" to weekMin).forEach { (label, minutes) ->
+            listOf(stringResource(R.string.focus_worked_today) to todayMin, stringResource(R.string.focus_worked_week) to weekMin).forEach { (label, minutes) ->
                 Column(Modifier.weight(1f)) {
                     Text(durationText(minutes), style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
                     Text(label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
@@ -253,9 +256,9 @@ private fun ActiveSession(config: FocusConfig, session: Session, phase: Phase, n
         Spacer(Modifier.height(4.dp))
         Text(
             when {
-                phase.endMs == session.endMs -> "Terminas a ${timeText(context, session.endMs)}."
-                rest -> "Vuelves a ${timeText(context, phase.endMs)}. Terminas a ${timeText(context, session.endMs)}."
-                else -> "Descanso a ${timeText(context, phase.endMs)}. Terminas a ${timeText(context, session.endMs)}."
+                phase.endMs == session.endMs -> stringResource(R.string.focus_ends_at, timeText(context, session.endMs))
+                rest -> stringResource(R.string.focus_back_at, timeText(context, phase.endMs), timeText(context, session.endMs))
+                else -> stringResource(R.string.focus_rest_at, timeText(context, phase.endMs), timeText(context, session.endMs))
             },
             style = MaterialTheme.typography.bodyMedium,
             color = ink.muted,
@@ -268,18 +271,18 @@ private fun ActiveSession(config: FocusConfig, session: Session, phase: Phase, n
         else -> emptySet()
     }
     if (open.isNotEmpty()) {
-        SectionTitle(if (rest) "Para descansar" else "Apps permitidas")
+        SectionTitle(if (rest) stringResource(R.string.focus_for_rest) else stringResource(R.string.focus_allowed_apps))
         AppLinks(open)
     } else if (rest) {
         Text(
-            "Deja el móvil un momento: levántate, bebe agua o mira por la ventana.",
+            stringResource(R.string.focus_rest_tip),
             Modifier.padding(horizontal = 4.dp),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 
-    QuietButton("Terminar antes", { if (session.strict) stopping = true else onStop() }, Modifier.fillMaxWidth())
+    QuietButton(stringResource(R.string.focus_stop_early), { if (session.strict) stopping = true else onStop() }, Modifier.fillMaxWidth())
     if (stopping) StopSheet(onDismiss = { stopping = false }, onStop = { stopping = false; onStop() })
 }
 
@@ -330,14 +333,14 @@ private fun StopSheet(onDismiss: () -> Unit, onStop: () -> Unit) {
         }
     }
     BottomSheet(onDismiss) {
-        Text("¿Seguro que quieres parar?", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        Text(stringResource(R.string.focus_stop_title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
         Text(
-            "Pediste que costara salir. Espera un minuto y, si aún quieres, termina la sesión.",
+            stringResource(R.string.focus_stop_body),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        PrimaryButton("Seguir con la sesión", onDismiss, Modifier.fillMaxWidth())
-        QuietButton(if (left > 0) "Terminar en $left s" else "Terminar", { if (left == 0) onStop() }, Modifier.fillMaxWidth())
+        PrimaryButton(stringResource(R.string.focus_stop_keep), onDismiss, Modifier.fillMaxWidth())
+        QuietButton(if (left > 0) stringResource(R.string.focus_stop_in, left) else stringResource(R.string.focus_stop_now), { if (left == 0) onStop() }, Modifier.fillMaxWidth())
     }
 }
 
@@ -359,53 +362,54 @@ private fun Setup(data: FocusData, ready: Boolean, notificationsOn: Boolean, now
     val gate = strictGate()
 
     Column(Modifier.padding(horizontal = 4.dp)) {
-        Text("Concentración", style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
+        Text(stringResource(R.string.focus_title), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
         Text(
-            "Elige cuánto rato y qué se bloquea. Al acabar, todo vuelve a la normalidad.",
+            stringResource(R.string.focus_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,
         )
     }
 
     Segmented(
-        listOf("Sesión", "Pomodoro"),
+        listOf(stringResource(R.string.focus_mode_session), stringResource(R.string.focus_mode_pomodoro)),
         if (config.usePomodoro) 1 else 0,
         { change(config.copy(usePomodoro = it == 1)) },
     )
     val total = if (config.usePomodoro) config.pomodoro.totalMinutes else config.minutes
-    val summary = "${durationText(total)}, hasta ${timeText(context, now + total * MINUTE)}"
+    val summary = stringResource(R.string.focus_summary, durationText(total), timeText(context, now + total * MINUTE))
     if (config.usePomodoro) {
         PomodoroPanel(config.pomodoro, summary) { change(config.copy(pomodoro = it)) }
     } else {
         MinutesPicker(config.minutes, summary, listOf(30, 60, 120, 180, 240)) { change(config.copy(minutes = it)) }
     }
 
-    SectionTitle("Qué se bloquea")
+    SectionTitle(stringResource(R.string.focus_what_blocked))
     Segmented(
-        listOf("Todo menos...", "Solo estas"),
+        listOf(stringResource(R.string.focus_scope_all_except), stringResource(R.string.focus_scope_only)),
         config.scope.ordinal,
         { change(config.copy(scope = Scope.entries[it])) },
     )
     Panel(padding = 4.dp) {
         if (config.scope == Scope.ALL_EXCEPT) {
-            AppsRow("Apps permitidas", "Teléfono, Reloj y Ajustes siempre funcionan", config.allowed.size) { picking = Picking.ALLOWED }
+            AppsRow(stringResource(R.string.focus_allowed_apps), stringResource(R.string.focus_allowed_hint), config.allowed.size) { picking = Picking.ALLOWED }
         } else {
-            AppsRow("Apps bloqueadas", "El resto del móvil sigue igual", config.blocked.size) { picking = Picking.BLOCKED }
+            AppsRow(stringResource(R.string.focus_blocked_apps), stringResource(R.string.focus_blocked_hint), config.blocked.size) { picking = Picking.BLOCKED }
         }
         Divider()
-        AppsRow("Apps de descanso", "Solo se abren en las pausas del Pomodoro", config.restApps.size) { picking = Picking.REST }
+        AppsRow(stringResource(R.string.focus_rest_apps), stringResource(R.string.focus_rest_apps_hint), config.restApps.size) { picking = Picking.REST }
         Divider()
-        SettingRow("Que cueste salir", "Para terminar antes hay que esperar un minuto") {
-            Toggle(config.strict, "Que cueste salir", { change(config.copy(strict = it)) })
+        val strictLabel = stringResource(R.string.focus_strict)
+        SettingRow(strictLabel, stringResource(R.string.focus_strict_hint)) {
+            Toggle(config.strict, strictLabel, { change(config.copy(strict = it)) })
         }
     }
 
     val nothing = config.scope == Scope.ONLY && config.blocked.isEmpty()
     when {
-        !ready -> SecondaryButton("Falta un permiso para poder bloquear", onFix, Modifier.fillMaxWidth())
-        nothing -> SecondaryButton("Elige qué apps bloquear", { picking = Picking.BLOCKED }, Modifier.fillMaxWidth())
+        !ready -> SecondaryButton(stringResource(R.string.focus_missing_permission), onFix, Modifier.fillMaxWidth())
+        nothing -> SecondaryButton(stringResource(R.string.focus_pick_blocked), { picking = Picking.BLOCKED }, Modifier.fillMaxWidth())
         else -> PrimaryButton(
-            "Empezar",
+            stringResource(R.string.focus_start),
             { scope.launch { FocusStore.saveConfig(context, config); FocusStore.start(context, config.newSession(System.currentTimeMillis())) } },
             Modifier.fillMaxWidth(),
             glyph = Glyph.BOLT,
@@ -413,19 +417,19 @@ private fun Setup(data: FocusData, ready: Boolean, notificationsOn: Boolean, now
     }
     AnimatedVisibility(!notificationsOn) {
         QuietButton(
-            "Activar avisos de descanso y final",
+            stringResource(R.string.focus_enable_notifications),
             { Permissions.openNotificationSettings(context) },
             Modifier.fillMaxWidth(),
         )
     }
 
-    SectionTitle("Horarios")
+    SectionTitle(stringResource(R.string.focus_schedules))
     if (data.schedules.isEmpty()) {
         EmptyState(
             Glyph.TIMER,
-            "Sin horarios",
-            "Por ejemplo, de lunes a viernes de 16:00 a 19:00. Se activa solo y bloquea lo que has elegido arriba.",
-            "Añadir un horario",
+            stringResource(R.string.focus_no_schedules),
+            stringResource(R.string.focus_no_schedules_body),
+            stringResource(R.string.focus_add_schedule),
             { editing = newSchedule() },
         )
     } else {
@@ -433,22 +437,22 @@ private fun Setup(data: FocusData, ready: Boolean, notificationsOn: Boolean, now
             data.schedules.forEachIndexed { i, s ->
                 if (i > 0) Divider()
                 SettingRow(
-                    "${clockText(s.start)} a ${clockText(s.end)}",
-                    daysText(s.days) + if (s.pomodoro) ", con Pomodoro" else "",
+                    stringResource(R.string.focus_schedule_range, clockText(s.start), clockText(s.end)),
+                    if (s.pomodoro) stringResource(R.string.focus_schedule_with_pomodoro, daysText(s.days)) else daysText(s.days),
                     onClick = { editing = s },
                 ) {
-                    Toggle(s.enabled, "Horario de ${clockText(s.start)} a ${clockText(s.end)}", { scope.launch { FocusStore.saveSchedule(context, s.copy(enabled = it)) } })
+                    Toggle(s.enabled, stringResource(R.string.focus_schedule_toggle, clockText(s.start), clockText(s.end)), { scope.launch { FocusStore.saveSchedule(context, s.copy(enabled = it)) } })
                 }
             }
         }
-        SecondaryButton("Añadir un horario", { editing = newSchedule() }, Modifier.fillMaxWidth())
+        SecondaryButton(stringResource(R.string.focus_add_schedule), { editing = newSchedule() }, Modifier.fillMaxWidth())
     }
 
     picking?.let { what ->
         val (title, selected) = when (what) {
-            Picking.ALLOWED -> "Apps permitidas" to config.allowed
-            Picking.BLOCKED -> "Apps bloqueadas" to config.blocked
-            Picking.REST -> "Apps de descanso" to config.restApps
+            Picking.ALLOWED -> stringResource(R.string.focus_allowed_apps) to config.allowed
+            Picking.BLOCKED -> stringResource(R.string.focus_blocked_apps) to config.blocked
+            Picking.REST -> stringResource(R.string.focus_rest_apps) to config.restApps
         }
         AppsSheet(title, selected, onDismiss = { picking = null }) { apps ->
             // Un TikTok de descanso se salta su filtro: cuenta como relajar.
@@ -475,19 +479,22 @@ private fun Setup(data: FocusData, ready: Boolean, notificationsOn: Boolean, now
     }
 }
 
+@Composable
+private fun daysText(days: Set<DayOfWeek>): String = daysPreset(days)?.let { stringResource(it) } ?: daysLetters(days)
+
 private fun newSchedule() = Schedule(System.currentTimeMillis(), DayOfWeek.entries.take(5).toSet(), 16 * 60, 19 * 60)
 
 @Composable
 private fun PomodoroPanel(p: Pomodoro, summary: String, onChange: (Pomodoro) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Panel(padding = 4.dp) {
-        Stepper("Concentración", "${p.work} min", p.work, 5..120, 5) { onChange(p.copy(work = it)) }
+        Stepper(stringResource(R.string.focus_work), "${p.work} min", stringResource(R.string.focus_less_work), stringResource(R.string.focus_more_work), p.work, 5..120, 5) { onChange(p.copy(work = it)) }
         Divider()
-        Stepper("Descanso", "${p.rest} min", p.rest, 1..30, 1) { onChange(p.copy(rest = it)) }
+        Stepper(stringResource(R.string.focus_rest), "${p.rest} min", stringResource(R.string.focus_less_rest), stringResource(R.string.focus_more_rest), p.rest, 1..30, 1) { onChange(p.copy(rest = it)) }
         Divider()
-        Stepper("Descanso largo", "${p.longRest} min, cada $LONG_REST_EVERY rondas", p.longRest, 5..60, 5) { onChange(p.copy(longRest = it)) }
+        Stepper(stringResource(R.string.focus_long_rest), stringResource(R.string.focus_long_rest_value, p.longRest, LONG_REST_EVERY), stringResource(R.string.focus_less_long_rest), stringResource(R.string.focus_more_long_rest), p.longRest, 5..60, 5) { onChange(p.copy(longRest = it)) }
         Divider()
-        Stepper("Rondas", "${p.rounds}", p.rounds, 1..12, 1) { onChange(p.copy(rounds = it)) }
+        Stepper(stringResource(R.string.focus_rounds), "${p.rounds}", stringResource(R.string.focus_less_rounds), stringResource(R.string.focus_more_rounds), p.rounds, 1..12, 1) { onChange(p.copy(rounds = it)) }
     }
     Text(
         summary,
@@ -498,11 +505,11 @@ private fun PomodoroPanel(p: Pomodoro, summary: String, onChange: (Pomodoro) -> 
 }
 
 @Composable
-private fun Stepper(title: String, value: String, current: Int, range: IntRange, step: Int, onChange: (Int) -> Unit) {
+private fun Stepper(title: String, value: String, less: String, more: String, current: Int, range: IntRange, step: Int, onChange: (Int) -> Unit) {
     SettingRow(title, value) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StepButton(false, "Menos ${title.lowercase()}") { onChange((current - step).coerceIn(range)) }
-            StepButton(true, "Más ${title.lowercase()}") { onChange((current + step).coerceIn(range)) }
+            StepButton(false, less) { onChange((current - step).coerceIn(range)) }
+            StepButton(true, more) { onChange((current + step).coerceIn(range)) }
         }
     }
 }
@@ -584,7 +591,7 @@ internal fun AppsSheet(title: String, selected: Set<String>, onDismiss: () -> Un
                     }
                 }
             }
-            PrimaryButton("Listo", onDismiss, Modifier.fillMaxWidth())
+            PrimaryButton(stringResource(R.string.focus_done), onDismiss, Modifier.fillMaxWidth())
         }
     }
 }
@@ -610,7 +617,7 @@ private fun ScheduleSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                if (isNew) "Nuevo horario" else "Editar horario",
+                if (isNew) stringResource(R.string.focus_new_schedule) else stringResource(R.string.focus_edit_schedule),
                 style = MaterialTheme.typography.titleLarge,
                 color = colors.onSurface,
             )
@@ -634,33 +641,34 @@ private fun ScheduleSheet(
                 }
             }
             Panel(padding = 4.dp) {
-                TimeRow("Desde", start) { pickingStart = true }
+                TimeRow(stringResource(R.string.focus_from), start) { pickingStart = true }
                 Divider()
-                TimeRow("Hasta", end) { pickingStart = false }
+                TimeRow(stringResource(R.string.focus_to), end) { pickingStart = false }
             }
             if (end <= start) {
                 Text(
-                    if (end == start) "La hora de inicio y la de fin no pueden ser la misma." else "Termina al día siguiente.",
+                    if (end == start) stringResource(R.string.focus_same_time) else stringResource(R.string.focus_next_day),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
             }
             Panel(padding = 4.dp) {
-                SettingRow("Con Pomodoro", "Usa tus tiempos y tus apps de descanso") {
-                    Toggle(pomodoro, "Con Pomodoro", { pomodoro = it })
+                val withPomodoro = stringResource(R.string.focus_with_pomodoro)
+                SettingRow(withPomodoro, stringResource(R.string.focus_with_pomodoro_hint)) {
+                    Toggle(pomodoro, withPomodoro, { pomodoro = it })
                 }
             }
         }
         PrimaryButton(
-            "Guardar",
+            stringResource(R.string.focus_save),
             { onSave(initial.copy(days = days, start = start, end = end, pomodoro = pomodoro)) },
             Modifier.fillMaxWidth(),
             enabled = days.isNotEmpty() && start != end,
         )
-        if (!isNew) QuietButton("Eliminar horario", onDelete, Modifier.fillMaxWidth())
+        if (!isNew) QuietButton(stringResource(R.string.focus_delete_schedule), onDelete, Modifier.fillMaxWidth())
     }
     pickingStart?.let { isStart ->
-        ClockDialog(if (isStart) "Desde" else "Hasta", if (isStart) start else end, { pickingStart = null }) {
+        ClockDialog(if (isStart) stringResource(R.string.focus_from) else stringResource(R.string.focus_to), if (isStart) start else end, { pickingStart = null }) {
             if (isStart) start = it else end = it
             pickingStart = null
         }
@@ -697,7 +705,7 @@ private fun ClockDialog(title: String, minutes: Int, onDismiss: () -> Unit, onPi
             Text(title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
             Spacer(Modifier.height(16.dp))
             TimePicker(state)
-            PrimaryButton("Listo", { onPick(state.hour * 60 + state.minute) }, Modifier.fillMaxWidth())
+            PrimaryButton(stringResource(R.string.focus_done), { onPick(state.hour * 60 + state.minute) }, Modifier.fillMaxWidth())
         }
     }
 }

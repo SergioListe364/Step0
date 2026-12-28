@@ -59,14 +59,15 @@ object WeeklyReport {
         val report = weekReport(stops, monday - 1)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Informe semanal", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CHANNEL, context.getString(R.string.life_channel), NotificationManager.IMPORTANCE_DEFAULT),
             )
         }
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val text = weeklyMessage(report)
+        val (message, args) = weeklyMessage(report)
+        val text = context.getString(message, *args.toTypedArray())
         @Suppress("DEPRECATION")
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             android.app.Notification.Builder(context, CHANNEL)
@@ -75,7 +76,7 @@ object WeeklyReport {
         }
         val notification = builder
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Tu semana con Step0")
+            .setContentTitle(context.getString(R.string.life_notification_title))
             .setContentText(text)
             .setStyle(android.app.Notification.BigTextStyle().bigText(text))
             .setContentIntent(open)

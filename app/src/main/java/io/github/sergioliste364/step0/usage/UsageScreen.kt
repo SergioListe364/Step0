@@ -1,5 +1,6 @@
 package io.github.sergioliste364.step0.usage
 
+import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -47,6 +49,7 @@ import io.github.sergioliste364.step0.Glyph
 import io.github.sergioliste364.step0.IconButton
 import io.github.sergioliste364.step0.Panel
 import io.github.sergioliste364.step0.ProgressBar
+import io.github.sergioliste364.step0.R
 import io.github.sergioliste364.step0.focus.dayLetter
 import io.github.sergioliste364.step0.life.formatDuration
 import io.github.sergioliste364.step0.pressable
@@ -54,7 +57,8 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
-private fun timeText(ms: Long) = if (ms in 1 until 60_000) "menos de 1 min" else formatDuration((ms / 60_000).toInt())
+private fun timeText(context: Context, ms: Long) =
+    if (ms in 1 until 60_000) context.getString(R.string.usage_less_than_minute) else formatDuration((ms / 60_000).toInt())
 
 @Composable
 fun UsageScreen(onBack: () -> Unit) {
@@ -74,22 +78,22 @@ fun UsageScreen(onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding().padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(8.dp))
-        IconButton(Glyph.BACK, "Volver", onBack)
+        IconButton(Glyph.BACK, stringResource(R.string.ui_back), onBack)
         Spacer(Modifier.height(16.dp))
-        Text("Uso real", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
+        Text(stringResource(R.string.usage_title), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
         Spacer(Modifier.height(16.dp))
 
         val data = usage
         if (!allowed) {
             EmptyState(
                 Glyph.EYE,
-                "Mira cuánto usas cada app",
-                "Es opcional. Necesita el acceso a datos de uso de Android. Nada se guarda ni sale del móvil.",
-                "Abrir Ajustes",
+                stringResource(R.string.usage_access_title),
+                stringResource(R.string.usage_access_body),
+                stringResource(R.string.usage_open_settings),
                 { openUsageAccess(context) },
             )
         } else if (data == null) {
-            Text("Leyendo el uso…", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            Text(stringResource(R.string.usage_loading), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         } else {
             val today = LocalDate.now()
             val dates = (6 downTo 0).map { today.minusDays(it.toLong()) }
@@ -102,11 +106,12 @@ fun UsageScreen(onBack: () -> Unit) {
                 item {
                     Panel {
                         Text(
-                            if (daysAgo == 0) "Hoy" else dayName(day).replaceFirstChar { it.uppercase() } + " " + day.dayOfMonth,
+                            if (daysAgo == 0) stringResource(R.string.usage_today)
+                            else stringResource(R.string.usage_day_title, dayName(day).replaceFirstChar { it.uppercase() }, day.dayOfMonth),
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.onSurfaceVariant,
                         )
-                        Text(timeText(totals[6 - daysAgo]), style = MaterialTheme.typography.headlineLarge, color = colors.onSurface)
+                        Text(timeText(context, totals[6 - daysAgo]), style = MaterialTheme.typography.headlineLarge, color = colors.onSurface)
                         Spacer(Modifier.height(16.dp))
                         DayBars(dates, totals, day) { daysAgo = 6 - it }
                     }
@@ -114,7 +119,7 @@ fun UsageScreen(onBack: () -> Unit) {
                 if (apps.isEmpty()) {
                     item {
                         Text(
-                            "No hay uso registrado este día.",
+                            stringResource(R.string.usage_empty),
                             Modifier.padding(horizontal = 4.dp),
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurfaceVariant,
@@ -128,7 +133,7 @@ fun UsageScreen(onBack: () -> Unit) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(app.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = colors.onBackground, maxLines = 1)
-                                Text(timeText(ms), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                Text(timeText(context, ms), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                             }
                             ProgressBar(ms / top.toFloat(), colors.primary, colors.surfaceContainerHigh)
                         }
@@ -140,11 +145,12 @@ fun UsageScreen(onBack: () -> Unit) {
     }
 }
 
-private fun dayName(date: LocalDate) = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("es"))
+private fun dayName(date: LocalDate) = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
 
 /** Una barra por día; se toca para elegirlo. */
 @Composable
 private fun DayBars(dates: List<LocalDate>, totals: List<Long>, chosen: LocalDate, onSelect: (Int) -> Unit) {
+    val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val max = totals.max().coerceAtLeast(1L)
     Row(Modifier.fillMaxWidth().height(120.dp)) {
@@ -159,7 +165,7 @@ private fun DayBars(dates: List<LocalDate>, totals: List<Long>, chosen: LocalDat
                     .pressable(role = Role.Tab) { onSelect(i) }
                     .semantics {
                         selected = isChosen
-                        contentDescription = "${dayName(date)}, ${timeText(totals[i])}"
+                        contentDescription = context.getString(R.string.usage_day_description, dayName(date), timeText(context, totals[i]))
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

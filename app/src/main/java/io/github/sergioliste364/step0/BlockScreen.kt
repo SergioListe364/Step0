@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.limits.formatMinutes
@@ -83,29 +84,31 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
             // En horizontal no cabe: ahí importan el texto y los botones.
             if (height >= 340.dp) Breathing(pkg, label, Modifier.padding(bottom = 24.dp))
             Text(
-                when (kind) {
-                    BlockKind.VERTICAL -> "Enfócate"
-                    BlockKind.BLOCKED -> "Ahora no es el momento"
-                    BlockKind.LIMIT, BlockKind.GROUP -> "Se te acabó el tiempo"
-                    BlockKind.OPENS -> "Ya basta por hoy"
-                    BlockKind.FOCUS -> "Toca concentrarse"
-                    BlockKind.REST -> "Toca descansar"
-                    BlockKind.PAUSE -> "Respira un momento"
-                },
+                stringResource(
+                    when (kind) {
+                        BlockKind.VERTICAL -> R.string.block_title_vertical
+                        BlockKind.BLOCKED -> R.string.block_title_blocked
+                        BlockKind.LIMIT, BlockKind.GROUP -> R.string.block_title_limit
+                        BlockKind.OPENS -> R.string.block_title_opens
+                        BlockKind.FOCUS -> R.string.block_title_focus
+                        BlockKind.REST -> R.string.block_title_rest
+                        BlockKind.PAUSE -> R.string.block_title_pause
+                    },
+                ),
                 style = MaterialTheme.typography.headlineLarge,
                 color = ink.content,
                 textAlign = TextAlign.Center,
             )
             Text(
                 when (kind) {
-                    BlockKind.VERTICAL -> "Ahora no es el momento para vídeos cortos."
-                    BlockKind.BLOCKED -> "$label está bloqueada."
-                    BlockKind.LIMIT -> "Hoy ya has usado ${formatMinutes(usedMs)} de $label. Mañana más."
-                    BlockKind.GROUP -> "Hoy ya has usado ${formatMinutes(usedMs)} del grupo ${note.orEmpty()}. Mañana más."
-                    BlockKind.OPENS -> "Hoy ya has abierto $label ${note.orEmpty()}. Mañana más."
-                    BlockKind.FOCUS -> "$label puede esperar. ${note.orEmpty()}"
-                    BlockKind.REST -> "$label no es una de tus apps de descanso. ${note.orEmpty()}"
-                    BlockKind.PAUSE -> "¿Quieres abrir $label o ha sido un impulso?"
+                    BlockKind.VERTICAL -> stringResource(R.string.block_body_vertical)
+                    BlockKind.BLOCKED -> stringResource(R.string.block_body_blocked, label)
+                    BlockKind.LIMIT -> stringResource(R.string.block_body_limit, formatMinutes(usedMs), label)
+                    BlockKind.GROUP -> stringResource(R.string.block_body_group, formatMinutes(usedMs), note.orEmpty())
+                    BlockKind.OPENS -> stringResource(R.string.block_body_opens, label, note.orEmpty())
+                    BlockKind.FOCUS -> stringResource(R.string.block_body_focus, label, note.orEmpty())
+                    BlockKind.REST -> stringResource(R.string.block_body_rest, label, note.orEmpty())
+                    BlockKind.PAUSE -> stringResource(R.string.block_body_pause, label)
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 color = ink.muted,
@@ -116,7 +119,7 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
 
         Spacer(Modifier.height(16.dp))
         PrimaryButton(
-            if (kind == BlockKind.PAUSE) "No abrir" else "Vale",
+            stringResource(if (kind == BlockKind.PAUSE) R.string.block_dont_open else R.string.block_ok),
             onLeave,
             Modifier.fillMaxWidth().enter(4),
             container = ink.accent,
@@ -131,7 +134,7 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
                 }
             }
             PrimaryButton(
-                if (left > 0) "Abrir en $left s" else "Abrir 5 minutos",
+                if (left > 0) stringResource(R.string.block_open_in, left) else stringResource(R.string.block_open_5),
                 onOpen,
                 Modifier.fillMaxWidth().padding(top = 8.dp),
                 enabled = left == 0,

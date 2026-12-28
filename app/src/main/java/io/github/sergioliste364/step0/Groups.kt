@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.focus.AppsSheet
@@ -40,9 +42,9 @@ fun GroupsSection(usage: DailyUsage, modifier: Modifier = Modifier) {
         editing = Group((groups.maxOfOrNull { it.id } ?: 0) + 1, "", 60, emptySet())
     }
 
-    SectionTitle("Grupos", modifier) { if (groups.isNotEmpty()) TextAction("Nuevo", ::new) }
+    SectionTitle(stringResource(R.string.groups_title), modifier) { if (groups.isNotEmpty()) TextAction(stringResource(R.string.groups_new), ::new) }
     if (groups.isEmpty()) {
-        EmptyState(Glyph.APPS, "Sin grupos", "Junta varias apps y dales un tiempo para todas.", "Crear un grupo", ::new, modifier)
+        EmptyState(Glyph.APPS, stringResource(R.string.groups_empty_title), stringResource(R.string.groups_empty_body), stringResource(R.string.groups_empty_action), ::new, modifier)
     } else {
         Panel(modifier, padding = 4.dp) {
             groups.forEachIndexed { i, group ->
@@ -85,7 +87,7 @@ private fun GroupRow(group: Group, usedMin: Int, onClick: () -> Unit) {
         }
         ProgressBar(fraction, if (fraction >= 0.9f) colors.error else colors.primary, colors.surfaceContainerHighest)
         Text(
-            "$usedMin de ${group.minutes} min hoy entre ${if (group.apps.size == 1) "1 app" else "${group.apps.size} apps"}",
+            pluralStringResource(R.plurals.groups_row_today, group.apps.size, usedMin, group.minutes, group.apps.size),
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
         )
@@ -99,22 +101,20 @@ private fun GroupSheet(initial: Group, isNew: Boolean, onDismiss: () -> Unit, on
     var minutes by remember { mutableIntStateOf(initial.minutes) }
     var apps by remember { mutableStateOf(initial.apps) }
     var picking by remember { mutableStateOf(false) }
+    val defaultName = stringResource(R.string.groups_default_name)
 
     BottomSheet(onDismiss) {
-        Text(if (isNew) "Nuevo grupo" else "Editar grupo", style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
-        SearchField(name, { name = it.take(30) }, placeholder = "Nombre, por ejemplo Redes", glyph = Glyph.APPS)
+        Text(if (isNew) stringResource(R.string.groups_sheet_new) else stringResource(R.string.groups_sheet_edit), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+        SearchField(name, { name = it.take(30) }, placeholder = stringResource(R.string.groups_name_hint), glyph = Glyph.APPS)
         Row(
             Modifier.fillMaxWidth().pressable { picking = true }.padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Apps del grupo", style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+                Text(stringResource(R.string.groups_apps), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
                 Text(
-                    when (apps.size) {
-                        0 -> "Elige al menos una"
-                        1 -> "1 app"
-                        else -> "${apps.size} apps"
-                    },
+                    if (apps.isEmpty()) stringResource(R.string.groups_pick_one)
+                    else pluralStringResource(R.plurals.groups_app_count, apps.size, apps.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -123,19 +123,19 @@ private fun GroupSheet(initial: Group, isNew: Boolean, onDismiss: () -> Unit, on
             Spacer(Modifier.width(12.dp))
             GlyphIcon(Glyph.ARROW, colors.outline, size = 16.dp)
         }
-        MinutesPicker(minutes, caption = "minutos al día entre todas") { minutes = it }
+        MinutesPicker(minutes, caption = stringResource(R.string.groups_minutes_caption)) { minutes = it }
         Column {
             PrimaryButton(
-                "Guardar",
-                { onSave(initial.copy(name = name.trim().ifEmpty { "Mi grupo" }, minutes = minutes, apps = apps)) },
+                stringResource(R.string.groups_save),
+                { onSave(initial.copy(name = name.trim().ifEmpty { defaultName }, minutes = minutes, apps = apps)) },
                 Modifier.fillMaxWidth(),
                 enabled = apps.isNotEmpty(),
             )
             if (!isNew) {
                 Spacer(Modifier.height(8.dp))
-                QuietButton("Borrar grupo", onDelete, Modifier.fillMaxWidth())
+                QuietButton(stringResource(R.string.groups_delete), onDelete, Modifier.fillMaxWidth())
             }
         }
     }
-    if (picking) AppsSheet("Apps del grupo", apps, { picking = false }) { apps = it }
+    if (picking) AppsSheet(stringResource(R.string.groups_apps), apps, { picking = false }) { apps = it }
 }

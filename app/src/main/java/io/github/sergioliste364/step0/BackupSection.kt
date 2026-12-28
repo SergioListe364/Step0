@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.focus.FocusStore
 import kotlinx.coroutines.Dispatchers
@@ -40,42 +41,42 @@ fun BackupSection(modifier: Modifier = Modifier) {
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
             val saved = runCatching { write(context, uri, exportBackup(context)) }.isSuccess
-            toast(context, if (saved) "Copia guardada" else "No se ha podido guardar la copia")
+            toast(context, if (saved) context.getString(R.string.backup_saved) else context.getString(R.string.backup_save_failed))
         }
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             pending = runCatching { read(context, uri) }.getOrNull()?.let(::decode)
-            if (pending == null) toast(context, "Este archivo no es una copia de Step0")
+            if (pending == null) toast(context, context.getString(R.string.backup_not_step0))
         }
     }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle("Copia de seguridad")
+        SectionTitle(stringResource(R.string.backup_title))
         Panel {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Guarda tus límites y ajustes en un archivo de este móvil. El uso y el historial no se guardan.",
+                    stringResource(R.string.backup_explain),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
-                SecondaryButton("Guardar copia", { save.launch("step0-${LocalDate.now()}.json") }, Modifier.fillMaxWidth())
+                SecondaryButton(stringResource(R.string.backup_save), { save.launch("step0-${LocalDate.now()}.json") }, Modifier.fillMaxWidth())
                 // Algunos gestores de archivos no reconocen el tipo de un .json.
-                SecondaryButton("Recuperar copia", { open.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth())
+                SecondaryButton(stringResource(R.string.backup_restore), { open.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth())
             }
         }
     }
 
     pending?.let { values ->
         BottomSheet({ pending = null }) {
-            Text("Recuperar copia", style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+            Text(stringResource(R.string.backup_restore), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
             Text(
-                "Tu configuración actual se sustituirá por la del archivo.",
+                stringResource(R.string.backup_replace_explain),
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.onSurfaceVariant,
             )
             PrimaryButton(
-                "Reemplazar configuración",
+                stringResource(R.string.backup_replace),
                 {
                     pending = null
                     // Puede relajar límites: con el modo estricto cerrado no se aplica.
@@ -84,17 +85,17 @@ fun BackupSection(modifier: Modifier = Modifier) {
                             // Una sesión que no se puede cortar tampoco se corta cambiando su configuración.
                             val session = FocusStore.data(context).first().active(System.currentTimeMillis(), ZoneId.systemDefault())
                             if (session?.strict == true) {
-                                toast(context, "Espera a que termine la concentración")
+                                toast(context, context.getString(R.string.backup_wait_focus))
                                 return@launch
                             }
                             val done = runCatching { importBackup(context, values) }.isSuccess
-                            toast(context, if (done) "Copia recuperada" else "No se ha podido recuperar la copia")
+                            toast(context, if (done) context.getString(R.string.backup_restored) else context.getString(R.string.backup_restore_failed))
                         }
                     }
                 },
                 Modifier.fillMaxWidth(),
             )
-            QuietButton("Cancelar", { pending = null }, Modifier.fillMaxWidth())
+            QuietButton(stringResource(R.string.backup_cancel), { pending = null }, Modifier.fillMaxWidth())
         }
     }
 }

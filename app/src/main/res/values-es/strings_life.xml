@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="life_back">Volver</string>
+    <string name="life_calc_title">¿Cuánto tiempo se lleva la pantalla?</string>
+    <string name="life_calc_intro">Pon tu media diaria de uso del móvil. La tienes en Bienestar digital.</string>
+    <string name="life_per_day">Al día</string>
+    <string name="life_open_wellbeing">Ver mi media en Bienestar digital</string>
+    <string name="life_per_year">Al año</string>
+    <plurals name="life_hours_unit">
+        <item quantity="one">hora</item>
+        <item quantity="other">horas</item>
+    </plurals>
+    <plurals name="life_full_days">
+        <item quantity="one">Es %1$d día entero, sin dormir, mirando el móvil.</item>
+        <item quantity="other">Son %1$d días enteros, sin dormir, mirando el móvil.</item>
+    </plurals>
+    <string name="life_percent">%1$d %%</string>
+    <string name="life_awake_label">de las horas que estás despierto</string>
+    <plurals name="life_years">
+        <item quantity="one">%1$s año</item>
+        <item quantity="other">%1$s años</item>
+    </plurals>
+    <string name="life_in50_label">de los próximos 50, en la pantalla</string>
+    <string name="life_saved_title">Tiempo recuperado</string>
+    <string name="life_nothing_yet">Aún nada esta semana. Cada vez que Step0 te pare, sumará aquí.</string>
+    <plurals name="life_average">
+        <item quantity="one">Una media de %1$s al día · %2$d parada</item>
+        <item quantity="other">Una media de %1$s al día · %2$d paradas</item>
+    </plurals>
+    <string name="life_last_week">Semana pasada: %1$s</string>
+    <string name="life_calc_year">Calcular mi año</string>
+    <string name="life_my_year">Mi año en pantalla</string>
+    <string name="life_estimate">Estimado: %1$d min por cada vez que Step0 te para.</string>
+    <string name="life_channel">Informe semanal</string>
+    <string name="life_notification_title">Tu semana con Step0</string>
+    <string name="life_weekly_none">La semana pasada Step0 no tuvo que pararte ni una vez.</string>
+    <string name="life_weekly_recovered">Recuperaste %1$s, una media de %2$s al día. La semana anterior: %3$s.</string>
+</resources>

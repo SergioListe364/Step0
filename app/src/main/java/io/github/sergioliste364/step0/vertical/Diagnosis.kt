@@ -34,7 +34,7 @@ object Diagnosis {
         val now = SystemClock.elapsedRealtime()
         if (now >= untilMs || !closed && now - lastMs < GAP_MS) return
         lastMs = now
-        val text = "${app()}\n${if (closed) "Cerrada por Step0" else "No cerrada"}\n${describe(screen)}"
+        val text = "${app()}\n${if (closed) "Closed by Step0" else "Not closed"}\n${describe(screen)}"
         // Puede que se haya borrado mientras se leía la pantalla.
         if (untilMs == 0L) return
         report = text

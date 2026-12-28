@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="life_back">Back</string>
+    <string name="life_calc_title">How much time goes to your screen?</string>
+    <string name="life_calc_intro">Enter your average daily phone use. You\'ll find it in Digital Wellbeing.</string>
+    <string name="life_per_day">Per day</string>
+    <string name="life_open_wellbeing">See my average in Digital Wellbeing</string>
+    <string name="life_per_year">Per year</string>
+    <plurals name="life_hours_unit">
+        <item quantity="one">hour</item>
+        <item quantity="other">hours</item>
+    </plurals>
+    <plurals name="life_full_days">
+        <item quantity="one">That\'s %1$d full day, without sleeping, looking at your phone.</item>
+        <item quantity="other">That\'s %1$d full days, without sleeping, looking at your phone.</item>
+    </plurals>
+    <string name="life_percent">%1$d%%</string>
+    <string name="life_awake_label">of your waking hours</string>
+    <plurals name="life_years">
+        <item quantity="one">%1$s year</item>
+        <item quantity="other">%1$s years</item>
+    </plurals>
+    <string name="life_in50_label">of the next 50, on your screen</string>
+    <string name="life_saved_title">Time you got back</string>
+    <string name="life_nothing_yet">Nothing yet this week. Every time Step0 stops you, it adds up here.</string>
+    <plurals name="life_average">
+        <item quantity="one">%1$s a day on average · %2$d stop</item>
+        <item quantity="other">%1$s a day on average · %2$d stops</item>
+    </plurals>
+    <string name="life_last_week">Last week: %1$s</string>
+    <string name="life_calc_year">Calculate my year</string>
+    <string name="life_my_year">My year on screen</string>
+    <string name="life_estimate">Estimate: %1$d min for each time Step0 stops you.</string>
+    <string name="life_channel">Weekly report</string>
+    <string name="life_notification_title">Your week with Step0</string>
+    <string name="life_weekly_none">Step0 didn\'t have to stop you once last week.</string>
+    <string name="life_weekly_recovered">You got back %1$s, %2$s a day on average. The week before: %3$s.</string>
+</resources>

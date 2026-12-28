@@ -1,5 +1,6 @@
 package io.github.sergioliste364.step0.focus
 
+import io.github.sergioliste364.step0.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -9,6 +10,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.util.Locale
 
 class FocusTest {
     private val zone = ZoneId.of("Europe/Madrid")
@@ -122,15 +124,29 @@ class FocusTest {
     @Test fun texts() {
         assertEquals("3 h", durationText(180))
         assertEquals("1 h 35 min", durationText(95))
-        assertEquals("Lunes a viernes", daysText(weekdays))
-        assertEquals("L X", daysText(setOf(DayOfWeek.WEDNESDAY, DayOfWeek.MONDAY)))
+        assertEquals(R.string.focus_weekdays, daysPreset(weekdays))
+        assertNull(daysPreset(setOf(DayOfWeek.WEDNESDAY, DayOfWeek.MONDAY)))
+        withLocale("es") { assertEquals("L X", daysLetters(setOf(DayOfWeek.WEDNESDAY, DayOfWeek.MONDAY))) }
         assertEquals("09:05", clockText(545))
     }
 
     @Test fun articleBeforeTheTime() {
-        assertEquals("la 1:30", withArticle("1:30"))
-        assertEquals("la 01:00", withArticle("01:00"))
-        assertEquals("las 13:00", withArticle("13:00"))
-        assertEquals("las 10:15", withArticle("10:15"))
+        withLocale("es") {
+            assertEquals("la 1:30", withArticle("1:30"))
+            assertEquals("la 01:00", withArticle("01:00"))
+            assertEquals("las 13:00", withArticle("13:00"))
+            assertEquals("las 10:15", withArticle("10:15"))
+        }
+        withLocale("en") { assertEquals("1:30", withArticle("1:30")) }
+    }
+
+    private fun withLocale(language: String, block: () -> Unit) {
+        val before = Locale.getDefault()
+        Locale.setDefault(Locale(language))
+        try {
+            block()
+        } finally {
+            Locale.setDefault(before)
+        }
     }
 }

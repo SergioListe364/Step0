@@ -1,7 +1,10 @@
 package io.github.sergioliste364.step0.life
 
+import io.github.sergioliste364.step0.R
+import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.util.Locale
 
 /** Lo que suma una media de pantalla diaria a lo largo del tiempo. */
 data class ScreenTimeCost(
@@ -57,9 +60,12 @@ fun weekReport(stops: Map<Long, Int>, today: Long): WeekReport {
     )
 }
 
-/** 8.3 -> "8,3 años"; 1.0 -> "1 año". */
-fun yearsText(years: Double): String =
-    years.toString().removeSuffix(".0").replace('.', ',') + if (years == 1.0) " año" else " años"
+/** Cifra de años con la coma o el punto del idioma: 8.3 -> "8,3"; 1.0 -> "1". */
+fun yearsNumber(years: Double, locale: Locale): String =
+    NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }.format(years)
+
+/** Cantidad para el plural de "año": solo 1.0 es singular. */
+fun yearsQuantity(years: Double): Int = if (years == 1.0) 1 else 2
 
 /** "2 h 15 min", "45 min". */
 fun formatDuration(minutes: Int): String = when {
@@ -68,9 +74,9 @@ fun formatDuration(minutes: Int): String = when {
     else -> "${minutes / 60} h ${minutes % 60} min"
 }
 
-/** Texto de la notificación del lunes, a partir del informe de la semana que acaba de terminar. */
-fun weeklyMessage(r: WeekReport): String = when {
-    r.stops == 0 -> "La semana pasada Step0 no tuvo que pararte ni una vez."
-    else -> "Recuperaste ${formatDuration(r.savedMinutes)}, una media de ${formatDuration(r.avgMinutesPerDay)} al día. " +
-        "La semana anterior: ${formatDuration(r.lastWeekSavedMinutes)}."
+/** Texto de la notificación del lunes (recurso y sus huecos), con la semana que acaba de terminar. */
+fun weeklyMessage(r: WeekReport): Pair<Int, List<String>> = when {
+    r.stops == 0 -> R.string.life_weekly_none to emptyList()
+    else -> R.string.life_weekly_recovered to
+        listOf(r.savedMinutes, r.avgMinutesPerDay, r.lastWeekSavedMinutes).map(::formatDuration)
 }

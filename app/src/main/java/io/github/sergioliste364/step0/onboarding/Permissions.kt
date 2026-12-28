@@ -9,6 +9,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings as AndroidSettings
+import androidx.annotation.StringRes
+import io.github.sergioliste364.step0.R
 import io.github.sergioliste364.step0.Settings
 import io.github.sergioliste364.step0.vertical.VerticalContentBlockerService
 
@@ -108,9 +110,10 @@ object Permissions {
     }
 
     /** Ajuste extra de algunas marcas que cierran apps en segundo plano; null si no hace falta. */
-    fun vendorNote(): String? = when (Build.MANUFACTURER.lowercase()) {
-        "huawei", "honor" -> "En Huawei, en \"Inicio de apps\", deja Step0 en gestión manual con todo activado."
-        "vivo" -> "En tu móvil, activa también el \"Inicio automático\" de Step0 en los ajustes de la app."
+    @StringRes
+    fun vendorNote(): Int? = when (Build.MANUFACTURER.lowercase()) {
+        "huawei", "honor" -> R.string.onb_vendor_huawei
+        "vivo" -> R.string.onb_vendor_vivo
         else -> null
     }
 

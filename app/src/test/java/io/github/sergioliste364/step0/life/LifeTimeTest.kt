@@ -1,8 +1,10 @@
 package io.github.sergioliste364.step0.life
 
+import io.github.sergioliste364.step0.R
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
+import java.util.Locale
 
 class LifeTimeTest {
     @Test fun fourHoursADay() {
@@ -31,15 +33,18 @@ class LifeTimeTest {
     }
 
     @Test fun years() {
-        assertEquals("0,5 años", yearsText(0.5))
-        assertEquals("1 año", yearsText(1.0))
-        assertEquals("8,3 años", yearsText(8.3))
+        val spanish = Locale.forLanguageTag("es-ES")
+        assertEquals("0,5", yearsNumber(0.5, spanish))
+        assertEquals("1", yearsNumber(1.0, spanish))
+        assertEquals("8.3", yearsNumber(8.3, Locale.US))
+        assertEquals(1, yearsQuantity(1.0))
+        assertEquals(2, yearsQuantity(8.3))
     }
 
     @Test fun mondayMessage() {
         val sunday = LocalDate.of(2026, 12, 20).toEpochDay()
         val r = weekReport(mapOf(sunday to 14, sunday - 7 to 2), sunday)
-        assertEquals("Recuperaste 1 h 10 min, una media de 10 min al día. La semana anterior: 10 min.", weeklyMessage(r))
-        assertEquals("La semana pasada Step0 no tuvo que pararte ni una vez.", weeklyMessage(weekReport(emptyMap(), sunday)))
+        assertEquals(R.string.life_weekly_recovered to listOf("1 h 10 min", "10 min", "10 min"), weeklyMessage(r))
+        assertEquals(R.string.life_weekly_none to emptyList<String>(), weeklyMessage(weekReport(emptyMap(), sunday)))
     }
 }

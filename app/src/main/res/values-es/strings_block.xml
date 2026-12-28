@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="block_title_vertical">Enfócate</string>
+    <string name="block_title_blocked">Ahora no es el momento</string>
+    <string name="block_title_limit">Se te acabó el tiempo</string>
+    <string name="block_title_opens">Ya basta por hoy</string>
+    <string name="block_title_focus">Toca concentrarse</string>
+    <string name="block_title_rest">Toca descansar</string>
+    <string name="block_title_pause">Respira un momento</string>
+    <string name="block_body_vertical">Ahora no es el momento para vídeos cortos.</string>
+    <string name="block_body_blocked">%1$s está bloqueada.</string>
+    <string name="block_body_limit">Hoy ya has usado %1$s de %2$s. Mañana más.</string>
+    <string name="block_body_group">Hoy ya has usado %1$s del grupo %2$s. Mañana más.</string>
+    <string name="block_body_opens">Hoy ya has abierto %1$s %2$s. Mañana más.</string>
+    <string name="block_body_focus">%1$s puede esperar. %2$s</string>
+    <string name="block_body_rest">%1$s no es una de tus apps de descanso. %2$s</string>
+    <string name="block_body_pause">¿Quieres abrir %1$s o ha sido un impulso?</string>
+    <string name="block_dont_open">No abrir</string>
+    <string name="block_ok">Vale</string>
+    <string name="block_open_in">Abrir en %1$d s</string>
+    <string name="block_open_5">Abrir 5 minutos</string>
+    <string name="block_one_minute_left">Queda 1 minuto de %1$s por hoy</string>
+    <string name="block_note_back">Vuelves a %1$s.</string>
+    <string name="block_note_end">Terminas a %1$s.</string>
+    <string name="block_note_break">Descanso a %1$s.</string>
+    <string name="block_reels_all">Bloquear todos</string>
+    <string name="block_reels_all_explain">Ningún reel se abre. Las publicaciones se siguen viendo.</string>
+    <string name="block_reels_friends">Permitir los que te mandan</string>
+    <string name="block_reels_friends_explain">Se abren los que te llegan por mensaje. Al deslizar al siguiente, se cierra.</string>
+    <string name="block_reels_section">Bloquear solo la sección</string>
+    <string name="block_reels_section_explain">Cierra la pestaña Reels y los de Explorar. Los del inicio, perfiles y mensajes se abren de uno en uno.</string>
+    <plurals name="block_times">
+        <item quantity="one">%1$d vez</item>
+        <item quantity="other">%1$d veces</item>
+    </plurals>
+</resources>

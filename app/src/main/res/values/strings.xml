@@ -1,5 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Step0</string>
-    <string name="accessibility_label">Step0</string>
-    <string name="accessibility_description">Step0 usa la accesibilidad para saber qué app tienes abierta: así te saca de Reels, Shorts, TikTok, Facebook Reels y Spotlight con un aviso de \"Enfócate\", bloquea o pausa las apps que elijas y cuenta su tiempo de uso diario. Solo escucha esas apps, salvo en una sesión de concentración con todo bloqueado, en la que mira qué app abres y nada más. En Chrome, Brave, Edge, Firefox y Samsung Internet lee la dirección de la página para cerrar los vídeos verticales de esas webs, y la olvida al momento. No guarda ni envía nada de lo que hay en tu pantalla. Solo si pides un informe de fallos apunta nombres internos y tamaños, sin textos, en memoria y para que decidas tú si lo compartes. El tiempo de uso se guarda solo en tu móvil y Step0 no tiene acceso a Internet.</string>
+    <string name="app_name" translatable="false">Step0</string>
+    <string name="accessibility_label" translatable="false">Step0</string>
+    <string name="accessibility_description">Step0 uses accessibility to know which app you have open: that way it gets you out of Reels, Shorts, TikTok, Facebook Reels and Spotlight with a \"Focus\" notice, blocks or pauses the apps you choose and counts how long you use them each day. It only listens to those apps, except during a focus session with everything blocked, when it looks at which app you open and nothing else. In Chrome, Brave, Edge, Firefox and Samsung Internet it reads the page address to close the vertical videos on those sites, and forgets it right away. It doesn\'t save or send anything on your screen. Only if you ask for a bug report does it note internal names and sizes, without text, in memory, so you can decide whether to share it. Usage time is saved only on your phone and Step0 has no Internet access.</string>
 </resources>

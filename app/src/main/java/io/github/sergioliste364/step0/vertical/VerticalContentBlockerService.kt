@@ -16,9 +16,10 @@ import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.Toast
 import io.github.sergioliste364.step0.BlockKind
 import io.github.sergioliste364.step0.BlockOverlay
-import io.github.sergioliste364.step0.WeeklyReport
+import io.github.sergioliste364.step0.R
 import io.github.sergioliste364.step0.Settings
 import io.github.sergioliste364.step0.Step0Widget
+import io.github.sergioliste364.step0.WeeklyReport
 import io.github.sergioliste364.step0.appLabel
 import io.github.sergioliste364.step0.focus.FocusData
 import io.github.sergioliste364.step0.focus.FocusNotification
@@ -35,6 +36,12 @@ import io.github.sergioliste364.step0.limits.Verdict
 import io.github.sergioliste364.step0.limits.shouldWarn
 import io.github.sergioliste364.step0.limits.verdict
 import io.github.sergioliste364.step0.today
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.util.Date
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,16 +49,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
-import java.util.Date
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Único servicio de Step0:
- * - Saca al usuario de Reels, Shorts, TikTok, Spotlight... y le enseña "Enfócate", en la app o en el navegador.
+ * - Saca al usuario de Reels, Shorts, TikTok, Spotlight... y le enseña la pantalla de parada, en la app o en el navegador.
  * - Bloquea apps y cuenta su tiempo de uso diario.
  * - En una sesión de concentración, cierra lo que no toca en cada fase.
  * No guarda ni envía nada de lo que ve en pantalla; solo el tiempo de uso por app, en el móvil.
@@ -334,7 +335,7 @@ class VerticalContentBlockerService : AccessibilityService() {
         }
         val note = when (kind) {
             BlockKind.GROUP -> group?.name
-            BlockKind.OPENS -> maxOpens[pkg]?.let { if (it == 1) "1 vez" else "$it veces" }
+            BlockKind.OPENS -> maxOpens[pkg]?.let { resources.getQuantityString(R.plurals.block_times, it, it) }
             else -> phase?.let { focusNote(it) }
         }
         val shownMs = if (kind == BlockKind.GROUP && group != null) group.usedMs(usage, today()) else used
@@ -344,7 +345,7 @@ class VerticalContentBlockerService : AccessibilityService() {
 
     /** Aviso de que queda un minuto, una vez al día por app o grupo. */
     private fun warn(id: String, name: String) {
-        if (warned.add("${usage.day}:$id")) Toast.makeText(this, "Queda 1 minuto de $name por hoy", Toast.LENGTH_LONG).show()
+        if (warned.add("${usage.day}:$id")) Toast.makeText(this, getString(R.string.block_one_minute_left, name), Toast.LENGTH_LONG).show()
     }
 
     private fun saveOpens() {
@@ -386,11 +387,12 @@ class VerticalContentBlockerService : AccessibilityService() {
 
     private fun focusNote(phase: Phase): String {
         val until = withArticle(DateFormat.getTimeFormat(this).format(Date(phase.endMs)))
-        return when {
-            phase.kind == PhaseKind.REST -> "Vuelves a $until."
-            phase.endMs == focusSession?.endMs -> "Terminas a $until."
-            else -> "Descanso a $until."
+        val text = when {
+            phase.kind == PhaseKind.REST -> R.string.block_note_back
+            phase.endMs == focusSession?.endMs -> R.string.block_note_end
+            else -> R.string.block_note_break
         }
+        return getString(text, until)
     }
 
     /** TikTok es todo vídeo vertical: si es una app de descanso, en el descanso se deja abrir. */
@@ -519,7 +521,7 @@ class VerticalContentBlockerService : AccessibilityService() {
         }
     }
 
-    /** Tras salir del vídeo, una pantalla breve de "Enfócate" en vez de sacarte sin más. */
+    /** Tras salir del vídeo, una pantalla breve de parada en vez de sacarte sin más. */
     private fun showFocus(pkg: String) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastFocusMs < FOCUS_GAP_MS) return

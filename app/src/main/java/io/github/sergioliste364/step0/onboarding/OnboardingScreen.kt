@@ -3,6 +3,7 @@ package io.github.sergioliste364.step0.onboarding
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.annotation.StringRes
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -61,11 +62,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.CardShape
 import io.github.sergioliste364.step0.Glyph
 import io.github.sergioliste364.step0.GlyphIcon
 import io.github.sergioliste364.step0.PrimaryButton
+import io.github.sergioliste364.step0.R
 import io.github.sergioliste364.step0.QuietButton
 import io.github.sergioliste364.step0.SecondaryButton
 import io.github.sergioliste364.step0.pressable
@@ -77,15 +80,15 @@ import kotlin.math.sin
 /** Contenido de una página del asistente. */
 private class Page(
     val glyph: Glyph,
-    val title: String,
-    val body: String,
-    val action: String,
+    @StringRes val title: Int,
+    @StringRes val body: Int,
+    @StringRes val action: Int,
     val onAction: () -> Unit,
-    val steps: List<String> = emptyList(),
-    val note: String? = null,
-    val secondary: String? = null,
+    val steps: List<Int> = emptyList(),
+    @StringRes val note: Int? = null,
+    @StringRes val secondary: Int? = null,
     val onSecondary: () -> Unit = {},
-    val tertiary: String? = null,
+    @StringRes val tertiary: Int? = null,
     val onTertiary: () -> Unit = {},
     val canSkip: Boolean = false,
 )
@@ -125,127 +128,121 @@ fun OnboardingScreen(
     fun page(step: Step): Page = when (step) {
         Step.WELCOME -> Page(
             glyph = Glyph.LEAF,
-            title = "Recupera tu tiempo",
-            body = "Step0 te saca de Reels, Shorts y TikTok sin bloquear el resto de la app, " +
-                "y te deja bloquear apps o ponerles un tiempo al día.",
-            note = "Todo se queda en tu móvil: Step0 no tiene acceso a Internet y no recoge ningún dato.",
-            action = "Empezar",
+            title = R.string.onb_welcome_title,
+            body = R.string.onb_welcome_body,
+            note = R.string.onb_welcome_note,
+            action = R.string.onb_start,
             onAction = onWelcomeSeen,
-            secondary = "¿Cuántas horas pierdo al año?",
+            secondary = R.string.onb_welcome_calculator,
             onSecondary = onOpenCalculator,
         )
         Step.RESTRICTED -> Page(
             glyph = Glyph.LOCK,
-            title = "Primero, permite los ajustes restringidos",
-            body = "Como Step0 no viene de Google Play, Android bloquea su accesibilidad hasta que lo permitas. Hazlo antes del siguiente paso.",
+            title = R.string.onb_restricted_title,
+            body = R.string.onb_restricted_body,
             steps = listOf(
-                "Pulsa \"Abrir ajustes de Step0\".",
-                "Toca el menú ⋮ de arriba a la derecha.",
-                "Elige \"Permitir ajustes restringidos\" y confirma.",
-                "Vuelve aquí y pulsa \"Ya lo he hecho\".",
+                R.string.onb_restricted_step1,
+                R.string.onb_restricted_step2,
+                R.string.onb_restricted_step3,
+                R.string.onb_restricted_step4,
             ),
-            note = "Si no ves el menú ⋮, intenta activar la accesibilidad una vez: Android lo enseña después de bloquearla.",
-            action = "Abrir ajustes de Step0",
+            note = R.string.onb_restricted_note,
+            action = R.string.onb_open_app_settings,
             onAction = { Permissions.openAppDetails(context) },
-            secondary = "Ya lo he hecho",
+            secondary = R.string.onb_done_it,
             onSecondary = onRestrictedConfirmed,
             canSkip = true,
         )
         Step.ACCESSIBILITY -> Page(
             glyph = Glyph.EYE,
-            title = "Activa la accesibilidad",
-            body = "Así Step0 sabe qué app tienes abierta y puede pararte en Reels o Shorts.",
+            title = R.string.onb_accessibility_title,
+            body = R.string.onb_accessibility_body,
             steps = listOf(
-                "Pulsa \"Abrir accesibilidad\".",
-                "Toca \"Step0\" (a veces está en \"Apps instaladas\" o \"Servicios descargados\").",
-                "Activa el interruptor y acepta.",
+                R.string.onb_accessibility_step1,
+                R.string.onb_accessibility_step2,
+                R.string.onb_accessibility_step3,
             ),
-            note = "Step0 no lee tus mensajes ni guarda lo que hay en pantalla. En el navegador solo mira la dirección de la página.",
-            action = "Abrir accesibilidad",
+            note = R.string.onb_accessibility_note,
+            action = R.string.onb_open_accessibility,
             onAction = { Permissions.openAccessibility(context) },
             canSkip = true,
         )
         Step.BATTERY -> Page(
             glyph = Glyph.BOLT,
-            title = "Que Android no la apague",
-            body = "Un toque y listo. Sin esto, Android cierra Step0 al rato para ahorrar batería y el bloqueo deja de funcionar. " +
-                "Step0 casi no gasta: solo actúa cuando abres las apps que eliges.",
+            title = R.string.onb_battery_title,
+            body = R.string.onb_battery_body,
             note = Permissions.vendorNote(),
-            action = "Permitir",
+            action = R.string.onb_allow,
             onAction = { Permissions.requestBatteryUnrestricted(context) },
-            secondary = if (Permissions.vendorNote() != null) "Abrir ajustes de Step0" else null,
+            secondary = if (Permissions.vendorNote() != null) R.string.onb_open_app_settings else null,
             onSecondary = { Permissions.openAppDetails(context) },
             canSkip = true,
         )
         Step.VENDOR -> when (state.vendor) {
             Vendor.SAMSUNG -> Page(
                 glyph = Glyph.SHIELD,
-                title = "Dos ajustes de Samsung",
-                body = "Samsung duerme y cierra las apps que no usas a menudo, y al cerrarla Android apaga la accesibilidad de Step0. " +
-                    "Con estos dos ajustes, Samsung la deja en paz.",
+                title = R.string.onb_samsung_title,
+                body = R.string.onb_samsung_body,
                 steps = listOf(
-                    "Batería > Límites de uso en segundo plano > Apps que nunca se suspenden: añade Step0.",
-                    "En recientes, toca el icono de Step0 arriba de su tarjeta y elige \"Mantener abierta\".",
+                    R.string.onb_samsung_step1,
+                    R.string.onb_samsung_step2,
                 ),
-                note = "Si algún día Step0 deja de bloquear, el panel te avisará y te dirá qué reactivar.",
-                action = "Abrir batería",
+                note = R.string.onb_stop_note,
+                action = R.string.onb_open_battery,
                 onAction = { Permissions.openSamsungBattery(context) },
-                tertiary = "Ya lo he hecho",
+                tertiary = R.string.onb_done_it,
                 onTertiary = onVendorConfirmed,
                 canSkip = true,
             )
             Vendor.OPPO -> Page(
                 glyph = Glyph.SHIELD,
-                title = "Tres ajustes de tu móvil",
-                body = "Oppo, OnePlus y realme cierran a la fuerza las apps en segundo plano, y al hacerlo Android apaga la accesibilidad de Step0. " +
-                    "Con estos tres ajustes, la dejan en paz.",
+                title = R.string.onb_oppo_title,
+                body = R.string.onb_oppo_body,
                 steps = listOf(
-                    "Inicio automático: actívalo para Step0.",
-                    "Ajustes de Step0 > Uso de batería: permite la actividad en segundo plano.",
-                    "En recientes, toca los tres puntos de la tarjeta de Step0 y elige \"Bloquear\".",
+                    R.string.onb_autostart_step,
+                    R.string.onb_oppo_step2,
+                    R.string.onb_oppo_step3,
                 ),
-                note = "Si algún día Step0 deja de bloquear, el panel te avisará y te dirá qué reactivar.",
-                action = "Abrir inicio automático",
+                note = R.string.onb_stop_note,
+                action = R.string.onb_open_autostart,
                 onAction = { Permissions.openOppoAutostart(context) },
-                secondary = "Abrir ajustes de Step0",
+                secondary = R.string.onb_open_app_settings,
                 onSecondary = { Permissions.openAppDetails(context) },
-                tertiary = "Ya lo he hecho",
+                tertiary = R.string.onb_done_it,
                 onTertiary = onVendorConfirmed,
                 canSkip = true,
             )
             // Xiaomi (y por si acaso, cualquier otra marca que se añada sin texto propio).
             else -> Page(
                 glyph = Glyph.SHIELD,
-                title = "Tres ajustes de Xiaomi",
-                body = "HyperOS cierra a la fuerza las apps para ahorrar batería, y al hacerlo Android apaga la accesibilidad de Step0. " +
-                    "Con estos tres ajustes, Xiaomi la deja en paz.",
+                title = R.string.onb_xiaomi_title,
+                body = R.string.onb_xiaomi_body,
                 steps = listOf(
-                    "Inicio automático: actívalo para Step0.",
-                    "Ahorro de batería de Step0: elige \"Sin restricciones\".",
-                    "En recientes, mantén pulsada la tarjeta de Step0 y toca el candado.",
+                    R.string.onb_autostart_step,
+                    R.string.onb_xiaomi_step2,
+                    R.string.onb_xiaomi_step3,
                 ),
-                note = "Si algún día Step0 deja de bloquear, el panel te avisará y te dirá qué reactivar.",
-                action = "Abrir inicio automático",
+                note = R.string.onb_stop_note,
+                action = R.string.onb_open_autostart,
                 onAction = { Permissions.openXiaomiAutostart(context) },
-                secondary = "Abrir ahorro de batería",
+                secondary = R.string.onb_open_battery_saver,
                 onSecondary = { Permissions.openXiaomiBattery(context) },
-                tertiary = "Ya lo he hecho",
+                tertiary = R.string.onb_done_it,
                 onTertiary = onVendorConfirmed,
                 canSkip = true,
             )
         }
         Step.NOTIFICATIONS -> Page(
             glyph = Glyph.BELL,
-            title = "Tu informe de cada lunes",
-            body = "Cada lunes por la mañana, Step0 te enseña en una notificación cuánto tiempo recuperaste la semana anterior " +
-                "por no quedarte deslizando vídeos.",
+            title = R.string.onb_report_title,
+            body = R.string.onb_report_body,
             steps = listOf(
-                "El informe llega solo una vez a la semana.",
-                "Si usas la concentración, también te avisa al cambiar de fase y al terminar.",
-                "Sin anuncios. Puedes quitar los avisos cuando quieras en los ajustes del móvil.",
+                R.string.onb_report_step1,
+                R.string.onb_report_step2,
+                R.string.onb_report_step3,
             ),
-            note = "Android pide permiso para que una app te envíe notificaciones. Por eso te lo preguntamos.",
-            action = "Activar el informe",
+            note = R.string.onb_report_note,
+            action = R.string.onb_report_action,
             onAction = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -254,17 +251,16 @@ fun OnboardingScreen(
                     onNotificationsAsked()
                 }
             },
-            secondary = "Ahora no",
+            secondary = R.string.onb_not_now,
             onSecondary = onNotificationsAsked,
         )
         Step.DONE -> Page(
             glyph = Glyph.CHECK,
-            title = "Todo listo",
-            body = "Reels, Shorts, TikTok, Facebook Reels y Spotlight ya están bloqueados. " +
-                "En el panel puedes elegir cuáles.\n\n¿Quieres además bloquear apps o ponerles un límite diario?",
-            action = "Ir a mi panel",
+            title = R.string.onb_ready_title,
+            body = R.string.onb_ready_body,
+            action = R.string.onb_ready_action,
             onAction = onClose,
-            secondary = "Poner límites a apps",
+            secondary = R.string.onb_ready_secondary,
             onSecondary = onOpenApps,
         )
     }
@@ -287,7 +283,7 @@ fun OnboardingScreen(
             AnimatedContent(skippable, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "saltar") { show ->
                 if (show) {
                     Text(
-                        "Más tarde",
+                        stringResource(R.string.onb_later),
                         Modifier.pressable(CircleShape, onClick = onClose).padding(horizontal = 12.dp, vertical = 8.dp),
                         style = MaterialTheme.typography.labelLarge,
                         color = colors.onSurfaceVariant,
@@ -316,15 +312,15 @@ fun OnboardingScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (done) {
                     PrimaryButton(
-                        "Seguir",
+                        stringResource(R.string.onb_continue),
                         onClick = { scope.launch { pager.animateScrollToPage(pendingIndex) } },
                         modifier = Modifier.fillMaxWidth(),
                         glyph = Glyph.ARROW,
                     )
                 } else {
-                    PrimaryButton(p.action, p.onAction, Modifier.fillMaxWidth(), glyph = Glyph.ARROW)
-                    if (p.secondary != null) SecondaryButton(p.secondary, p.onSecondary, Modifier.fillMaxWidth())
-                    if (p.tertiary != null) QuietButton(p.tertiary, p.onTertiary, Modifier.fillMaxWidth())
+                    PrimaryButton(stringResource(p.action), p.onAction, Modifier.fillMaxWidth(), glyph = Glyph.ARROW)
+                    if (p.secondary != null) SecondaryButton(stringResource(p.secondary), p.onSecondary, Modifier.fillMaxWidth())
+                    if (p.tertiary != null) QuietButton(stringResource(p.tertiary), p.onTertiary, Modifier.fillMaxWidth())
                 }
             }
         }
@@ -380,14 +376,14 @@ private fun PageBody(page: Page, done: Boolean, offset: Float) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (done) DoneChip()
-            Text(page.title, style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
-            Text(page.body, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+            Text(stringResource(page.title), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
+            Text(stringResource(page.body), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
             if (page.steps.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    page.steps.forEachIndexed { i, s -> NumberedStep(i + 1, s) }
+                    page.steps.forEachIndexed { i, s -> NumberedStep(i + 1, stringResource(s)) }
                 }
             }
-            page.note?.let { Note(it) }
+            page.note?.let { Note(stringResource(it)) }
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -402,7 +398,7 @@ private fun DoneChip() {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         GlyphIcon(Glyph.CHECK, colors.onPrimaryContainer, size = 14.dp)
-        Text("Hecho", style = MaterialTheme.typography.labelMedium, color = colors.onPrimaryContainer)
+        Text(stringResource(R.string.onb_done_chip), style = MaterialTheme.typography.labelMedium, color = colors.onPrimaryContainer)
     }
 }
 

@@ -5,9 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
@@ -20,18 +20,17 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.produceState
-import io.github.sergioliste364.step0.vertical.VerticalContentBlockerService
-import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.sergioliste364.step0.focus.FocusScreen
 import io.github.sergioliste364.step0.onboarding.OnboardingScreen
@@ -39,6 +38,8 @@ import io.github.sergioliste364.step0.onboarding.Permissions
 import io.github.sergioliste364.step0.onboarding.Step
 import io.github.sergioliste364.step0.onboarding.firstPending
 import io.github.sergioliste364.step0.usage.UsageScreen
+import io.github.sergioliste364.step0.vertical.VerticalContentBlockerService
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -164,7 +165,7 @@ private fun App() {
             Screen.LIFE -> {
                 val daily by remember { Settings.dailyScreenMinutes(context) }.collectAsState(initial = null)
                 val back = if (lifeFromOnboarding) Screen.ONBOARDING else Screen.HOME
-                ScreenTimeCalculator(daily, if (lifeFromOnboarding) "Empezar" else "Guardar", onBack = { screen = back }) {
+                ScreenTimeCalculator(daily, stringResource(if (lifeFromOnboarding) R.string.ui_start else R.string.ui_save), onBack = { screen = back }) {
                     scope.launch {
                         Settings.setDailyScreenMinutes(context, it)
                         if (lifeFromOnboarding) Settings.setFlag(context, WELCOME)

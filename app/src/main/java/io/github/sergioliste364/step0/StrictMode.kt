@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.focus.withArticle
 import io.github.sergioliste364.step0.limits.STRICT_WINDOW_MS
@@ -61,20 +62,20 @@ fun StrictPanel(modifier: Modifier = Modifier) {
     Panel(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Que cueste relajar los límites", style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+                Text(stringResource(R.string.strict_panel_title), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
                 Text(
                     when (strict.phase(now)) {
-                        StrictPhase.OFF -> "Endurecer es inmediato. Relajar exige esperar media hora."
-                        StrictPhase.LOCKED -> "Activado. Para relajar algo, espera media hora."
-                        StrictPhase.WAITING -> "Podrás hacer cambios a ${timeText(strict.opensAtMs)}."
-                        StrictPhase.OPEN -> "Cambios abiertos hasta ${timeText(strict.opensAtMs + STRICT_WINDOW_MS)}."
+                        StrictPhase.OFF -> stringResource(R.string.strict_off)
+                        StrictPhase.LOCKED -> stringResource(R.string.strict_locked)
+                        StrictPhase.WAITING -> stringResource(R.string.strict_waiting, timeText(strict.opensAtMs))
+                        StrictPhase.OPEN -> stringResource(R.string.strict_open, timeText(strict.opensAtMs + STRICT_WINDOW_MS))
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
             }
             Spacer(Modifier.width(12.dp))
-            Toggle(strict.on, "Modo estricto", { on -> gate(!on) { scope.launch { Settings.editStrict(context) { Strict(on, emergencyMs = it.emergencyMs) } } } })
+            Toggle(strict.on, stringResource(R.string.strict_toggle), { on -> gate(!on) { scope.launch { Settings.editStrict(context) { Strict(on, emergencyMs = it.emergencyMs) } } } })
         }
     }
 }
@@ -89,41 +90,41 @@ private fun StrictSheet(strict: Strict, onDismiss: () -> Unit) {
     BottomSheet(onDismiss) {
         Text(
             when (phase) {
-                StrictPhase.WAITING -> "Ya queda menos"
-                StrictPhase.OPEN, StrictPhase.OFF -> "Ya puedes hacer cambios"
-                StrictPhase.LOCKED -> "Modo estricto activado"
+                StrictPhase.WAITING -> stringResource(R.string.strict_sheet_waiting_title)
+                StrictPhase.OPEN, StrictPhase.OFF -> stringResource(R.string.strict_sheet_open_title)
+                StrictPhase.LOCKED -> stringResource(R.string.strict_sheet_locked_title)
             },
             style = MaterialTheme.typography.titleLarge,
             color = colors.onSurface,
         )
         Text(
             when (phase) {
-                StrictPhase.WAITING -> "Podrás cambiarlo a ${timeText(strict.opensAtMs)}, durante 10 minutos."
-                StrictPhase.OPEN, StrictPhase.OFF -> "Cierra esto y repite el cambio."
-                StrictPhase.LOCKED -> "Este cambio relaja tus límites. Pídelo ahora y podrás hacerlo dentro de media hora, durante 10 minutos."
+                StrictPhase.WAITING -> stringResource(R.string.strict_sheet_waiting, timeText(strict.opensAtMs))
+                StrictPhase.OPEN, StrictPhase.OFF -> stringResource(R.string.strict_sheet_open)
+                StrictPhase.LOCKED -> stringResource(R.string.strict_sheet_locked)
             },
             style = MaterialTheme.typography.bodyLarge,
             color = colors.onSurfaceVariant,
         )
         if (phase == StrictPhase.LOCKED) {
             PrimaryButton(
-                "Pedir el cambio",
+                stringResource(R.string.strict_request),
                 { scope.launch { Settings.editStrict(context) { it.request(System.currentTimeMillis()) } } },
                 Modifier.fillMaxWidth(),
             )
         } else {
-            PrimaryButton("Vale", onDismiss, Modifier.fillMaxWidth())
+            PrimaryButton(stringResource(R.string.strict_ok), onDismiss, Modifier.fillMaxWidth())
         }
         if (phase == StrictPhase.LOCKED || phase == StrictPhase.WAITING) {
             if (strict.canUseEmergency(now)) {
                 QuietButton(
-                    "Es una emergencia (una vez por semana)",
+                    stringResource(R.string.strict_emergency),
                     { scope.launch { Settings.editStrict(context) { it.useEmergency(System.currentTimeMillis()) } } },
                     Modifier.fillMaxWidth(),
                 )
             } else {
                 Text(
-                    "Ya has usado la salida de emergencia de esta semana.",
+                    stringResource(R.string.strict_emergency_used),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -142,4 +143,8 @@ private fun clock() = produceState(System.currentTimeMillis()) {
 }
 
 @Composable
-private fun timeText(ms: Long): String = withArticle(DateFormat.getTimeFormat(LocalContext.current).format(Date(ms)))
+private fun timeText(ms: Long): String {
+    val time = DateFormat.getTimeFormat(LocalContext.current).format(Date(ms))
+    // El artículo ("las 16:00") solo existe en español.
+    return withArticle(time)
+}

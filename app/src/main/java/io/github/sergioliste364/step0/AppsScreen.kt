@@ -1,5 +1,6 @@
 package io.github.sergioliste364.step0
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -64,6 +65,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -78,7 +81,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Filter(val label: String) { ALL("Todas"), LIMITED("Con límite"), BLOCKED("Bloqueadas") }
+private enum class Filter(@StringRes val label: Int) { ALL(R.string.apps_filter_all), LIMITED(R.string.apps_filter_limited), BLOCKED(R.string.apps_filter_blocked) }
 
 /** Elegir por app: sin límite, bloqueada o límite diario. */
 @Composable
@@ -109,18 +112,18 @@ fun AppsScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding().imePadding()) {
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Spacer(Modifier.height(8.dp))
-            IconButton(Glyph.BACK, "Volver", onBack)
+            IconButton(Glyph.BACK, stringResource(R.string.apps_back), onBack)
             Column(Modifier.padding(horizontal = 4.dp)) {
-                Text("Tus apps", style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
+                Text(stringResource(R.string.apps_title), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
                 Text(
-                    "Toca una app para bloquearla o darle un tiempo al día.",
+                    stringResource(R.string.apps_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                 )
             }
             SearchField(query, { query = it })
             Segmented(
-                Filter.entries.map { it.label },
+                Filter.entries.map { stringResource(it.label) },
                 filter.ordinal,
                 { filter = Filter.entries[it] },
                 counts = listOf(0, apps.orEmpty().count(::limited), apps.orEmpty().count { rules[it.pkg] == BLOCKED }),
@@ -165,7 +168,7 @@ fun AppsScreen(onBack: () -> Unit) {
 private data class AppRule(val minutes: Int?, val pause: Boolean, val opens: Int?)
 
 @Composable
-fun SearchField(query: String, onChange: (String) -> Unit, placeholder: String = "Buscar una app", glyph: Glyph = Glyph.SEARCH) {
+fun SearchField(query: String, onChange: (String) -> Unit, placeholder: String = stringResource(R.string.apps_search), glyph: Glyph = Glyph.SEARCH) {
     val colors = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
     Row(
@@ -200,7 +203,7 @@ fun SearchField(query: String, onChange: (String) -> Unit, placeholder: String =
             Box(
                 Modifier.size(40.dp).pressable(CircleShape) { onChange("") },
                 contentAlignment = Alignment.Center,
-            ) { GlyphIcon(Glyph.CLOSE, colors.onSurfaceVariant, size = 16.dp, description = "Borrar") }
+            ) { GlyphIcon(Glyph.CLOSE, colors.onSurfaceVariant, size = 16.dp, description = stringResource(R.string.apps_search_clear)) }
         }
     }
 }
@@ -235,10 +238,10 @@ private fun AppRow(app: AppInfo, rule: AppRule, onClick: () -> Unit, modifier: M
 private fun RuleBadge(rule: AppRule) {
     val colors = MaterialTheme.colorScheme
     when {
-        rule.minutes == BLOCKED -> Badge("Bloqueada", Glyph.LOCK, colors.onSurface, colors.surface)
+        rule.minutes == BLOCKED -> Badge(stringResource(R.string.apps_badge_blocked), Glyph.LOCK, colors.onSurface, colors.surface)
         rule.minutes == null && rule.opens != null ->
-            Badge(times(rule.opens), Glyph.BOLT, colors.primaryContainer, colors.onPrimaryContainer)
-        rule.minutes == null && rule.pause -> Badge("Pausa", Glyph.LEAF, colors.surfaceContainerHigh, colors.onSurface)
+            Badge(pluralStringResource(R.plurals.apps_times, rule.opens, rule.opens), Glyph.BOLT, colors.primaryContainer, colors.onPrimaryContainer)
+        rule.minutes == null && rule.pause -> Badge(stringResource(R.string.apps_badge_pause), Glyph.LEAF, colors.surfaceContainerHigh, colors.onSurface)
         rule.minutes == null -> GlyphIcon(Glyph.ARROW, colors.outline, size = 16.dp)
         else -> Badge("${rule.minutes} min", Glyph.TIMER, colors.primaryContainer, colors.onPrimaryContainer)
     }
@@ -287,10 +290,10 @@ private fun EmptyList(query: String, filter: Filter) {
         ) { GlyphIcon(if (query.isNotBlank()) Glyph.SEARCH else Glyph.APPS, colors.onSurfaceVariant) }
         Text(
             when {
-                query.isNotBlank() -> "Ninguna app se llama \"$query\""
-                filter == Filter.LIMITED -> "Aún no hay apps con límite"
-                filter == Filter.BLOCKED -> "Aún no hay apps bloqueadas"
-                else -> "No hay apps"
+                query.isNotBlank() -> stringResource(R.string.apps_empty_search, query)
+                filter == Filter.LIMITED -> stringResource(R.string.apps_empty_limited)
+                filter == Filter.BLOCKED -> stringResource(R.string.apps_empty_blocked)
+                else -> stringResource(R.string.apps_empty)
             },
             style = MaterialTheme.typography.titleSmall,
             color = colors.onSurface,
@@ -300,7 +303,7 @@ private fun EmptyList(query: String, filter: Filter) {
 
 // ---------- Hoja para elegir la regla ----------
 
-private enum class Mode(val label: String, val glyph: Glyph) { FREE("Libre", Glyph.LEAF), LIMIT("Límite", Glyph.TIMER), BLOCK("Bloquear", Glyph.LOCK) }
+private enum class Mode(@StringRes val label: Int, val glyph: Glyph) { FREE(R.string.apps_mode_free, Glyph.LEAF), LIMIT(R.string.apps_mode_limit, Glyph.TIMER), BLOCK(R.string.apps_mode_block, Glyph.LOCK) }
 
 private val dailyPresets = listOf(5, 15, 30, 60, 120)
 
@@ -328,7 +331,7 @@ private fun RuleSheet(app: AppInfo, old: AppRule, onSave: (AppRule) -> Unit) {
             Spacer(Modifier.width(16.dp))
             Column {
                 Text(app.label, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
-                Text("¿Cómo quieres usarla?", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                Text(stringResource(R.string.apps_how), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
         }
 
@@ -351,7 +354,7 @@ private fun RuleSheet(app: AppInfo, old: AppRule, onSave: (AppRule) -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     GlyphIcon(m.glyph, fg, size = 22.dp)
-                    Text(m.label, style = MaterialTheme.typography.labelMedium, color = fg)
+                    Text(stringResource(m.label), style = MaterialTheme.typography.labelMedium, color = fg)
                 }
             }
         }
@@ -366,8 +369,8 @@ private fun RuleSheet(app: AppInfo, old: AppRule, onSave: (AppRule) -> Unit) {
             label = "modo",
         ) { m ->
             when (m) {
-                Mode.FREE -> Explain("Sin límite de tiempo.")
-                Mode.BLOCK -> Explain("Se cerrará cada vez que la abras, hasta que cambies esto.")
+                Mode.FREE -> Explain(stringResource(R.string.apps_free_explain))
+                Mode.BLOCK -> Explain(stringResource(R.string.apps_block_explain))
                 Mode.LIMIT -> MinutesPicker(minutes) { minutes = it }
             }
         }
@@ -376,15 +379,15 @@ private fun RuleSheet(app: AppInfo, old: AppRule, onSave: (AppRule) -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Veces al día", style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+                    Text(stringResource(R.string.apps_opens_title), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
                     Text(
-                        if (opens == 0) "Puedes abrirla las que quieras." else "Se cerrará cuando la abras más de ${times(opens)}.",
+                        if (opens == 0) stringResource(R.string.apps_opens_any) else pluralStringResource(R.plurals.apps_opens_limit, opens, opens),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                StepButton(false, "Menos veces") { opens = (opens - 1).coerceAtLeast(0) }
+                StepButton(false, stringResource(R.string.apps_opens_less)) { opens = (opens - 1).coerceAtLeast(0) }
                 Text(
                     if (opens == 0) "–" else "$opens",
                     Modifier.width(40.dp),
@@ -392,25 +395,25 @@ private fun RuleSheet(app: AppInfo, old: AppRule, onSave: (AppRule) -> Unit) {
                     color = colors.onSurface,
                     textAlign = TextAlign.Center,
                 )
-                StepButton(true, "Más veces") { opens = (opens + 1).coerceAtMost(50) }
+                StepButton(true, stringResource(R.string.apps_opens_more)) { opens = (opens + 1).coerceAtMost(50) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Pausa antes de abrirla", style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+                    Text(stringResource(R.string.apps_pause_title), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
                     Text(
-                        "Espera 10 segundos y decide. Si la abres, volverá a preguntarte a los 5 minutos.",
+                        stringResource(R.string.apps_pause_explain),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                Toggle(pause, "Pausa antes de abrirla", { pause = it })
+                Toggle(pause, stringResource(R.string.apps_pause_title), { pause = it })
             }
             }
         }
 
         PrimaryButton(
-            "Guardar",
+            stringResource(R.string.apps_save),
             onClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 onSave(
@@ -430,8 +433,6 @@ private fun RuleSheet(app: AppInfo, old: AppRule, onSave: (AppRule) -> Unit) {
     }
 }
 
-private fun times(n: Int) = if (n == 1) "1 vez" else "$n veces"
-
 @Composable
 private fun Explain(text: String) {
     Text(
@@ -446,7 +447,7 @@ private fun Explain(text: String) {
 @Composable
 fun MinutesPicker(
     minutes: Int,
-    caption: String = "minutos al día",
+    caption: String = stringResource(R.string.apps_minutes_per_day),
     presets: List<Int> = dailyPresets,
     onChange: (Int) -> Unit,
 ) {
@@ -460,12 +461,12 @@ fun MinutesPicker(
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Panel(color = colors.surfaceContainer) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                StepButton(false, "Menos") { step(false) }
+                StepButton(false, stringResource(R.string.apps_less)) { step(false) }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     RollingNumber(minutes, MaterialTheme.typography.displayMedium, colors.onSurface)
                     Text(caption, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
-                StepButton(true, "Más") { step(true) }
+                StepButton(true, stringResource(R.string.apps_more)) { step(true) }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
