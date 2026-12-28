@@ -1,0 +1,7 @@
+Step0 2.0
+• Focus: sessions, Pomodoro and schedules.
+• Real usage per app (optional permission).
+• Widget and Quick Settings tile.
+• Back up your settings to a local file.
+• English.
+• Filters in browsers, daily opens and app groups.

@@ -1,0 +1,7 @@
+Step0 2.0
+• Concentración: sesiones, Pomodoro y horarios.
+• Uso real por app (permiso opcional).
+• Widget y botón de ajustes rápidos.
+• Copia de tu configuración en un archivo local.
+• Inglés.
+• Filtros en navegadores, veces al día y grupos de apps.

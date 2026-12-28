@@ -1,0 +1,36 @@
+Step0 gets you out of vertical videos without locking you out of your phone. Instagram, YouTube and Facebook still work for messages, profiles and regular videos; only the short video scroll is cut off.
+
+VERTICAL VIDEO FILTERS
+• Instagram Reels, YouTube Shorts, TikTok, Facebook Reels and Snapchat Spotlight.
+• On Instagram you choose how far the filter goes.
+• Also in Chrome, Brave, Edge, Firefox and Samsung Internet. If the browser hides its address bar, only YouTube Shorts are recognised.
+
+LIMITS
+• Block whole apps.
+• Daily time and daily number of opens per app.
+• App groups with a shared time budget.
+• A pause before opening: wait a few seconds, then decide.
+• Strict mode: tightening is instant; loosening makes you wait.
+
+FOCUS
+• Sessions, Pomodoro and schedules.
+• Block only the apps you pick, or everything except what you need.
+
+ALSO
+• Real usage per app (optional, needs the usage access permission).
+• Widget and Quick Settings tile.
+• Back up your settings to a file you keep wherever you like.
+• Available in English and Spanish.
+
+PRIVACY
+• No internet permission, no accounts, no ads, no analytics.
+• Everything stays on your phone.
+• Open source (GPL-3.0).
+
+USE OF ACCESSIBILITY
+Step0 uses Android's accessibility service to know which app is open, recognise vertical video screens, take you out of them and apply your blocks and limits. In browsers it reads the page address. What it reads is processed on the spot: it is not stored or sent. Step0 is not an assistive tool for people with disabilities.
+
+WHAT IT DOES NOT DO
+It is not parental control and cannot be made impossible to bypass: you can always turn it off in Android settings. Filters depend on how other apps are built and may break when they change. Some manufacturers kill background apps; the setup guide helps you prevent it.
+
+Requires Android 8.0 or later. Step0 is not affiliated with Instagram, YouTube, Facebook, TikTok or Snapchat.

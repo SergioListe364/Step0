@@ -1,0 +1,36 @@
+Step0 te saca de los vídeos verticales sin bloquearte el resto del móvil. Instagram, YouTube y Facebook siguen sirviendo para mensajes, perfiles y vídeos normales; lo que se corta es el scroll de vídeos cortos.
+
+FILTROS DE VÍDEOS VERTICALES
+• Reels de Instagram, Shorts de YouTube, TikTok, Reels de Facebook y Spotlight de Snapchat.
+• En Instagram eliges hasta dónde llega el filtro.
+• También en Chrome, Brave, Edge, Firefox y Samsung Internet. Si el navegador esconde la barra de dirección, solo se reconocen los Shorts de YouTube.
+
+LÍMITES
+• Bloquea apps enteras.
+• Un tiempo al día y un número de veces al día por app.
+• Grupos de apps con un tiempo común.
+• Una pausa antes de abrir: esperas unos segundos y decides.
+• Modo estricto: endurecer es inmediato; relajar obliga a esperar.
+
+CONCENTRACIÓN
+• Sesiones, Pomodoro y horarios fijos.
+• Bloquea solo lo que elijas, o todo menos lo que necesites.
+
+ADEMÁS
+• Uso real por app (opcional, con el permiso de acceso al uso).
+• Widget y botón de ajustes rápidos.
+• Copia de tu configuración en un archivo que guardas donde tú quieras.
+• En español y en inglés.
+
+PRIVACIDAD
+• Sin permiso de Internet, sin cuentas, sin anuncios ni analítica.
+• Todo se queda en tu móvil.
+• Código abierto (GPL-3.0).
+
+USO DE LA ACCESIBILIDAD
+Step0 usa el servicio de accesibilidad de Android para saber qué app tienes abierta, reconocer las pantallas de vídeos verticales, sacarte de ellas y aplicar tus bloqueos y límites. En los navegadores lee la dirección de la página. Lo que lee se procesa al momento: no se guarda ni se envía. No es una herramienta de ayuda para personas con discapacidad.
+
+LO QUE NO HACE
+No es un control parental y no se puede hacer imposible de saltar: siempre puedes apagarlo desde los ajustes de Android. Los filtros dependen de cómo estén hechas otras apps y pueden fallar cuando estas cambian. Algunos fabricantes cierran apps en segundo plano; el asistente te ayuda a evitarlo.
+
+Requiere Android 8.0 o superior. Step0 no está afiliada a Instagram, YouTube, Facebook, TikTok ni Snapchat.
