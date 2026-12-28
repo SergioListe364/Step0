@@ -10,7 +10,7 @@ Consultado el 2026-12-28. "[sin verificar]" = no comprobado en una fuente oficia
 - [ ] Revisar `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: Play solo lo admite si el ahorro de batería rompe la función principal. Alternativa más segura: abrir la lista con `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` y quitar el permiso.
 - [ ] Incluir en la app el texto de la licencia OFL de Manrope (en el repo ya está: `licencias/Manrope-OFL.txt`).
 - [ ] Revisar el contacto (ahora, los issues de GitHub) y la fecha en `privacidad.md` y `privacy.md`.
-- [ ] Capturas en inglés y capturas nuevas de la 2.0.
+- [x] Capturas de la 2.0 en inglés y español (1080x2160), icono 512x512 y gráfico 1024x500 en `fastlane/`.
 
 ## 1. Firma y etiqueta
 
@@ -72,7 +72,7 @@ Fuentes: [inclusión](https://f-droid.org/docs/Inclusion_How-To/), [formato de r
 - Cuenta de desarrollador (pago único [sin verificar: 25 USD]) y verificación de identidad.
 - Se sube el AAB. En la firma de apps de Play, elige **usar tu propia clave** para que la firma coincida con GitHub y F-Droid [sin verificar; no se puede cambiar después].
 - Nivel de API: se exige 36 o más; Step0 usa 37.
-- Ficha: textos de `fastlane/`, icono 512x512 y gráfico 1024x500 (**faltan**), de 2 a 8 capturas (las actuales, 540x1200, **no cumplen**: el lado largo no puede pasar del doble del corto).
+- Ficha: textos de `fastlane/`, icono 512x512, gráfico 1024x500 y 4 capturas de 1080x2160 por idioma, ya incluidos.
 - Política de privacidad: URL pública de `docs/privacy.md` en `main`, o GitHub Pages.
 
 ### Declaración de accesibilidad
