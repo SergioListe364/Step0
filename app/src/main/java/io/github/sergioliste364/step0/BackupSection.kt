@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.focus.FocusStore
@@ -32,6 +33,7 @@ import java.time.ZoneId
 @Composable
 fun BackupSection(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
     val gate = strictGate()
@@ -41,13 +43,13 @@ fun BackupSection(modifier: Modifier = Modifier) {
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
             val saved = runCatching { write(context, uri, exportBackup(context)) }.isSuccess
-            toast(context, if (saved) context.getString(R.string.backup_saved) else context.getString(R.string.backup_save_failed))
+            toast(context, if (saved) resources.getString(R.string.backup_saved) else resources.getString(R.string.backup_save_failed))
         }
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             pending = runCatching { read(context, uri) }.getOrNull()?.let(::decode)
-            if (pending == null) toast(context, context.getString(R.string.backup_not_step0))
+            if (pending == null) toast(context, resources.getString(R.string.backup_not_step0))
         }
     }
 
@@ -85,11 +87,11 @@ fun BackupSection(modifier: Modifier = Modifier) {
                             // Una sesión que no se puede cortar tampoco se corta cambiando su configuración.
                             val session = FocusStore.data(context).first().active(System.currentTimeMillis(), ZoneId.systemDefault())
                             if (session?.strict == true) {
-                                toast(context, context.getString(R.string.backup_wait_focus))
+                                toast(context, resources.getString(R.string.backup_wait_focus))
                                 return@launch
                             }
                             val done = runCatching { importBackup(context, values) }.isSuccess
-                            toast(context, if (done) context.getString(R.string.backup_restored) else context.getString(R.string.backup_restore_failed))
+                            toast(context, if (done) resources.getString(R.string.backup_restored) else resources.getString(R.string.backup_restore_failed))
                         }
                     }
                 },

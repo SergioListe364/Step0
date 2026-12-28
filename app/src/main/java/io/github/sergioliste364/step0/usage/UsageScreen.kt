@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -154,6 +155,7 @@ private fun dayName(date: LocalDate) = date.dayOfWeek.getDisplayName(TextStyle.F
 @Composable
 private fun DayBars(dates: List<LocalDate>, totals: List<Long>, chosen: LocalDate, onSelect: (Int) -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val colors = MaterialTheme.colorScheme
     val max = totals.max().coerceAtLeast(1L)
     Row(Modifier.fillMaxWidth().height(120.dp)) {
@@ -168,7 +170,7 @@ private fun DayBars(dates: List<LocalDate>, totals: List<Long>, chosen: LocalDat
                     .pressable(role = Role.Tab) { onSelect(i) }
                     .semantics {
                         selected = isChosen
-                        contentDescription = context.getString(R.string.usage_day_description, dayName(date), timeText(context, totals[i]))
+                        contentDescription = resources.getString(R.string.usage_day_description, dayName(date), timeText(context, totals[i]))
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
