@@ -142,14 +142,16 @@ fun HomeScreen(
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut(),
             ) {
-                if (missingPermission(state)) {
-                    AlertBanner(stringResource(R.string.home_alert_permission_title), stringResource(R.string.home_alert_permission_body), onFix)
-                } else {
-                    AlertBanner(
+                when {
+                    !state.accessibilityOn ->
+                        AlertBanner(stringResource(R.string.home_alert_permission_title), stringResource(R.string.home_alert_permission_body), onFix)
+                    state.serviceStuck -> AlertBanner(
                         stringResource(R.string.home_alert_stopped_title),
                         stringResource(R.string.home_alert_stopped_body),
                         { Permissions.openAccessibility(context) },
                     )
+                    else ->
+                        AlertBanner(stringResource(R.string.home_alert_permission_title), stringResource(R.string.home_alert_battery_body), onFix)
                 }
             }
             FocusCard(onOpenFocus, Modifier.enter(1))

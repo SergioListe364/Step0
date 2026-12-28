@@ -2,6 +2,7 @@
 <resources>
     <string name="home_alert_permission_title">Permission needed</string>
     <string name="home_alert_permission_body">Step0 can\'t block anything until you turn it on.</string>
+    <string name="home_alert_battery_body">Step0 is blocking, but Android may shut it down to save battery.</string>
     <string name="home_alert_stopped_title">Android stopped Step0</string>
     <string name="home_alert_stopped_body">In Accessibility, turn Step0 off and on again.</string>
     <string name="home_week_title">Your week</string>

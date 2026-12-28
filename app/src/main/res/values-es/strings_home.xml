@@ -2,6 +2,7 @@
 <resources>
     <string name="home_alert_permission_title">Falta un permiso</string>
     <string name="home_alert_permission_body">Step0 no puede bloquear nada hasta que lo actives.</string>
+    <string name="home_alert_battery_body">Step0 ya bloquea, pero Android puede cerrarla para ahorrar batería.</string>
     <string name="home_alert_stopped_title">Android ha parado Step0</string>
     <string name="home_alert_stopped_body">En Accesibilidad, apaga Step0 y vuelve a encenderlo.</string>
     <string name="home_week_title">Tu semana</string>
