@@ -2,6 +2,7 @@ package io.github.sergioliste364.step0
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -50,9 +51,23 @@ class MainActivity : ComponentActivity() {
     /** Con todo configurado, al salir de Step0 su tarjeta desaparece de recientes. */
     var removeOnLeave = false
 
+    /** Si es Step0 quien abre Ajustes o el selector de archivos, hay que poder volver. */
+    private var openedOther = false
+
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        openedOther = true
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        openedOther = false
+    }
+
     override fun onStop() {
         super.onStop()
-        if (removeOnLeave && !isChangingConfigurations) finishAndRemoveTask()
+        if (removeOnLeave && !openedOther && !isChangingConfigurations) finishAndRemoveTask()
     }
 }
 

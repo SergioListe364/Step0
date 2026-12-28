@@ -145,6 +145,8 @@ object FocusStore {
             addAll(keyboards)
             addAll(handlers(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)))
             addAll(handlers(Intent(AlarmClock.ACTION_SHOW_ALARMS)))
+            // El selector de archivos: abierto desde Step0, bloquearlo taparía también Step0.
+            addAll(handlers(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")))
         }
     }
 
