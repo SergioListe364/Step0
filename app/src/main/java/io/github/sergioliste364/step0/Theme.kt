@@ -41,22 +41,22 @@ private val LightHero = HeroColors(
     surface = Color(0xFFDCE7DA),
     raised = Color(0xFFEDF3EB),
     content = Color(0xFF213A2A),
-    muted = Color(0xFF55695A),
+    muted = Color(0xFF4C5F51),
     line = Color(0x14213A2A),
     accent = Color(0xFF4E7A5C),
     onAccent = Color.White,
-    warm = Color(0xFFF2C9A8),
+    warm = Color(0x73F2C9A8),
 )
 
 private val DarkHero = HeroColors(
     surface = Color(0xFF2E3A31),
     raised = Color(0xFF38463B),
     content = Color(0xFFE9EFE6),
-    muted = Color(0xFFA9B8AB),
+    muted = Color(0xFFBAC8BC),
     line = Color(0x14FFFFFF),
     accent = Color(0xFFA8CCAF),
     onAccent = Color(0xFF1D3324),
-    warm = Color(0xFFD9A98A),
+    warm = Color(0x33D9A98A),
 )
 
 val Ink: HeroColors
@@ -64,7 +64,7 @@ val Ink: HeroColors
 
 // Claro y cálido: crema, salvia y un toque melocotón. Nada de negro puro ni neón.
 private val Light = lightColorScheme(
-    primary = Color(0xFF4E7A5C),
+    primary = Color(0xFF436B50),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFDCE7DA),
     onPrimaryContainer = Color(0xFF213A2A),
@@ -81,10 +81,10 @@ private val Light = lightColorScheme(
     surfaceContainerHigh = Color(0xFFEFE9DF),
     surfaceContainerHighest = Color(0xFFE5DDD0),
     surfaceVariant = Color(0xFFE5DDD0),
-    onSurfaceVariant = Color(0xFF736B60),
+    onSurfaceVariant = Color(0xFF686157),
     outline = Color(0xFF9A9185),
     outlineVariant = Color(0x172F2B26),
-    error = Color(0xFFBF5E44),
+    error = Color(0xFF9E472F),
     onError = Color.White,
     errorContainer = Color(0xFFF8E1D8),
     onErrorContainer = Color(0xFF5A2213),

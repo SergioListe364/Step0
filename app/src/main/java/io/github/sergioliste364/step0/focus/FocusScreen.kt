@@ -1,5 +1,13 @@
 package io.github.sergioliste364.step0.focus
 
+import java.time.format.TextStyle
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.heightIn
+import io.github.sergioliste364.step0.slimTarget
+import io.github.sergioliste364.step0.largeText
+import io.github.sergioliste364.step0.asHeading
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
@@ -223,7 +231,7 @@ private fun WorkedPanel(worked: Map<Long, Long>) {
     Panel {
         Row {
             listOf(stringResource(R.string.focus_worked_today) to todayMin, stringResource(R.string.focus_worked_week) to weekMin).forEach { (label, minutes) ->
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                     Text(durationText(minutes), style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
                     Text(label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
@@ -245,8 +253,8 @@ private fun ActiveSession(config: FocusConfig, session: Session, phase: Phase, n
         Modifier.fillMaxWidth().clip(CardShape).background(ink.surface).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(phaseTitle(session, phase), style = MaterialTheme.typography.titleMedium, color = ink.muted)
-        Text(countdown(phase.endMs - now), style = MaterialTheme.typography.displayMedium, color = ink.content)
+        Text(phaseTitle(session, phase), Modifier.asHeading(), style = MaterialTheme.typography.titleMedium, color = ink.muted)
+        Text(countdown(phase.endMs - now), style = if (largeText()) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displayMedium, color = ink.content)
         Spacer(Modifier.height(4.dp))
         ProgressBar(
             (now - phase.startMs).toFloat() / (phase.endMs - phase.startMs),
@@ -333,7 +341,7 @@ private fun StopSheet(onDismiss: () -> Unit, onStop: () -> Unit) {
         }
     }
     BottomSheet(onDismiss) {
-        Text(stringResource(R.string.focus_stop_title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        Text(stringResource(R.string.focus_stop_title), Modifier.asHeading(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
         Text(
             stringResource(R.string.focus_stop_body),
             style = MaterialTheme.typography.bodyLarge,
@@ -362,7 +370,7 @@ private fun Setup(data: FocusData, ready: Boolean, notificationsOn: Boolean, now
     val gate = strictGate()
 
     Column(Modifier.padding(horizontal = 4.dp)) {
-        Text(stringResource(R.string.focus_title), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
+        Text(stringResource(R.string.focus_title), Modifier.asHeading(), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
         Text(
             stringResource(R.string.focus_intro),
             style = MaterialTheme.typography.bodyMedium,
@@ -560,7 +568,7 @@ internal fun AppsSheet(title: String, selected: Set<String>, onDismiss: () -> Un
     }
     BottomSheet(onDismiss, scroll = false) {
         Column(Modifier.fillMaxHeight(0.88f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+            Text(title, Modifier.asHeading(), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
             SearchField(query, { query = it })
             val list = apps
             if (list == null) {
@@ -620,23 +628,34 @@ private fun ScheduleSheet(
                 if (isNew) stringResource(R.string.focus_new_schedule) else stringResource(R.string.focus_edit_schedule),
                 style = MaterialTheme.typography.titleLarge,
                 color = colors.onSurface,
+                modifier = Modifier.asHeading(),
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 DayOfWeek.entries.forEach { d ->
                     val on = d in days
+                    val dayName = d.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0])
                     Box(
                         Modifier
-                            .size(44.dp)
+                            .weight(1f)
+                            .slimTarget { 44.dp.roundToPx() }
+                            .heightIn(min = 48.dp)
                             .pressable(CircleShape, role = Role.Checkbox) { days = if (on) days - d else days + d }
-                            .semantics { selected = on }
-                            .background(if (on) colors.primary else colors.surfaceContainerHigh),
+                            .semantics {
+                                toggleableState = ToggleableState(on)
+                                contentDescription = dayName
+                            },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            dayLetter(d),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (on) colors.onPrimary else colors.onSurfaceVariant,
-                        )
+                        Box(
+                            Modifier.size(44.dp).clip(CircleShape).background(if (on) colors.primary else colors.surfaceContainerHigh),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                dayLetter(d),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (on) colors.onPrimary else colors.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
@@ -702,7 +721,7 @@ private fun ClockDialog(title: String, minutes: Int, onDismiss: () -> Unit, onPi
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+            Text(title, Modifier.fillMaxWidth().asHeading(), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
             Spacer(Modifier.height(16.dp))
             TimePicker(state)
             PrimaryButton(stringResource(R.string.focus_done), { onPick(state.hour * 60 + state.minute) }, Modifier.fillMaxWidth())

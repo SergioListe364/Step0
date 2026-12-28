@@ -1,5 +1,16 @@
 package io.github.sergioliste364.step0
 
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.layout.IntrinsicSize
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.LruCache
@@ -34,7 +45,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -108,8 +118,37 @@ import kotlinx.coroutines.withContext
 /** Muelle suave para casi todo: rápido al empezar, sin rebotes exagerados. */
 fun <T> softSpring() = spring<T>(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)
 
+/** El usuario ha quitado las animaciones en el sistema: sin esperas ni bucles. */
+@Composable
+fun animationsOff(): Boolean {
+    val resolver = LocalContext.current.contentResolver
+    return remember { android.provider.Settings.Global.getFloat(resolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+}
+
+/** Letra grande: algunas piezas necesitan otra colocación. */
+@Composable
+fun largeText(): Boolean = LocalDensity.current.fontScale > 1.3f
+
+/** Título de pantalla o de sección para TalkBack. */
+fun Modifier.asHeading(): Modifier = semantics { heading() }
+
+/**
+ * El contenido mide lo que necesite para tocarlo (48 dp), pero en la maquetación solo ocupa [visual]:
+ * el área táctil crece sin mover nada alrededor. Va antes de `heightIn(min = 48.dp)`.
+ */
+fun Modifier.slimTarget(visual: Density.() -> Int): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val height = minOf(placeable.height, visual())
+    layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }
+}
+
+/** Enlace de texto de una línea con 4 dp arriba y abajo. */
+fun Modifier.actionTarget(line: TextUnit): Modifier =
+    slimTarget { line.roundToPx() + 8.dp.roundToPx() }.heightIn(min = 48.dp)
+
 /** Entrada escalonada: sube y aparece. `index` marca el orden. */
 fun Modifier.enter(index: Int): Modifier = composed {
+    if (animationsOff()) return@composed Modifier
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay(index * 60L)
@@ -163,7 +202,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: @Composa
     Row(modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text.uppercase(),
-            Modifier.weight(1f),
+            Modifier.weight(1f).asHeading(),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -190,11 +229,11 @@ fun PrimaryButton(
             .graphicsLayer { this.alpha = alpha }
             .pressable(enabled = enabled, onClick = onClick)
             .background(container)
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = content)
+        Text(text, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge, color = content, textAlign = TextAlign.Center)
         if (glyph != null) GlyphIcon(glyph, content, size = 18.dp)
     }
 }
@@ -238,43 +277,44 @@ fun Segmented(
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
-    BoxWithConstraints(
+    val position by animateFloatAsState(selected.toFloat(), softSpring(), label = "indicador")
+    Row(
         modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(IntrinsicSize.Min)
             .clip(CardShape)
             .background(colors.surfaceContainerHigh)
-            .padding(4.dp),
+            .padding(horizontal = 4.dp)
+            .drawBehind {
+                val tab = size.width / labels.size
+                val inset = 4.dp.toPx()
+                drawRoundRect(
+                    colors.surfaceContainerLowest,
+                    Offset(position * tab, inset),
+                    Size(tab, size.height - 2 * inset),
+                    CornerRadius((Radius - 4.dp).toPx()),
+                )
+            },
     ) {
-        val tab = maxWidth / labels.size
-        val x by animateDpAsState(tab * selected, softSpring(), label = "indicador")
-        Box(
-            Modifier
-                .offset(x = x)
-                .width(tab)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(Radius - 4.dp))
-                .background(colors.surfaceContainerLowest),
-        )
-        Row(Modifier.fillMaxSize()) {
-            labels.forEachIndexed { i, label ->
-                val color by animateColorAsState(if (i == selected) colors.onSurface else colors.onSurfaceVariant, label = "color")
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .pressable(RoundedCornerShape(Radius - 4.dp), role = Role.Tab) {
-                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            onSelect(i)
-                        }
-                        .semantics { this.selected = i == selected },
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(label, style = MaterialTheme.typography.labelMedium, color = color)
-                    counts.getOrNull(i)?.takeIf { it > 0 }?.let {
-                        Text(" $it", style = MaterialTheme.typography.labelMedium, color = colors.primary)
+        labels.forEachIndexed { i, label ->
+            val color by animateColorAsState(if (i == selected) colors.onSurface else colors.onSurfaceVariant, label = "color")
+            Row(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .heightIn(min = 48.dp)
+                    .pressable(RoundedCornerShape(Radius - 4.dp), role = Role.Tab) {
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onSelect(i)
                     }
+                    .semantics { this.selected = i == selected }
+                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelMedium, color = color, textAlign = TextAlign.Center)
+                counts.getOrNull(i)?.takeIf { it > 0 }?.let {
+                    Text(" $it", style = MaterialTheme.typography.labelMedium, color = colors.primary)
                 }
             }
         }
@@ -343,26 +383,35 @@ fun Toggle(checked: Boolean, label: String, onCheckedChange: (Boolean) -> Unit, 
     val thumb by animateColorAsState(if (checked) colors.onPrimary else colors.outline, label = "botón")
     val x by animateDpAsState(if (checked) 20.dp else 0.dp, spring(dampingRatio = 0.6f, stiffness = 500f), label = "posición")
     val grow by animateDpAsState(if (checked) 24.dp else 18.dp, softSpring(), label = "tamaño")
+    val source = remember { MutableInteractionSource() }
     Box(
         modifier
-            .size(width = 52.dp, height = 32.dp)
+            .slimTarget { 32.dp.roundToPx() }
+            .size(width = 52.dp, height = 48.dp)
             .semantics { contentDescription = label }
-            .clip(CircleShape)
-            .background(track)
-            .toggleable(checked, role = Role.Switch) {
+            .toggleable(checked, source, indication = null, role = Role.Switch) {
                 haptics.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
                 onCheckedChange(it)
-            }
-            .padding(4.dp),
-        contentAlignment = Alignment.CenterStart,
+            },
+        contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
-                .offset(x = x + (24.dp - grow) / 2)
-                .size(grow)
+                .size(width = 52.dp, height = 32.dp)
                 .clip(CircleShape)
-                .background(thumb),
-        )
+                .background(track)
+                .indication(source, ripple())
+                .padding(4.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(
+                Modifier
+                    .offset(x = x + (24.dp - grow) / 2)
+                    .size(grow)
+                    .clip(CircleShape)
+                    .background(thumb),
+            )
+        }
     }
 }
 
@@ -378,13 +427,15 @@ fun RollingNumber(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    var shown by remember { mutableIntStateOf(0) }
+    val still = animationsOff()
+    var shown by remember { mutableIntStateOf(if (still) value else 0) }
     LaunchedEffect(value) {
-        delay(120)
+        if (!still) delay(120)
         shown = value
     }
     val text = shown.toString()
-    Row(modifier) {
+    // Un solo valor para TalkBack, no dígito a dígito.
+    Row(modifier.clearAndSetSemantics { this.text = AnnotatedString(value.toString()) }) {
         text.forEachIndexed { i, ch ->
             // Clave por posición desde la derecha: unidades con unidades, decenas con decenas.
             key(text.length - i) {
@@ -422,11 +473,12 @@ fun ProgressRings(
     gap: Dp = 6.dp,
     overColor: Color = MaterialTheme.colorScheme.error,
 ) {
+    val still = animationsOff()
     val animated = values.mapIndexed { i, target ->
         key(i) {
             val anim = remember { Animatable(0f) }
             LaunchedEffect(target) {
-                delay(150L + i * 120L)
+                if (!still) delay(150L + i * 120L)
                 anim.animateTo(target.coerceAtLeast(0f), tween(1100, easing = FastOutSlowInEasing))
             }
             anim.value
@@ -452,8 +504,9 @@ fun ProgressRings(
 @Composable
 fun ProgressBar(value: Float, color: Color, track: Color, modifier: Modifier = Modifier) {
     val anim = remember { Animatable(0f) }
+    val still = animationsOff()
     LaunchedEffect(value) {
-        delay(200)
+        if (!still) delay(200)
         anim.animateTo(value.coerceIn(0f, 1f), tween(900, easing = FastOutSlowInEasing))
     }
     Canvas(modifier.fillMaxWidth().height(6.dp)) {
@@ -514,6 +567,7 @@ fun AppIcon(pkg: String, label: String, size: Dp = 40.dp, modifier: Modifier = M
             ) {
                 Text(
                     label.take(1).uppercase(),
+                    Modifier.clearAndSetSemantics {},
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -1,5 +1,6 @@
 package io.github.sergioliste364.step0
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -82,7 +83,7 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
             // En horizontal no cabe: ahí importan el texto y los botones.
-            if (height >= 340.dp) Breathing(pkg, label, Modifier.padding(bottom = 24.dp))
+            if (height >= 340.dp * LocalDensity.current.fontScale) Breathing(pkg, label, Modifier.padding(bottom = 24.dp))
             Text(
                 stringResource(
                     when (kind) {
@@ -96,6 +97,7 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
                     },
                 ),
                 style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.asHeading(),
                 color = ink.content,
                 textAlign = TextAlign.Center,
             )
@@ -153,8 +155,11 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
 private fun Breathing(pkg: String, label: String, modifier: Modifier = Modifier) {
     val ink = Ink
     val breath = remember { Animatable(0f) }
+    val still = animationsOff()
     LaunchedEffect(Unit) {
-        while (true) {
+        // Sin animaciones, el bucle parpadearía: se queda quieto a media respiración.
+        if (still) breath.snapTo(0.5f)
+        while (!still) {
             breath.animateTo(1f, tween(BREATH_MS, easing = FastOutSlowInEasing))
             breath.animateTo(0f, tween(BREATH_MS, easing = FastOutSlowInEasing))
         }

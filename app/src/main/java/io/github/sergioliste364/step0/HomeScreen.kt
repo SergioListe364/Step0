@@ -1,5 +1,13 @@
 package io.github.sergioliste364.step0
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.FlowRow
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
@@ -68,6 +76,7 @@ import io.github.sergioliste364.step0.limits.DailyUsage
 import io.github.sergioliste364.step0.life.weekReport
 import io.github.sergioliste364.step0.onboarding.PermState
 import io.github.sergioliste364.step0.onboarding.Permissions
+import io.github.sergioliste364.step0.onboarding.openPrivacyPolicy
 import io.github.sergioliste364.step0.onboarding.missingPermission
 import io.github.sergioliste364.step0.vertical.BlockedApp
 import io.github.sergioliste364.step0.vertical.Diagnosis
@@ -114,6 +123,9 @@ fun HomeScreen(
         appRules.filterValues { it == BLOCKED }.keys.map { it to appLabel(context, it) }.sortedBy { it.second.lowercase() }
     }
 
+    // El hueco de abajo crece con el botón fijo (letra grande).
+    var actionHeight by remember { mutableIntStateOf(0) }
+    val bottomSpace = maxOf(120.dp, with(LocalDensity.current) { actionHeight.toDp() })
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(
             Modifier
@@ -121,7 +133,7 @@ fun HomeScreen(
                 .verticalScroll(rememberScrollState())
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 120.dp),
+                .padding(top = 8.dp, bottom = bottomSpace),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Header(state.accessibilityOn && !state.serviceStuck, Modifier.enter(0))
@@ -174,22 +186,27 @@ fun HomeScreen(
             BackupSection(Modifier.enter(6))
             PrivacyNote(Modifier.enter(6))
         }
-        BottomAction(onOpenApps, Modifier.align(Alignment.BottomCenter))
+        BottomAction(onOpenApps, Modifier.align(Alignment.BottomCenter).onSizeChanged { actionHeight = it.height })
     }
 }
 
 @Composable
 private fun Header(active: Boolean, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+    // Con letra grande la píldora pasa debajo del titular.
+    FlowRow(
+        modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.align(Alignment.CenterVertically)) {
             Text(
                 stringResource(greeting(LocalTime.now().hour)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(stringResource(R.string.home_headline), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+            Text(stringResource(R.string.home_headline), Modifier.asHeading(), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
         }
-        StatusPill(active)
+        Box(Modifier.align(Alignment.CenterVertically)) { StatusPill(active) }
     }
 }
 
@@ -272,7 +289,7 @@ private fun HeroCard(timers: List<Timer>, filters: Int, blocked: Int, modifier: 
             .padding(24.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                 val total = shownTimers.isNotEmpty()
                 Text(
                     if (total) stringResource(R.string.home_used_today) else stringResource(R.string.home_active_protections),
@@ -306,7 +323,8 @@ private fun HeroCard(timers: List<Timer>, filters: Int, blocked: Int, modifier: 
                     color = ink.muted,
                 )
             }
-            Box(contentAlignment = Alignment.Center) {
+            // Los anillos solo adornan: con letra grande dejan el sitio al número.
+            if (!largeText()) Box(contentAlignment = Alignment.Center) {
                 ProgressRings(
                     values = if (shownTimers.isNotEmpty()) shownTimers.map { it.fraction }
                     else listOf(filters / BlockedApp.entries.size.toFloat()),
@@ -326,7 +344,7 @@ private fun HeroCard(timers: List<Timer>, filters: Int, blocked: Int, modifier: 
             Spacer(Modifier.height(16.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 shownTimers.forEachIndexed { i, t ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(if (t.fraction > 1f) MaterialTheme.colorScheme.error else ringColors[i]))
                         Spacer(Modifier.width(10.dp))
                         Text(
@@ -347,24 +365,30 @@ private fun HeroCard(timers: List<Timer>, filters: Int, blocked: Int, modifier: 
 
 @Composable
 private fun StatsRow(filters: Int, blocked: Int, limited: Int, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        StatTile(Glyph.PHONE, filters, stringResource(R.string.home_stat_filters), Modifier.weight(1f))
-        StatTile(Glyph.LOCK, blocked, stringResource(R.string.home_stat_blocked), Modifier.weight(1f))
-        StatTile(Glyph.TIMER, limited, stringResource(R.string.home_stat_limited), Modifier.weight(1f))
+    val tiles: @Composable (Modifier) -> Unit = { each ->
+        StatTile(Glyph.PHONE, filters, stringResource(R.string.home_stat_filters), each)
+        StatTile(Glyph.LOCK, blocked, stringResource(R.string.home_stat_blocked), each)
+        StatTile(Glyph.TIMER, limited, stringResource(R.string.home_stat_limited), each)
+    }
+    // Con letra grande las etiquetas no caben en tres columnas.
+    if (largeText()) {
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) { tiles(Modifier) }
+    } else {
+        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { tiles(Modifier.weight(1f)) }
     }
 }
 
 @Composable
 private fun StatTile(glyph: Glyph, value: Int, label: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Panel(modifier, padding = 16.dp) {
+    Panel(modifier.semantics(mergeDescendants = true) {}, padding = 16.dp) {
         Box(
             Modifier.size(32.dp).clip(CircleShape).background(colors.primaryContainer),
             contentAlignment = Alignment.Center,
         ) { GlyphIcon(glyph, colors.onPrimaryContainer, size = 16.dp) }
         Spacer(Modifier.height(12.dp))
         RollingNumber(value, MaterialTheme.typography.headlineSmall, colors.onSurface)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }
 }
 
@@ -441,6 +465,7 @@ private fun DiagnosisAction() {
             if (report == null) stringResource(R.string.home_diag_title) else stringResource(R.string.home_diag_ready),
             style = MaterialTheme.typography.titleLarge,
             color = colors.onSurface,
+            modifier = Modifier.asHeading(),
         )
         Text(
             if (report == null) {
@@ -451,6 +476,9 @@ private fun DiagnosisAction() {
             style = MaterialTheme.typography.bodyLarge,
             color = colors.onSurfaceVariant,
         )
+        if (!Settings.isServiceEnabled(context) && Permissions.advancedProtectionOn(context)) {
+            Text(stringResource(R.string.onb_advanced_protection), style = MaterialTheme.typography.bodyLarge, color = colors.error)
+        }
         if (report == null) {
             PrimaryButton(stringResource(R.string.home_diag_start), { Diagnosis.start(); open = false }, Modifier.fillMaxWidth())
         } else {
@@ -477,7 +505,7 @@ private fun DiagnosisAction() {
 @Composable
 private fun ReelsModeSheet(current: ReelsMode, onDismiss: () -> Unit, onSelect: (ReelsMode) -> Unit) {
     BottomSheet(onDismiss) {
-        Text(stringResource(R.string.home_reels_title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        Text(stringResource(R.string.home_reels_title), Modifier.asHeading(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ReelsMode.entries.forEach { OptionRow(stringResource(it.label), stringResource(it.explain), it == current, { onSelect(it) }) }
         }
@@ -503,10 +531,10 @@ private fun TimersPanel(timers: List<Timer>, onOpenApps: () -> Unit, modifier: M
                 AppIcon(t.pkg, t.label, 40.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(
                             t.label,
-                            Modifier.weight(1f),
+                            Modifier.padding(end = 8.dp),
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.onSurface,
                             maxLines = 1,
@@ -591,7 +619,7 @@ fun EmptyState(glyph: Glyph, title: String, body: String, action: String, onActi
                 Text(body, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
                 Row(
-                    Modifier.pressable(CircleShape, onClick = onAction).padding(vertical = 4.dp),
+                    Modifier.actionTarget(20.sp).pressable(CircleShape, onClick = onAction).padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -614,9 +642,12 @@ private fun PrivacyNote(modifier: Modifier = Modifier) {
         GlyphIcon(Glyph.SHIELD, colors.onSurfaceVariant, size = 16.dp)
         Text(
             stringResource(R.string.home_privacy),
+            Modifier.weight(1f),
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
         )
+        val context = LocalContext.current
+        TextAction(stringResource(R.string.consent_privacy)) { openPrivacyPolicy(context) }
     }
 }
 
@@ -624,7 +655,7 @@ private fun PrivacyNote(modifier: Modifier = Modifier) {
 internal fun TextAction(text: String, onClick: () -> Unit) {
     Text(
         text,
-        Modifier.pressable(CircleShape, onClick = onClick).padding(horizontal = 8.dp, vertical = 4.dp),
+        Modifier.actionTarget(16.sp).widthIn(min = 48.dp).pressable(CircleShape, onClick = onClick).wrapContentSize().padding(horizontal = 8.dp, vertical = 4.dp),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.primary,
     )

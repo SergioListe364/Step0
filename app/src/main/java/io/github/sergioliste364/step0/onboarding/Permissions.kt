@@ -8,11 +8,19 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.security.advancedprotection.AdvancedProtectionManager
 import android.provider.Settings as AndroidSettings
 import androidx.annotation.StringRes
 import io.github.sergioliste364.step0.R
 import io.github.sergioliste364.step0.Settings
 import io.github.sergioliste364.step0.vertical.VerticalContentBlockerService
+
+/** Abre la política de privacidad en el navegador; si no hay ninguno, no hace nada. */
+fun openPrivacyPolicy(context: Context) {
+    val file = if (context.resources.configuration.locales[0].language == "es") "privacidad.md" else "privacy.md"
+    val url = Uri.parse("https://github.com/SergioListe364/Step0/blob/main/docs/$file")
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
 
 /** Comprobaciones y accesos directos a los ajustes del sistema. */
 object Permissions {
@@ -89,8 +97,33 @@ object Permissions {
         Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
     )
 
-    /** Intenta abrir los ajustes de accesibilidad con Step0 resaltado. */
+    /**
+     * Antes de ir a los ajustes de accesibilidad, Google Play exige un aviso con consentimiento:
+     * mientras no se haya aceptado (o si Protección Avanzada impide activarla) sale [AccessibilityConsentActivity].
+     */
     fun openAccessibility(context: Context) {
+        val blocked = !Settings.isServiceEnabled(context) && advancedProtectionOn(context)
+        if (consent(context).getBoolean(ACCEPTED, false) && !blocked) openAccessibilitySettings(context)
+        else context.open(Intent(context, AccessibilityConsentActivity::class.java))
+    }
+
+    fun acceptAccessibility(context: Context) {
+        consent(context).edit().putBoolean(ACCEPTED, true).apply()
+        openAccessibilitySettings(context)
+    }
+
+    private fun consent(context: Context) = context.getSharedPreferences("consent", Context.MODE_PRIVATE)
+
+    private const val ACCEPTED = "accessibility_accepted"
+
+    /** Protección Avanzada (Android 16+). En Android 17 impide usar la accesibilidad a apps como Step0. */
+    fun advancedProtectionOn(context: Context): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && runCatching {
+            context.getSystemService(AdvancedProtectionManager::class.java).isAdvancedProtectionEnabled
+        }.getOrDefault(false)
+
+    /** Intenta abrir los ajustes de accesibilidad con Step0 resaltado. */
+    private fun openAccessibilitySettings(context: Context) {
         val component = ComponentName(context, VerticalContentBlockerService::class.java).flattenToString()
         val intent = Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS)
             .putExtra(":settings:fragment_args_key", component)

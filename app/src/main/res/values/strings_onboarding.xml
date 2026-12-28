@@ -19,7 +19,7 @@
     <string name="onb_accessibility_step1">Tap \"Open accessibility\".</string>
     <string name="onb_accessibility_step2">Tap \"Step0\" (it\'s sometimes under \"Installed apps\" or \"Downloaded apps\").</string>
     <string name="onb_accessibility_step3">Turn on the switch and accept.</string>
-    <string name="onb_accessibility_note">Step0 doesn\'t read your messages or save what\'s on screen. In the browser it only looks at the page address.</string>
+    <string name="onb_accessibility_note">Step0 doesn\'t read your messages or save what\'s on screen. In the browser it only looks at the page address and whether the Shorts player is there.</string>
     <string name="onb_open_accessibility">Open accessibility</string>
     <string name="onb_battery_title">Keep Android from shutting it down</string>
     <string name="onb_battery_body">One tap and done. Without this, Android soon closes Step0 to save battery and blocking stops working. Step0 uses hardly any: it only acts when you open the apps you choose.</string>
@@ -58,4 +58,12 @@
     <string name="onb_later">Later</string>
     <string name="onb_continue">Continue</string>
     <string name="onb_done_chip">Done</string>
+    <string name="consent_title">Before you turn on accessibility</string>
+    <string name="consent_api">Step0 uses Android\'s accessibility API (AccessibilityService).</string>
+    <string name="consent_reads">What it reads: which app is in front. Only in Instagram, YouTube, TikTok, Facebook and Snapchat, what is on screen (names, types, sizes and labels of its elements) to recognize short videos. In Chrome, Brave, Edge, Firefox and Samsung Internet, the web address and whether the YouTube Shorts player is on the page.</string>
+    <string name="consent_why">What for: to get you out of short videos (by going back or to your home screen, or switching Instagram to its home tab), to block or pause the apps you choose and to count how long you use them.</string>
+    <string name="consent_data">What it reads is not saved and does not leave your phone: Step0 has no Internet access. Only your settings and counters (time, opens and stops) are saved, on your phone. A bug report is made only if you ask for it, and you decide whether to share it.</string>
+    <string name="consent_privacy">Privacy policy</string>
+    <string name="consent_accept">Accept and open settings</string>
+    <string name="onb_advanced_protection">Advanced Protection is on, so Android doesn\'t let you turn on Step0. It\'s your choice whether to keep it: turning it off makes your phone less secure.</string>
 </resources>

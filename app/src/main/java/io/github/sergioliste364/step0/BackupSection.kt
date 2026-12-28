@@ -69,7 +69,7 @@ fun BackupSection(modifier: Modifier = Modifier) {
 
     pending?.let { values ->
         BottomSheet({ pending = null }) {
-            Text(stringResource(R.string.backup_restore), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+            Text(stringResource(R.string.backup_restore), Modifier.asHeading(), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
             Text(
                 stringResource(R.string.backup_replace_explain),
                 style = MaterialTheme.typography.bodyLarge,

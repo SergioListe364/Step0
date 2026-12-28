@@ -162,7 +162,9 @@ fun OnboardingScreen(
                 R.string.onb_accessibility_step2,
                 R.string.onb_accessibility_step3,
             ),
-            note = R.string.onb_accessibility_note,
+            // Este paso solo se ve con la accesibilidad apagada.
+            note = if (Permissions.advancedProtectionOn(context)) R.string.onb_advanced_protection
+            else R.string.onb_accessibility_note,
             action = R.string.onb_open_accessibility,
             onAction = { Permissions.openAccessibility(context) },
             canSkip = true,

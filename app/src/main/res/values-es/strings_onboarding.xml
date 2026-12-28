@@ -19,7 +19,7 @@
     <string name="onb_accessibility_step1">Pulsa \"Abrir accesibilidad\".</string>
     <string name="onb_accessibility_step2">Toca \"Step0\" (a veces está en \"Apps instaladas\" o \"Servicios descargados\").</string>
     <string name="onb_accessibility_step3">Activa el interruptor y acepta.</string>
-    <string name="onb_accessibility_note">Step0 no lee tus mensajes ni guarda lo que hay en pantalla. En el navegador solo mira la dirección de la página.</string>
+    <string name="onb_accessibility_note">Step0 no lee tus mensajes ni guarda lo que hay en pantalla. En el navegador solo mira la dirección de la página y si está el reproductor de Shorts.</string>
     <string name="onb_open_accessibility">Abrir accesibilidad</string>
     <string name="onb_battery_title">Que Android no la apague</string>
     <string name="onb_battery_body">Un toque y listo. Sin esto, Android cierra Step0 al rato para ahorrar batería y el bloqueo deja de funcionar. Step0 casi no gasta: solo actúa cuando abres las apps que eliges.</string>
@@ -58,4 +58,12 @@
     <string name="onb_later">Más tarde</string>
     <string name="onb_continue">Seguir</string>
     <string name="onb_done_chip">Hecho</string>
+    <string name="consent_title">Antes de activar la accesibilidad</string>
+    <string name="consent_api">Step0 usa la API de accesibilidad de Android (AccessibilityService).</string>
+    <string name="consent_reads">Qué lee: qué app está delante. Solo en Instagram, YouTube, TikTok, Facebook y Snapchat, lo que hay en pantalla (nombres, tipos, tamaños y etiquetas de sus elementos) para reconocer vídeos cortos. En Chrome, Brave, Edge, Firefox y Samsung Internet, la dirección web y si en la página está el reproductor de YouTube Shorts.</string>
+    <string name="consent_why">Para qué: para sacarte de los vídeos cortos (volviendo atrás o al inicio, o pasando Instagram a su pestaña de inicio), bloquear o pausar las apps que elijas y contar cuánto las usas.</string>
+    <string name="consent_data">Lo que lee no se guarda ni sale de tu móvil: Step0 no tiene acceso a Internet. Solo se guardan, en el móvil, tus ajustes y contadores (tiempo, aperturas y paradas). El informe de fallos se hace solo si lo pides, y tú decides si lo compartes.</string>
+    <string name="consent_privacy">Política de privacidad</string>
+    <string name="consent_accept">Aceptar y abrir ajustes</string>
+    <string name="onb_advanced_protection">Tienes activada la Protección Avanzada y Android no deja activar Step0 con ella. Tú decides si la mantienes: desactivarla reduce la seguridad de tu móvil.</string>
 </resources>

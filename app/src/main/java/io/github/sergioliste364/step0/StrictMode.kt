@@ -96,6 +96,7 @@ private fun StrictSheet(strict: Strict, onDismiss: () -> Unit) {
             },
             style = MaterialTheme.typography.titleLarge,
             color = colors.onSurface,
+            modifier = Modifier.asHeading(),
         )
         Text(
             when (phase) {

@@ -1,5 +1,11 @@
 package io.github.sergioliste364.step0
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.FlowRow
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings as AndroidSettings
@@ -90,7 +96,7 @@ fun ScreenTimeCalculator(
             Spacer(Modifier.height(8.dp))
             IconButton(Glyph.BACK, stringResource(R.string.life_back), onBack, Modifier.enter(0))
             Column(Modifier.padding(horizontal = 4.dp).enter(1), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.life_calc_title), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
+                Text(stringResource(R.string.life_calc_title), Modifier.asHeading(), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
                 Text(
                     stringResource(R.string.life_calc_intro),
                     style = MaterialTheme.typography.bodyLarge,
@@ -100,14 +106,24 @@ fun ScreenTimeCalculator(
 
             Panel(Modifier.enter(2)) {
                 Text(stringResource(R.string.life_per_day), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                Row(verticalAlignment = Alignment.Bottom) {
-                    RollingNumber(minutes / 60, MaterialTheme.typography.displayMedium, colors.onSurface)
-                    Text(" h ", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
-                    RollingNumber(minutes % 60, MaterialTheme.typography.displayMedium, colors.onSurface)
-                    Text(" min", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
+                // Con letra grande, los minutos bajan a otra línea.
+                FlowRow(Modifier.semantics(mergeDescendants = true) {}) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        RollingNumber(minutes / 60, MaterialTheme.typography.displayMedium, colors.onSurface)
+                        Text(" h ", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
+                    }
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        RollingNumber(minutes % 60, MaterialTheme.typography.displayMedium, colors.onSurface)
+                        Text(" min", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
+                val perDay = stringResource(R.string.life_per_day)
                 Slider(
+                    modifier = Modifier.semantics {
+                        contentDescription = perDay
+                        stateDescription = formatDuration(minutes)
+                    },
                     value = minutes.toFloat(),
                     onValueChange = {
                         val v = (Math.round(it / 15f) * 15).coerceIn(15, 12 * 60)
@@ -126,7 +142,7 @@ fun ScreenTimeCalculator(
                     ),
                 )
                 Row(
-                    Modifier.pressable(CircleShape) { openWellbeing(context) }.padding(vertical = 4.dp),
+                    Modifier.actionTarget(20.sp).pressable(CircleShape) { openWellbeing(context) }.padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -146,9 +162,9 @@ fun ScreenTimeCalculator(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(stringResource(R.string.life_per_year), style = MaterialTheme.typography.labelMedium, color = ink.muted)
-                Row(verticalAlignment = Alignment.Bottom) {
-                    RollingNumber(cost.hoursPerYear, MaterialTheme.typography.displayMedium, ink.content)
-                    Text(" " + pluralStringResource(R.plurals.life_hours_unit, cost.hoursPerYear), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge, color = ink.muted)
+                FlowRow(Modifier.semantics(mergeDescendants = true) {}) {
+                    RollingNumber(cost.hoursPerYear, MaterialTheme.typography.displayMedium, ink.content, Modifier.align(Alignment.Bottom))
+                    Text(" " + pluralStringResource(R.plurals.life_hours_unit, cost.hoursPerYear), Modifier.align(Alignment.Bottom).padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge, color = ink.muted)
                 }
                 Text(
                     pluralStringResource(R.plurals.life_full_days, cost.daysPerYear, cost.daysPerYear),
@@ -183,7 +199,7 @@ fun ScreenTimeCalculator(
 @Composable
 private fun Fact(value: String, label: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Panel(modifier, padding = 16.dp) {
+    Panel(modifier.semantics(mergeDescendants = true) {}, padding = 16.dp) {
         Text(value, style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
         Text(label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }
@@ -205,7 +221,7 @@ fun WeekReportPanel(report: WeekReport, dailyScreenMinutes: Int?, onCalculator: 
     Panel(modifier) {
         Text(stringResource(R.string.life_saved_title), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
         Spacer(Modifier.height(4.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Bottom) {
             if (report.savedMinutes >= 60) {
                 RollingNumber(report.savedMinutes / 60, MaterialTheme.typography.displaySmall, colors.onSurface)
                 Text(" h ", Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
@@ -234,17 +250,12 @@ fun WeekReportPanel(report: WeekReport, dailyScreenMinutes: Int?, onCalculator: 
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
             )
-            Text(
-                stringResource(if (dailyScreenMinutes == null) R.string.life_calc_year else R.string.life_my_year),
-                Modifier.pressable(CircleShape, onClick = onCalculator).padding(horizontal = 8.dp, vertical = 4.dp),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.primary,
-            )
+            TextAction(stringResource(if (dailyScreenMinutes == null) R.string.life_calc_year else R.string.life_my_year), onCalculator)
         }
         Text(
             stringResource(R.string.life_estimate, MINUTES_PER_STOP),
             style = MaterialTheme.typography.bodySmall,
-            color = colors.outline,
+            color = colors.onSurfaceVariant,
         )
     }
 }
@@ -256,13 +267,14 @@ private fun WeekBars(stopsPerDay: List<Int?>) {
     val todayIndex = stopsPerDay.indexOfLast { it != null }
     val locale = LocalConfiguration.current.locales[0]
     val weekdays = DayOfWeek.entries.map { it.getDisplayName(TextStyle.NARROW_STANDALONE, locale) }
+    val still = animationsOff()
     Row(Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         stopsPerDay.forEachIndexed { i, v ->
             key(i) {
                 val target = (v ?: 0) / max.toFloat()
                 val grow = remember { Animatable(0f) }
                 LaunchedEffect(target) {
-                    delay(200L + i * 50L)
+                    if (!still) delay(200L + i * 50L)
                     grow.animateTo(target, tween(700, easing = FastOutSlowInEasing))
                 }
                 val bar = when {
@@ -271,7 +283,14 @@ private fun WeekBars(stopsPerDay: List<Int?>) {
                     else -> colors.primary.copy(alpha = 0.45f)
                 }
                 val track = colors.surfaceContainerHigh
-                Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                // Los días que aún no han llegado no se leen.
+                val description = v?.let {
+                    pluralStringResource(R.plurals.life_bar_description, it, DayOfWeek.entries[i].getDisplayName(TextStyle.FULL, locale), it)
+                }
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().clearAndSetSemantics { if (description != null) contentDescription = description },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     Canvas(Modifier.weight(1f).width(20.dp)) {
                         val r = CornerRadius(size.width / 2)
                         drawRoundRect(track, cornerRadius = r)

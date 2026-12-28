@@ -1,5 +1,8 @@
 package io.github.sergioliste364.step0
 
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -114,7 +117,7 @@ fun AppsScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             IconButton(Glyph.BACK, stringResource(R.string.apps_back), onBack)
             Column(Modifier.padding(horizontal = 4.dp)) {
-                Text(stringResource(R.string.apps_title), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
+                Text(stringResource(R.string.apps_title), Modifier.asHeading(), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
                 Text(
                     stringResource(R.string.apps_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
@@ -174,19 +177,16 @@ fun SearchField(query: String, onChange: (String) -> Unit, placeholder: String =
     Row(
         Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .heightIn(min = 52.dp)
             .clip(CardShape)
             .background(colors.surfaceContainer)
             .border(1.dp, colors.outlineVariant, CardShape)
-            .padding(start = 16.dp, end = 6.dp),
+            .padding(start = 16.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GlyphIcon(glyph, colors.onSurfaceVariant, size = 20.dp)
         Spacer(Modifier.width(12.dp))
         Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) {
-                Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
-            }
             BasicTextField(
                 value = query,
                 onValueChange = onChange,
@@ -197,11 +197,20 @@ fun SearchField(query: String, onChange: (String) -> Unit, placeholder: String =
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions { focus.clearFocus() },
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = placeholder },
+                // Toda la franja de 48 dp pone el cursor, no solo la línea de texto.
+                decorationBox = { field ->
+                    Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) {
+                            Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+                        }
+                        field()
+                    }
+                },
             )
         }
         AnimatedVisibility(query.isNotEmpty(), enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
             Box(
-                Modifier.size(40.dp).pressable(CircleShape) { onChange("") },
+                Modifier.size(48.dp).pressable(CircleShape) { onChange("") },
                 contentAlignment = Alignment.Center,
             ) { GlyphIcon(Glyph.CLOSE, colors.onSurfaceVariant, size = 16.dp, description = stringResource(R.string.apps_search_clear)) }
         }
@@ -225,7 +234,7 @@ private fun AppRow(app: AppInfo, rule: AppRule, onClick: () -> Unit, modifier: M
             Modifier.weight(1f),
             style = MaterialTheme.typography.titleSmall,
             color = colors.onSurface,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         AnimatedContent(rule, transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.8f)) togetherWith fadeOut() }, label = "regla") {
@@ -330,7 +339,7 @@ private fun RuleSheet(app: AppInfo, old: AppRule, onSave: (AppRule) -> Unit) {
             AppIcon(app.pkg, app.label, 52.dp)
             Spacer(Modifier.width(16.dp))
             Column {
-                Text(app.label, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+                Text(app.label, Modifier.asHeading(), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
                 Text(stringResource(R.string.apps_how), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
         }
@@ -390,7 +399,7 @@ private fun RuleSheet(app: AppInfo, old: AppRule, onSave: (AppRule) -> Unit) {
                 StepButton(false, stringResource(R.string.apps_opens_less)) { opens = (opens - 1).coerceAtLeast(0) }
                 Text(
                     if (opens == 0) "–" else "$opens",
-                    Modifier.width(40.dp),
+                    Modifier.widthIn(min = 40.dp).semantics { if (opens == 0) hideFromAccessibility() },
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onSurface,
                     textAlign = TextAlign.Center,
@@ -462,8 +471,8 @@ fun MinutesPicker(
         Panel(color = colors.surfaceContainer) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StepButton(false, stringResource(R.string.apps_less)) { step(false) }
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    RollingNumber(minutes, MaterialTheme.typography.displayMedium, colors.onSurface)
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                    RollingNumber(minutes, if (largeText()) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium, colors.onSurface)
                     Text(caption, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
                 StepButton(true, stringResource(R.string.apps_more)) { step(true) }
@@ -477,13 +486,15 @@ fun MinutesPicker(
                 Box(
                     Modifier
                         .weight(1f)
-                        .height(40.dp)
+                        .slimTarget { 40.dp.roundToPx() }
+                        .heightIn(min = 48.dp)
                         .pressable(CircleShape, role = Role.RadioButton) { onChange(p) }
-                        .semantics { selected = on }
-                        .background(bg),
+                        .semantics { selected = on },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(if (p < 60) "$p" else "${p / 60} h", style = MaterialTheme.typography.labelMedium, color = fg)
+                    Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
+                        Text(if (p < 60) "$p" else "${p / 60} h", style = MaterialTheme.typography.labelMedium, color = fg)
+                    }
                 }
             }
         }

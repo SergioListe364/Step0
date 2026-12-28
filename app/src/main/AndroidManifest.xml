@@ -8,6 +8,9 @@
     <!-- Para la notificación del informe semanal (se pide con una pantalla que explica el porqué). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Para avisar si Protección Avanzada impide activar la accesibilidad (Android 16+). -->
+    <uses-permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_MODE" />
+
     <!-- Opcional: uso real por app. Se concede a mano en Ajustes y no se guarda nada. -->
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
@@ -36,6 +39,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Aviso y consentimiento antes de abrir los ajustes de accesibilidad. -->
+        <activity
+            android:name=".onboarding.AccessibilityConsentActivity"
+            android:exported="false" />
 
         <receiver
             android:name=".WeeklyReportReceiver"

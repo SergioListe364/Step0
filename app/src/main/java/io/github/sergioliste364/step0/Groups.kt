@@ -104,7 +104,7 @@ private fun GroupSheet(initial: Group, isNew: Boolean, onDismiss: () -> Unit, on
     val defaultName = stringResource(R.string.groups_default_name)
 
     BottomSheet(onDismiss) {
-        Text(if (isNew) stringResource(R.string.groups_sheet_new) else stringResource(R.string.groups_sheet_edit), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+        Text(if (isNew) stringResource(R.string.groups_sheet_new) else stringResource(R.string.groups_sheet_edit), Modifier.asHeading(), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
         SearchField(name, { name = it.take(30) }, placeholder = stringResource(R.string.groups_name_hint), glyph = Glyph.APPS)
         Row(
             Modifier.fillMaxWidth().pressable { picking = true }.padding(8.dp),

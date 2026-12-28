@@ -35,4 +35,8 @@
     <string name="life_notification_title">Tu semana con Step0</string>
     <string name="life_weekly_none">La semana pasada Step0 no tuvo que pararte ni una vez.</string>
     <string name="life_weekly_recovered">Recuperaste %1$s, una media de %2$s al día. La semana anterior: %3$s.</string>
+    <plurals name="life_bar_description">
+        <item quantity="one">%1$s: %2$d freno</item>
+        <item quantity="other">%1$s: %2$d frenos</item>
+    </plurals>
 </resources>

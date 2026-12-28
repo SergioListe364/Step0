@@ -1,5 +1,6 @@
 package io.github.sergioliste364.step0.usage
 
+import io.github.sergioliste364.step0.asHeading
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -80,7 +81,7 @@ fun UsageScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         IconButton(Glyph.BACK, stringResource(R.string.ui_back), onBack)
         Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.usage_title), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
+        Text(stringResource(R.string.usage_title), Modifier.padding(horizontal = 4.dp).asHeading(), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
         Spacer(Modifier.height(16.dp))
 
         val data = usage
@@ -105,6 +106,7 @@ fun UsageScreen(onBack: () -> Unit) {
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
                     Panel {
+                        Column(Modifier.semantics(mergeDescendants = true) {}) {
                         Text(
                             if (daysAgo == 0) stringResource(R.string.usage_today)
                             else stringResource(R.string.usage_day_title, dayName(day).replaceFirstChar { it.uppercase() }, day.dayOfMonth),
@@ -112,6 +114,7 @@ fun UsageScreen(onBack: () -> Unit) {
                             color = colors.onSurfaceVariant,
                         )
                         Text(timeText(context, totals[6 - daysAgo]), style = MaterialTheme.typography.headlineLarge, color = colors.onSurface)
+                        }
                         Spacer(Modifier.height(16.dp))
                         DayBars(dates, totals, day) { daysAgo = 6 - it }
                     }
