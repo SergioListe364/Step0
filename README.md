@@ -57,6 +57,14 @@ Dale a una app 30 o 45 minutos al día. Step0 lleva la cuenta y, al agotarlos, l
   <img src="docs/capturas/13-se-acabo-el-tiempo.png" width="24%" alt="Pantalla de tiempo agotado">
 </p>
 
+### Una pausa antes de abrir
+
+Para las apps que abres sin pensar: Step0 te hace esperar 10 segundos y te deja elegir entre *No abrir* y *Abrir 5 minutos*. Pasados los 5 minutos, vuelve a preguntarte. Se puede combinar con un límite diario.
+
+### Modo estricto
+
+Endurecer un límite es inmediato. Para relajarlo (subir minutos, quitar una pausa, apagar un filtro) hay que pedirlo y esperar media hora; entonces tienes 10 minutos para hacer cambios. Hay una salida de emergencia por semana. No afecta a los horarios de concentración, y no puede impedir que apagues Step0 desde los ajustes de Android ni que cambies la hora del móvil.
+
 ### Tus horas, en claro
 
 - **Antes de empezar** puedes calcular cuántas horas al año se lleva la pantalla con tu media diaria (la tienes en Bienestar digital).
@@ -102,7 +110,8 @@ Requiere Android 8.0 (API 26) o superior.
 - Step0 **no tiene permiso de Internet**: no puede enviar nada a ningún sitio.
 - Sin analítica, sin anuncios, sin cuentas.
 - Lo que ve el servicio de accesibilidad se procesa en el momento y se descarta. No se guarda ni se registra. Con "todo menos..." activo, solo mira qué app abres, y solo mientras dura la sesión.
-- Lo único que se guarda, y solo en tu móvil, es tu configuración (filtros, apps bloqueadas y límites), los minutos de uso de las apps con límite, tus horarios y el tiempo concentrado de cada día, un contador de cuántas veces te ha parado Step0 cada día (para el informe semanal) y tu media de pantalla si la apuntas.
+- Lo único que se guarda, y solo en tu móvil, es tu configuración (filtros, apps bloqueadas, pausas, límites y modo estricto), los minutos de uso de las apps con límite, tus horarios y el tiempo concentrado de cada día, un contador de cuántas veces te ha parado Step0 cada día (para el informe semanal) y tu media de pantalla si la apuntas.
+- Si un filtro falla, puedes preparar un informe técnico desde el panel (*¿Algo falla?*). Lleva nombres internos y tamaños de la pantalla, sin textos ni imágenes; está solo en memoria y no sale del móvil si no lo compartes tú.
 - El código es abierto: puedes comprobarlo tú mismo.
 
 ## Diseño
