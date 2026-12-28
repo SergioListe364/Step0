@@ -88,6 +88,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -278,10 +280,10 @@ fun Segmented(
     }
 }
 
-/** Hoja inferior con los márgenes de la app. */
+/** Hoja inferior con los márgenes de la app. [scroll]: false si el contenido ya se desplaza por su cuenta. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BottomSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun BottomSheet(onDismiss: () -> Unit, scroll: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -291,6 +293,7 @@ fun BottomSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Un
         Column(
             Modifier
                 .fillMaxWidth()
+                .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                 .padding(horizontal = 24.dp)
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(bottom = 16.dp),
@@ -330,9 +333,9 @@ fun OptionRow(title: String, body: String, selected: Boolean, onClick: () -> Uni
 
 // ---------- Interruptor ----------
 
-/** Interruptor propio: pastilla con muelle y vibración corta. */
+/** Interruptor propio: pastilla con muelle y vibración corta. [label]: lo que lee TalkBack. */
 @Composable
-fun Toggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun Toggle(checked: Boolean, label: String, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val haptics = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
     val track by animateColorAsState(if (checked) colors.primary else colors.surfaceContainerHighest, label = "pista")
@@ -342,6 +345,7 @@ fun Toggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modif
     Box(
         modifier
             .size(width = 52.dp, height = 32.dp)
+            .semantics { contentDescription = label }
             .clip(CircleShape)
             .background(track)
             .toggleable(checked, role = Role.Switch) {

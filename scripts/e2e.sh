@@ -143,6 +143,10 @@ check_open() {
 }
 debug --es pkg "$TARGET"
 CLOCK=""; OTHER=""
+# Contactos pide permisos al abrirse y taparía la prueba.
+for p in READ_CONTACTS WRITE_CONTACTS GET_ACCOUNTS POST_NOTIFICATIONS READ_PHONE_STATE CALL_PHONE; do
+  adb shell pm grant com.google.android.contacts android.permission.$p >/dev/null 2>&1
+done
 for p in com.google.android.deskclock com.android.deskclock com.google.android.contacts com.android.contacts com.android.camera2 com.android.chrome; do
   adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER -a android.intent.action.MAIN "$p" | grep -q / || continue
   case $p in *deskclock) CLOCK=${CLOCK:-$p};; *) OTHER=${OTHER:-$p};; esac

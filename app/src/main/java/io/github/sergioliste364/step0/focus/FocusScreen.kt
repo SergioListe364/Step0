@@ -79,7 +79,10 @@ import io.github.sergioliste364.step0.launchableApps
 import io.github.sergioliste364.step0.matches
 import io.github.sergioliste364.step0.onboarding.Permissions
 import io.github.sergioliste364.step0.pressable
+import io.github.sergioliste364.step0.strictGate
 import io.github.sergioliste364.step0.today
+import io.github.sergioliste364.step0.vertical.BlockedApp
+import io.github.sergioliste364.step0.vertical.detectors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -353,6 +356,7 @@ private fun Setup(data: FocusData, ready: Boolean, notificationsOn: Boolean, now
     }
     var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
     var editing by remember { mutableStateOf<Schedule?>(null) }
+    val gate = strictGate()
 
     Column(Modifier.padding(horizontal = 4.dp)) {
         Text("Concentración", style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
@@ -392,7 +396,7 @@ private fun Setup(data: FocusData, ready: Boolean, notificationsOn: Boolean, now
         AppsRow("Apps de descanso", "Solo se abren en las pausas del Pomodoro", config.restApps.size) { picking = Picking.REST }
         Divider()
         SettingRow("Que cueste salir", "Para terminar antes hay que esperar un minuto") {
-            Toggle(config.strict, { change(config.copy(strict = it)) })
+            Toggle(config.strict, "Que cueste salir", { change(config.copy(strict = it)) })
         }
     }
 
@@ -433,7 +437,7 @@ private fun Setup(data: FocusData, ready: Boolean, notificationsOn: Boolean, now
                     daysText(s.days) + if (s.pomodoro) ", con Pomodoro" else "",
                     onClick = { editing = s },
                 ) {
-                    Toggle(s.enabled, { scope.launch { FocusStore.saveSchedule(context, s.copy(enabled = it)) } })
+                    Toggle(s.enabled, "Horario de ${clockText(s.start)} a ${clockText(s.end)}", { scope.launch { FocusStore.saveSchedule(context, s.copy(enabled = it)) } })
                 }
             }
         }
@@ -447,13 +451,17 @@ private fun Setup(data: FocusData, ready: Boolean, notificationsOn: Boolean, now
             Picking.REST -> "Apps de descanso" to config.restApps
         }
         AppsSheet(title, selected, onDismiss = { picking = null }) { apps ->
-            change(
-                when (what) {
-                    Picking.ALLOWED -> config.copy(allowed = apps)
-                    Picking.BLOCKED -> config.copy(blocked = apps)
-                    Picking.REST -> config.copy(restApps = apps)
-                },
-            )
+            // Un TikTok de descanso se salta su filtro: cuenta como relajar.
+            val opensTikTok = what == Picking.REST && (apps - config.restApps).any { detectors[it]?.first == BlockedApp.TIKTOK.key }
+            gate(opensTikTok) {
+                change(
+                    when (what) {
+                        Picking.ALLOWED -> config.copy(allowed = apps)
+                        Picking.BLOCKED -> config.copy(blocked = apps)
+                        Picking.REST -> config.copy(restApps = apps)
+                    },
+                )
+            }
         }
     }
     editing?.let { s ->
@@ -543,7 +551,7 @@ private fun AppsSheet(title: String, selected: Set<String>, onDismiss: () -> Uni
             launchableApps(context).filter { it.pkg !in essentials }.sortedBy { it.pkg !in selected }
         }
     }
-    BottomSheet(onDismiss) {
+    BottomSheet(onDismiss, scroll = false) {
         Column(Modifier.fillMaxHeight(0.88f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
             SearchField(query, { query = it })
@@ -569,8 +577,8 @@ private fun AppsSheet(title: String, selected: Set<String>, onDismiss: () -> Uni
                             )
                             Toggle(
                                 app.pkg in selected,
+                                app.label,
                                 { onChange(if (it) selected + app.pkg else selected - app.pkg) },
-                                Modifier.semantics { contentDescription = app.label },
                             )
                         }
                     }
@@ -596,7 +604,7 @@ private fun ScheduleSheet(
     var end by remember { mutableIntStateOf(initial.end) }
     // true: se está eligiendo la hora de inicio; false: la de fin.
     var pickingStart by remember { mutableStateOf<Boolean?>(null) }
-    BottomSheet(onDismiss) {
+    BottomSheet(onDismiss, scroll = false) {
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -639,7 +647,7 @@ private fun ScheduleSheet(
             }
             Panel(padding = 4.dp) {
                 SettingRow("Con Pomodoro", "Usa tus tiempos y tus apps de descanso") {
-                    Toggle(pomodoro, { pomodoro = it })
+                    Toggle(pomodoro, "Con Pomodoro", { pomodoro = it })
                 }
             }
         }

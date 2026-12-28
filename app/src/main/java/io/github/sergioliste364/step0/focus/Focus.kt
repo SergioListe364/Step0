@@ -55,6 +55,12 @@ data class Session(
     fun workMs(fromMs: Long, toMs: Long): Long = phases
         .filter { it.kind == PhaseKind.WORK }
         .sumOf { (minOf(it.endMs, toMs) - maxOf(it.startMs, fromMs)).coerceAtLeast(0) }
+
+    /** Lo mismo, repartido por días (epochDay): una sesión puede cruzar la medianoche. */
+    fun workByDay(fromMs: Long, toMs: Long, zone: ZoneId): Map<Long, Long> =
+        generateSequence(fromMs.toDate(zone)) { it.plusDays(1) }
+            .takeWhile { it.at(0, zone) < toMs }
+            .associate { it.toEpochDay() to workMs(maxOf(fromMs, it.at(0, zone)), minOf(toMs, it.plusDays(1).at(0, zone))) }
 }
 
 /** Horario semanal. Si acaba antes de la hora a la que empieza, acaba al día siguiente. */

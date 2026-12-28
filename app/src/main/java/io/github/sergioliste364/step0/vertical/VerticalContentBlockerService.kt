@@ -3,6 +3,7 @@ package io.github.sergioliste364.step0.vertical
 import android.accessibilityservice.AccessibilityService
 import android.app.AlarmManager
 import android.graphics.Rect
+import android.media.AudioManager
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
@@ -11,6 +12,7 @@ import android.os.SystemClock
 import android.text.format.DateFormat
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.Toast
 import io.github.sergioliste364.step0.BlockKind
 import io.github.sergioliste364.step0.BlockOverlay
@@ -224,7 +226,16 @@ class VerticalContentBlockerService : AccessibilityService() {
         if (!watched(pkg)) return
         current = pkg
         lastTick = SystemClock.elapsedRealtime()
-        if (enforce(pkg)) handler.postDelayed(tick, TICK_MS)
+        // Con la pantalla apagada no se enseña nada: taparía la de bloqueo del móvil.
+        if (!interactive() || enforce(pkg)) handler.postDelayed(tick, TICK_MS)
+    }
+
+    private fun interactive() = getSystemService(PowerManager::class.java).isInteractive
+
+    /** En pantalla dividida la app puede estar a la vista sin ser la ventana activa. */
+    private fun visible(pkg: String) = windows.any {
+        it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode &&
+            it.root?.packageName?.toString() == pkg
     }
 
     private val tick = object : Runnable {
@@ -233,12 +244,18 @@ class VerticalContentBlockerService : AccessibilityService() {
         private fun step() {
             val pkg = current ?: return
             val now = SystemClock.elapsedRealtime()
-            val interactive = getSystemService(PowerManager::class.java).isInteractive
-            if (interactive && rootInActiveWindow?.packageName?.toString() != pkg) {
+            val front = rootInActiveWindow?.packageName?.toString()
+            // Pantalla apagada, cortina de notificaciones o Step0 encima: la app sigue debajo, pero no se usa.
+            if (!interactive() || front == null || front == SYSTEM_UI || front == packageName) {
+                lastTick = now
+                handler.postDelayed(this, TICK_MS)
+                return
+            }
+            if (front != pkg && !visible(pkg)) {
                 stopCounting()
                 return
             }
-            if (interactive && pkg in rules) usage.add(pkg, now - lastTick, today())
+            if (pkg in rules) usage.add(pkg, now - lastTick, today())
             lastTick = now
             if (now - lastSave > SAVE_MS) save()
             if (enforce(pkg)) handler.postDelayed(this, TICK_MS)
@@ -256,7 +273,7 @@ class VerticalContentBlockerService : AccessibilityService() {
             if (shouldWarn(rule, used) && warned.add(warnKey)) {
                 Toast.makeText(this, "Queda 1 minuto de ${appLabel(this, pkg)} por hoy", Toast.LENGTH_LONG).show()
             }
-            if (pkg in paused && SystemClock.elapsedRealtime() >= (openUntil[pkg] ?: 0)) {
+            if (pkg in paused && SystemClock.elapsedRealtime() >= (openUntil[pkg] ?: 0) && !inCall()) {
                 stopCounting()
                 askPause(pkg)
                 return false
@@ -280,6 +297,9 @@ class VerticalContentBlockerService : AccessibilityService() {
         overlay.show(pkg, kind, used, phase?.let { focusNote(it) }) { leave(pkg) }
         return false
     }
+
+    /** La pausa no puede tapar los botones de una llamada o videollamada. */
+    private fun inCall() = getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL
 
     private fun leave(pkg: String) {
         lastClosedPkg = pkg
@@ -342,7 +362,7 @@ class VerticalContentBlockerService : AccessibilityService() {
     private fun save() {
         lastSave = SystemClock.elapsedRealtime()
         val snapshot = DailyUsage(usage.day, usage.snapshot())
-        scope.launch { Settings.saveUsage(this@VerticalContentBlockerService, snapshot) }
+        saving.launch { Settings.saveUsage(this@VerticalContentBlockerService, snapshot) }
     }
 
     // --- Contenido vertical ---
@@ -434,6 +454,10 @@ class VerticalContentBlockerService : AccessibilityService() {
         @Volatile var running = false
             private set
 
+        /** Aparte, para que lo último contado se guarde aunque el servicio se esté cerrando. */
+        private val saving = CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, _ -> })
+
+        private const val SYSTEM_UI = "com.android.systemui"
         private const val TICK_MS = 1_000L
         private const val SAVE_MS = 30_000L
         private const val FOCUS_GAP_MS = 3_000L

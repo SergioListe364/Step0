@@ -50,12 +50,14 @@ fun describe(root: ScreenNode, maxNodes: Int = 400): String {
         lines += buildString {
             append(" ".repeat(depth))
             append(node.className?.substringAfterLast('.') ?: "?")
-            node.viewId?.let { append(" #").append(it.substringAfter(":id/")) }
+            node.viewId?.takeIf { ":id/" in it }?.let { append(" #").append(it.substringAfter(":id/")) }
             append(" ${(node.widthFraction * 100).toInt()}x${(node.heightFraction * 100).toInt()}")
             if (node.isSelected) append(" sel")
             if (node.isScrollable) append(" scroll")
             if (node.isLongClickable) append(" long")
         }
+        // Dentro de una web los nombres los pone la página, no la app: podrían llevar datos.
+        if (node.className?.endsWith("WebView") == true) return
         node.children.forEach { add(it, depth + 1) }
     }
     add(root, 0)

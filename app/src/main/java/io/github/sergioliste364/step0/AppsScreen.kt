@@ -66,6 +66,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -311,7 +312,7 @@ private fun RuleSheet(app: AppInfo, current: Int?, paused: Boolean, onSave: (Int
     var minutes by remember { mutableIntStateOf(current?.takeIf { it > 0 } ?: 30) }
     var pause by remember { mutableStateOf(paused) }
 
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AppIcon(app.pkg, app.label, 52.dp)
             Spacer(Modifier.width(16.dp))
@@ -333,6 +334,7 @@ private fun RuleSheet(app: AppInfo, current: Int?, paused: Boolean, onSave: (Int
                             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                             mode = m
                         }
+                        .semantics { selected = on }
                         .background(bg)
                         .padding(vertical = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -371,7 +373,7 @@ private fun RuleSheet(app: AppInfo, current: Int?, paused: Boolean, onSave: (Int
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                Toggle(pause, { pause = it })
+                Toggle(pause, "Pausa antes de abrirla", { pause = it })
             }
         }
 
@@ -438,7 +440,8 @@ fun MinutesPicker(
                     Modifier
                         .weight(1f)
                         .height(40.dp)
-                        .pressable(CircleShape) { onChange(p) }
+                        .pressable(CircleShape, role = Role.RadioButton) { onChange(p) }
+                        .semantics { selected = on }
                         .background(bg),
                     contentAlignment = Alignment.Center,
                 ) {

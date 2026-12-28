@@ -7,17 +7,21 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,15 +73,15 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
             Text("Step0", style = MaterialTheme.typography.labelMedium, color = ink.muted)
         }
 
-        Spacer(Modifier.weight(1f))
-        Breathing(pkg, label, Modifier.enter(1))
-        Spacer(Modifier.height(32.dp))
-
+        BoxWithConstraints(Modifier.weight(1f).enter(1)) {
+        val height = maxHeight
         Column(
-            Modifier.enter(2),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = height),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
+            // En horizontal no cabe: ahí importan el texto y los botones.
+            if (height >= 340.dp) Breathing(pkg, label, Modifier.padding(bottom = 24.dp))
             Text(
                 when (kind) {
                     BlockKind.VERTICAL -> "Enfócate"
@@ -105,8 +109,7 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
                 textAlign = TextAlign.Center,
             )
         }
-
-        Spacer(Modifier.weight(1f))
+        }
 
         Spacer(Modifier.height(16.dp))
         PrimaryButton(

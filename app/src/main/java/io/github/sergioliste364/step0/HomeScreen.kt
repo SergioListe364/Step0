@@ -391,7 +391,7 @@ private fun VerticalContentPanel(on: Set<String>, serviceOn: Boolean, modifier: 
                     }
                     if (hasModes) Text("Cambiar", style = MaterialTheme.typography.labelMedium, color = colors.primary)
                 }
-                Toggle(checked, { on -> gate(!on) { scope.launch { Settings.setVerticalBlocked(context, app, on) } } })
+                Toggle(checked, app.label, { on -> gate(!on) { scope.launch { Settings.setVerticalBlocked(context, app, on) } } })
             }
         }
     }

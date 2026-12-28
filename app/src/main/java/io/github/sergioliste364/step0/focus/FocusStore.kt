@@ -101,8 +101,10 @@ object FocusStore {
         val until = minOf(untilMs, session.endMs)
         if (until <= from) return
         val day = today()
-        val key = longPreferencesKey(WORKED + day)
-        this[key] = (this[key] ?: 0) + session.workMs(from, until)
+        session.workByDay(from, until, ZoneId.systemDefault()).forEach { (d, ms) ->
+            val key = longPreferencesKey(WORKED + d)
+            this[key] = (this[key] ?: 0) + ms
+        }
         this[COUNTED_UNTIL] = until
         asMap().keys
             .filter { it.name.startsWith(WORKED) && (it.name.removePrefix(WORKED).toLongOrNull() ?: 0) < day - 14 }

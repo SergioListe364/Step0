@@ -36,12 +36,16 @@ import java.util.Date
 @Composable
 fun strictGate(): (Boolean, () -> Unit) -> Unit {
     val context = LocalContext.current
-    val strict by remember { Settings.strict(context) }.collectAsState(initial = Strict())
+    // null: aún no se ha leído. Hasta entonces no se deja relajar nada.
+    val state by remember { Settings.strict(context) }.collectAsState(initial = null)
     var asking by rememberSaveable { mutableStateOf(false) }
-    if (asking) StrictSheet(strict) { asking = false }
+    val strict = state
+    if (asking && strict != null) StrictSheet(strict) { asking = false }
     return { loosens, change ->
-        val phase = strict.phase(System.currentTimeMillis())
-        if (loosens && phase != StrictPhase.OFF && phase != StrictPhase.OPEN) asking = true else change()
+        when (strict?.phase(System.currentTimeMillis())) {
+            StrictPhase.OFF, StrictPhase.OPEN -> change()
+            else -> if (loosens) asking = true else change()
+        }
     }
 }
 
@@ -70,7 +74,7 @@ fun StrictPanel(modifier: Modifier = Modifier) {
                 )
             }
             Spacer(Modifier.width(12.dp))
-            Toggle(strict.on, { on -> gate(!on) { scope.launch { Settings.editStrict(context) { Strict(on, emergencyMs = it.emergencyMs) } } } })
+            Toggle(strict.on, "Modo estricto", { on -> gate(!on) { scope.launch { Settings.editStrict(context) { Strict(on, emergencyMs = it.emergencyMs) } } } })
         }
     }
 }

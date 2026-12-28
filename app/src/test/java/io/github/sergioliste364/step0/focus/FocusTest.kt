@@ -6,6 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -105,6 +106,17 @@ class FocusTest {
         assertNull(decodeSession("roto"))
         assertNull(decodeSchedule("1|2"))
         assertNull(decodePomodoro("0,5,15,4"))
+    }
+
+    @Test fun workCrossingMidnightGoesToEachDay() {
+        val zone = ZoneId.of("Europe/Madrid")
+        val day = LocalDate.of(2026, 12, 28)
+        val start = day.atTime(23, 30).atZone(zone).toInstant().toEpochMilli()
+        val session = Session(start, start + 90 * 60_000L)
+        assertEquals(
+            mapOf(day.toEpochDay() to 30 * 60_000L, day.toEpochDay() + 1 to 60 * 60_000L),
+            session.workByDay(start, session.endMs, zone),
+        )
     }
 
     @Test fun texts() {
