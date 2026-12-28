@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">Step0</string>
+    <string name="widget_description">Estado, paradas de hoy y tiempo usado en tus apps con límite.</string>
+    <string name="widget_focus">Concentración</string>
+    <string name="widget_protected">Protegido</string>
+    <string name="widget_stopped">Step0 está parado</string>
+    <string name="widget_preview">Tus paradas y límites de hoy</string>
+    <string name="widget_until">Hasta %1$s. %2$s</string>
+    <string name="widget_used">%1$d de %2$d min</string>
+    <plurals name="widget_stops">
+        <item quantity="one">%d parada hoy</item>
+        <item quantity="other">%d paradas hoy</item>
+    </plurals>
+    <string name="tile_label">Concentración</string>
+    <string name="tile_until">Hasta %1$s</string>
+</resources>

@@ -18,6 +18,7 @@ import io.github.sergioliste364.step0.BlockKind
 import io.github.sergioliste364.step0.BlockOverlay
 import io.github.sergioliste364.step0.WeeklyReport
 import io.github.sergioliste364.step0.Settings
+import io.github.sergioliste364.step0.Step0Widget
 import io.github.sergioliste364.step0.appLabel
 import io.github.sergioliste364.step0.focus.FocusData
 import io.github.sergioliste364.step0.focus.FocusNotification
@@ -99,6 +100,7 @@ class VerticalContentBlockerService : AccessibilityService() {
 
     override fun onServiceConnected() {
         running = true
+        Step0Widget.refresh(this)
         WeeklyReport.schedule(this)
         // Si el proceso murió en plena sesión, su aviso puede haberse quedado; si sigue en marcha, vuelve a salir.
         FocusNotification.end(this, completed = false)
@@ -120,6 +122,7 @@ class VerticalContentBlockerService : AccessibilityService() {
                 Settings.groups(this@VerticalContentBlockerService).collect {
                     groups = it
                     listen()
+                    Step0Widget.refresh(this@VerticalContentBlockerService)
                 }
             }
             launch {
@@ -132,6 +135,7 @@ class VerticalContentBlockerService : AccessibilityService() {
                 Settings.rules(this@VerticalContentBlockerService).collect {
                     rules = it
                     listen()
+                    Step0Widget.refresh(this@VerticalContentBlockerService)
                 }
             }
             launch {
@@ -185,6 +189,7 @@ class VerticalContentBlockerService : AccessibilityService() {
         if (phase != oldPhase) {
             if (phase != null && session != null) FocusNotification.show(this, session, phase)
             else FocusNotification.end(this, completed = before != null && now >= before.endMs)
+            Step0Widget.refresh(this)
             // La app que ya estaba abierta también cuenta.
             rootInActiveWindow?.packageName?.toString()?.let(::onForeground)
         }
@@ -411,7 +416,10 @@ class VerticalContentBlockerService : AccessibilityService() {
     private fun save() {
         lastSave = SystemClock.elapsedRealtime()
         val snapshot = DailyUsage(usage.day, usage.snapshot())
-        saving.launch { Settings.saveUsage(this@VerticalContentBlockerService, snapshot) }
+        saving.launch {
+            Settings.saveUsage(this@VerticalContentBlockerService, snapshot)
+            Step0Widget.refresh(this@VerticalContentBlockerService)
+        }
     }
 
     // --- Contenido vertical ---
@@ -504,7 +512,10 @@ class VerticalContentBlockerService : AccessibilityService() {
             val now = SystemClock.elapsedRealtime()
             if (now - lastStopMs < FOCUS_GAP_MS) return@post
             lastStopMs = now
-            scope.launch { Settings.addStop(this@VerticalContentBlockerService) }
+            scope.launch {
+                Settings.addStop(this@VerticalContentBlockerService)
+                Step0Widget.refresh(this@VerticalContentBlockerService)
+            }
         }
     }
 
@@ -524,6 +535,7 @@ class VerticalContentBlockerService : AccessibilityService() {
 
     override fun onDestroy() {
         running = false
+        Step0Widget.refresh(this)
         runCatching { overlay.hide() }
         runCatching { stopCounting() }
         runCatching { getSystemService(AlarmManager::class.java).cancel(focusAlarm) }

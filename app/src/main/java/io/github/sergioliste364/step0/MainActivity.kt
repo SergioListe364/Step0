@@ -37,6 +37,7 @@ import io.github.sergioliste364.step0.onboarding.OnboardingScreen
 import io.github.sergioliste364.step0.onboarding.Permissions
 import io.github.sergioliste364.step0.onboarding.Step
 import io.github.sergioliste364.step0.onboarding.firstPending
+import io.github.sergioliste364.step0.usage.UsageScreen
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -95,7 +96,7 @@ private fun App() {
         (context as? MainActivity)?.removeOnLeave = hideFromRecents
     }
     var lifeFromOnboarding by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = screen == Screen.APPS || screen == Screen.LIFE || screen == Screen.FOCUS) {
+    BackHandler(enabled = screen == Screen.APPS || screen == Screen.LIFE || screen == Screen.FOCUS || screen == Screen.USAGE) {
         screen = if (screen == Screen.LIFE && lifeFromOnboarding) Screen.ONBOARDING else Screen.HOME
     }
 
@@ -135,6 +136,7 @@ private fun App() {
                 onOpenApps = { screen = Screen.APPS },
                 onOpenFocus = { screen = Screen.FOCUS },
                 onOpenCalculator = { lifeFromOnboarding = false; screen = Screen.LIFE },
+                onOpenUsage = { screen = Screen.USAGE },
             )
             Screen.FOCUS -> FocusScreen(
                 ready = state.accessibilityOn && !state.serviceStuck,
@@ -142,6 +144,7 @@ private fun App() {
                 onFix = { screen = Screen.ONBOARDING },
                 onBack = { screen = Screen.HOME },
             )
+            Screen.USAGE -> UsageScreen(onBack = { screen = Screen.HOME })
             Screen.APPS -> AppsScreen(onBack = { screen = Screen.HOME })
             Screen.LIFE -> {
                 val daily by remember { Settings.dailyScreenMinutes(context) }.collectAsState(initial = null)
@@ -159,7 +162,7 @@ private fun App() {
 }
 
 /** Pantallas, en orden de profundidad (para el sentido de la transición). */
-private enum class Screen { ONBOARDING, HOME, APPS, FOCUS, LIFE }
+private enum class Screen { ONBOARDING, HOME, APPS, FOCUS, LIFE, USAGE }
 
 private const val WELCOME = "welcome_seen"
 private const val RESTRICTED = "restricted_confirmed"

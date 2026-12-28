@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.sergioliste364.step0"
         minSdk = 26
         targetSdk = 37
-        versionCode = 16
-        versionName = "1.3"
+        versionCode = 17
+        versionName = "1.4"
     }
 
     signingConfigs {
@@ -61,4 +61,5 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     debugImplementation(libs.androidx.ui.tooling)
     testImplementation(libs.junit)
+    testImplementation(libs.org.json)
 }

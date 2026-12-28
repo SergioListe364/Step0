@@ -80,7 +80,14 @@ private data class Timer(val pkg: String, val label: String, val usedMin: Int, v
 }
 
 @Composable
-fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit, onOpenFocus: () -> Unit, onOpenCalculator: () -> Unit) {
+fun HomeScreen(
+    state: PermState,
+    onFix: () -> Unit,
+    onOpenApps: () -> Unit,
+    onOpenFocus: () -> Unit,
+    onOpenCalculator: () -> Unit,
+    onOpenUsage: () -> Unit,
+) {
     val context = LocalContext.current
     val vertical by remember { Settings.verticalBlocked(context) }.collectAsState(initial = null)
     val rules by remember { Settings.rules(context) }.collectAsState(initial = null)
@@ -135,7 +142,7 @@ fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit, onOp
             HeroCard(timers, verticalOn.size, blocked.size, Modifier.enter(1))
             StatsRow(verticalOn.size, blocked.size, timers.size, Modifier.enter(2))
             Spacer(Modifier.height(4.dp))
-            SectionTitle("Tu semana", Modifier.enter(3))
+            SectionTitle("Tu semana", Modifier.enter(3)) { TextAction("Uso por app", onOpenUsage) }
             WeekReportPanel(weekReport(stops, day), dailyScreen, onOpenCalculator, Modifier.enter(3))
             Spacer(Modifier.height(4.dp))
             SectionTitle("Contenido vertical", Modifier.enter(3)) { DiagnosisAction() }
@@ -161,6 +168,8 @@ fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit, onOp
             Spacer(Modifier.height(4.dp))
             SectionTitle("Modo estricto", Modifier.enter(6))
             StrictPanel(Modifier.enter(6))
+            Spacer(Modifier.height(4.dp))
+            BackupSection(Modifier.enter(6))
             PrivacyNote(Modifier.enter(6))
         }
         BottomAction(onOpenApps, Modifier.align(Alignment.BottomCenter))
