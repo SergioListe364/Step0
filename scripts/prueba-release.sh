@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Comprueba en un emulador el APK de publicación (reducido con R8), firmado con la clave de depuración.
-# Desinstala Step0 antes de empezar. No sirve para publicar: para eso está docs/firma-release.md.
+# Comprueba en un emulador el APK de publicación (reducido con R8). Desinstala Step0 antes de empezar.
+# Con keystore.properties prueba el APK oficial; sin él, uno firmado con la clave de depuración, que no se publica.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 source scripts/adb-comun.sh
@@ -10,12 +10,16 @@ bad() { echo "FAIL - $1"; FAIL=1; }
 
 ./gradlew -q :app:assembleRelease :instagram-de-pega:assembleDebug || exit 1
 OUT=app/build/outputs/apk/release
-SRC=$(ls -t $OUT/app-release*.apk | head -1)
-APK=app/build/prueba-release.apk
-BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1); BT=${BT%/}
-"$BT/zipalign" -f 4 "$SRC" "$APK" || exit 1
-# Con java directamente: apksigner.bat se queda colgado desde Git Bash.
-"$JAVA_HOME/bin/java" -jar "$BT/lib/apksigner.jar" sign --ks "$(cygpath -m ~ 2>/dev/null || echo ~)/.android/debug.keystore" --ks-pass pass:android "$APK" </dev/null || exit 1
+if [ -f keystore.properties ]; then
+  APK=$OUT/app-release.apk
+else
+  APK=app/build/prueba-release.apk
+  BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1); BT=${BT%/}
+  "$BT/zipalign" -f 4 $OUT/app-release-unsigned.apk "$APK" || exit 1
+  # Con java directamente: apksigner.bat se queda colgado desde Git Bash.
+  "$JAVA_HOME/bin/java" -jar "$BT/lib/apksigner.jar" sign --ks "$(cygpath -m ~ 2>/dev/null || echo ~)/.android/debug.keystore" --ks-pass pass:android "$APK" </dev/null || exit 1
+fi
+echo "APK: $APK"
 
 adb uninstall "$PKG" >/dev/null 2>&1
 adb install "$APK" || exit 1

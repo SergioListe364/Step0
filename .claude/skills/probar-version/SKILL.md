@@ -36,7 +36,7 @@ adb uninstall io.github.sergioliste364.step0; bash scripts/e2e.sh
 
 ## 3. APK de publicación
 
-`bash scripts/prueba-release.sh` lo compila con R8, lo firma con la clave de depuración y comprueba que abre, recorre pantallas y corta Reels. Correcto: código 0. El APK resultante es solo de prueba; el oficial se firma con la clave del usuario (`docs/firma-release.md`).
+`bash scripts/prueba-release.sh` lo compila con R8 y comprueba que abre, recorre pantallas y corta Reels. Correcto: código 0. Con `keystore.properties` prueba el APK oficial (`app/build/outputs/apk/release/app-release.apk`); sin él, uno firmado con la clave de depuración que no se publica (`docs/firma-release.md`).
 
 ## 4. Capturas de la ficha (si ha cambiado la interfaz)
 
