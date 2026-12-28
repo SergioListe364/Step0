@@ -3,8 +3,8 @@ package io.github.sergioliste364.step0.onboarding
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.annotation.StringRes
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -68,14 +68,15 @@ import io.github.sergioliste364.step0.CardShape
 import io.github.sergioliste364.step0.Glyph
 import io.github.sergioliste364.step0.GlyphIcon
 import io.github.sergioliste364.step0.PrimaryButton
-import io.github.sergioliste364.step0.R
 import io.github.sergioliste364.step0.QuietButton
+import io.github.sergioliste364.step0.R
 import io.github.sergioliste364.step0.SecondaryButton
+import io.github.sergioliste364.step0.asHeading
 import io.github.sergioliste364.step0.pressable
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.math.sin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Contenido de una página del asistente. */
 private class Page(
@@ -286,7 +287,7 @@ fun OnboardingScreen(
                 if (show) {
                     Text(
                         stringResource(R.string.onb_later),
-                        Modifier.pressable(CircleShape, onClick = onClose).padding(horizontal = 12.dp, vertical = 8.dp),
+                        Modifier.pressable(CircleShape, onClick = onClose).padding(horizontal = 12.dp, vertical = 14.dp),
                         style = MaterialTheme.typography.labelLarge,
                         color = colors.onSurfaceVariant,
                     )
@@ -378,7 +379,7 @@ private fun PageBody(page: Page, done: Boolean, offset: Float) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (done) DoneChip()
-            Text(stringResource(page.title), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
+            Text(stringResource(page.title), Modifier.asHeading(), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
             Text(stringResource(page.body), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
             if (page.steps.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

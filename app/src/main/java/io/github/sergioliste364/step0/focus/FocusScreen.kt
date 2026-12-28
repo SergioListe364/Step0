@@ -3,7 +3,6 @@ package io.github.sergioliste364.step0.focus
 import java.time.format.TextStyle
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.heightIn
 import io.github.sergioliste364.step0.slimTarget
 import io.github.sergioliste364.step0.largeText
@@ -633,7 +632,7 @@ private fun ScheduleSheet(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 DayOfWeek.entries.forEach { d ->
                     val on = d in days
-                    val dayName = d.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0])
+                    val dayName = d.getDisplayName(TextStyle.FULL, uiLocale())
                     Box(
                         Modifier
                             .weight(1f)

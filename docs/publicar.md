@@ -9,7 +9,7 @@ Consultado el 2026-12-28. "[sin verificar]" = no comprobado en una fuente oficia
 - [x] Enlace a la política de privacidad dentro de la app (Play lo pide [sin verificar en esta consulta]). Solo está en la pantalla del aviso, que deja de salir tras aceptar.
 - [ ] Revisar `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: Play solo lo admite si el ahorro de batería rompe la función principal. Alternativa más segura: abrir la lista con `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` y quitar el permiso.
 - [ ] Incluir en la app el texto de la licencia OFL de Manrope (en el repo ya está: `licencias/Manrope-OFL.txt`).
-- [ ] Rellenar `PENDIENTE: contacto` en `privacidad.md` y `privacy.md`, y la fecha.
+- [ ] Revisar el contacto (ahora, los issues de GitHub) y la fecha en `privacidad.md` y `privacy.md`.
 - [ ] Capturas en inglés y capturas nuevas de la 2.0.
 
 ## 1. Firma y etiqueta

@@ -1,11 +1,5 @@
 package io.github.sergioliste364.step0
 
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.layout.FlowRow
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings as AndroidSettings
@@ -16,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -49,21 +44,26 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.sergioliste364.step0.focus.uiLocale
 import io.github.sergioliste364.step0.life.MINUTES_PER_STOP
 import io.github.sergioliste364.step0.life.WeekReport
 import io.github.sergioliste364.step0.life.formatDuration
 import io.github.sergioliste364.step0.life.screenTimeCost
 import io.github.sergioliste364.step0.life.yearsNumber
 import io.github.sergioliste364.step0.life.yearsQuantity
-import kotlinx.coroutines.delay
 import java.time.DayOfWeek
 import java.time.format.TextStyle
+import kotlinx.coroutines.delay
 
 /**
  * Calculadora: con tu media de pantalla al día, cuántas horas, días y años se van.
@@ -179,7 +179,7 @@ fun ScreenTimeCalculator(
                     pluralStringResource(
                         R.plurals.life_years,
                         yearsQuantity(cost.yearsIn50),
-                        yearsNumber(cost.yearsIn50, LocalConfiguration.current.locales[0]),
+                        yearsNumber(cost.yearsIn50, uiLocale()),
                     ),
                     stringResource(R.string.life_in50_label),
                     Modifier.weight(1f),
@@ -265,7 +265,7 @@ private fun WeekBars(stopsPerDay: List<Int?>) {
     val colors = MaterialTheme.colorScheme
     val max = (stopsPerDay.maxOf { it ?: 0 }).coerceAtLeast(1)
     val todayIndex = stopsPerDay.indexOfLast { it != null }
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = uiLocale()
     val weekdays = DayOfWeek.entries.map { it.getDisplayName(TextStyle.NARROW_STANDALONE, locale) }
     val still = animationsOff()
     Row(Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

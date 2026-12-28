@@ -172,16 +172,19 @@ fun durationText(minutes: Int): String = when {
     else -> "${minutes / 60} h ${minutes % 60} min"
 }
 
+/** Idioma en el que salen los textos: con el móvil en francés, por ejemplo, la app está en inglés. */
+fun uiLocale(): Locale = Locale.getDefault().takeIf { it.language in setOf("en", "es") } ?: Locale.ENGLISH
+
 /** En español, "16:00" -> "las 16:00" y "1:30" -> "la 1:30"; en otros idiomas, la hora tal cual. */
 fun withArticle(time: String): String = when {
-    Locale.getDefault().language != "es" -> time
+    uiLocale().language != "es" -> time
     Regex("0?1\\D.*").matches(time) -> "la $time"
     else -> "las $time"
 }
 
 fun clockText(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)
 
-fun dayLetter(day: DayOfWeek): String = day.getDisplayName(TextStyle.NARROW, Locale.getDefault())
+fun dayLetter(day: DayOfWeek): String = day.getDisplayName(TextStyle.NARROW, uiLocale())
 
 /** Nombre del conjunto de días, o null si no tiene uno propio y hay que listar [daysLetters]. */
 @StringRes

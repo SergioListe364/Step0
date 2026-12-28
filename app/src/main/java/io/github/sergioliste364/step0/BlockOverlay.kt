@@ -96,7 +96,7 @@ class BlockOverlay(private val service: AccessibilityService) {
     /** Si entra una llamada, la pantalla se quita: taparía el aviso para contestar. */
     private fun closeOnCall(frame: View) {
         if (root !== frame) return
-        if (service.getSystemService(AudioManager::class.java).mode == AudioManager.MODE_RINGTONE) close()
+        if (service.getSystemService(AudioManager::class.java).mode == AudioManager.MODE_RINGTONE) hide()
         else frame.postDelayed({ closeOnCall(frame) }, 500)
     }
 

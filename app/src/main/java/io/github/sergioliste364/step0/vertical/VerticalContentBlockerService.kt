@@ -2,6 +2,7 @@ package io.github.sergioliste364.step0.vertical
 
 import android.accessibilityservice.AccessibilityService
 import android.app.AlarmManager
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.media.AudioManager
 import android.os.Handler
@@ -532,6 +533,20 @@ class VerticalContentBlockerService : AccessibilityService() {
             runCatching { overlay.show(pkg, BlockKind.VERTICAL) }
         }, 350)
     }
+
+    /** Al cambiar el idioma, la notificación y el widget se vuelven a escribir. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val language = newConfig.locales.toLanguageTags()
+        if (language == shownLanguage) return
+        shownLanguage = language
+        val session = focusSession
+        val phase = focusPhase
+        if (session != null && phase != null) FocusNotification.show(this, session, phase)
+        Step0Widget.refresh(this)
+    }
+
+    private var shownLanguage: String? = null
 
     override fun onInterrupt() = Unit
 

@@ -24,6 +24,7 @@ import io.github.sergioliste364.step0.PrimaryButton
 import io.github.sergioliste364.step0.QuietButton
 import io.github.sergioliste364.step0.R
 import io.github.sergioliste364.step0.Step0Theme
+import io.github.sergioliste364.step0.asHeading
 import io.github.sergioliste364.step0.pressable
 
 /**
@@ -42,7 +43,7 @@ class AccessibilityConsentActivity : ComponentActivity() {
                         Modifier.weight(1f).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Text(stringResource(R.string.consent_title), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
+                        Text(stringResource(R.string.consent_title), Modifier.asHeading(), style = MaterialTheme.typography.headlineLarge, color = colors.onBackground)
                         if (Permissions.advancedProtectionOn(this@AccessibilityConsentActivity)) {
                             Text(stringResource(R.string.onb_advanced_protection), style = MaterialTheme.typography.bodyLarge, color = colors.error)
                         }
@@ -51,7 +52,7 @@ class AccessibilityConsentActivity : ComponentActivity() {
                         }
                         Text(
                             stringResource(R.string.consent_privacy),
-                            Modifier.pressable(CircleShape) { openPrivacyPolicy(this@AccessibilityConsentActivity) }.padding(vertical = 12.dp),
+                            Modifier.pressable(CircleShape) { openPrivacyPolicy(this@AccessibilityConsentActivity) }.padding(vertical = 14.dp),
                             style = MaterialTheme.typography.labelLarge.copy(textDecoration = TextDecoration.Underline),
                             color = colors.primary,
                         )

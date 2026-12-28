@@ -1,14 +1,14 @@
 # Step0 privacy policy
 
-Version 2.0. Last updated: PENDIENTE: release date.
+Version 2.0. Last updated: December 28, 2026.
 
 Step0 has no internet permission. It sends no data, has no accounts, ads or analytics, and the project owner receives no data about you.
 
 ## What the accessibility service reads
 
 - Which app is in the foreground.
-- Screen structure (internal names, sizes, labels) of Instagram, YouTube, TikTok, Facebook and Snapchat, and of the apps you block or limit, to recognise vertical videos and apply your limits.
-- In Chrome, Brave, Edge, Firefox and Samsung Internet, the page address, to tell whether it is a vertical video page.
+- Screen structure (internal names, sizes, labels) of Instagram, YouTube, TikTok, Facebook and Snapchat, to recognise vertical videos. For the apps you block or limit, it only checks which one is in front.
+- In Chrome, Brave, Edge, Firefox and Samsung Internet, the page address and whether the YouTube Shorts player is there, to tell whether it is a vertical video page.
 - During a focus session that blocks everything, which app you open, only while the session lasts.
 
 Everything is processed on the spot and discarded. Page addresses and screen content are not stored, logged or sent.
@@ -45,4 +45,4 @@ Step0 collects no data from anyone, including children.
 
 ## Contact
 
-PENDIENTE: contacto
+Write at https://github.com/SergioListe364/Step0/issues (it is public: do not include personal data).

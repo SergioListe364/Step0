@@ -1,14 +1,14 @@
 # Política de privacidad de Step0
 
-Versión 2.0. Última actualización: PENDIENTE: fecha de publicación.
+Versión 2.0. Última actualización: 28 de diciembre de 2026.
 
 Step0 no tiene permiso de Internet. No envía datos, no tiene cuentas, anuncios ni analítica, y el responsable del proyecto no recibe ningún dato tuyo.
 
 ## Qué lee el servicio de accesibilidad
 
 - Qué app tienes delante.
-- El contenido de la pantalla (nombres internos, tamaños, etiquetas) de Instagram, YouTube, TikTok, Facebook y Snapchat, y de las apps que bloquees o limites, para reconocer los vídeos verticales y aplicar tus límites.
-- En Chrome, Brave, Edge, Firefox y Samsung Internet, la dirección de la página, para saber si es una web de vídeos verticales.
+- El contenido de la pantalla (nombres internos, tamaños, etiquetas) de Instagram, YouTube, TikTok, Facebook y Snapchat, para reconocer los vídeos verticales. De las apps que bloquees o limites solo mira cuál está delante.
+- En Chrome, Brave, Edge, Firefox y Samsung Internet, la dirección de la página y si está el reproductor de YouTube Shorts, para saber si es una web de vídeos verticales.
 - En una sesión de concentración con todo bloqueado, qué app abres, solo mientras dura la sesión.
 
 Todo se procesa al momento y se descarta. La dirección de la página y el contenido de la pantalla no se guardan, no se registran y no se envían.
@@ -45,4 +45,4 @@ Step0 no recoge datos de nadie, tampoco de menores.
 
 ## Contacto
 
-PENDIENTE: contacto
+Escribe en https://github.com/SergioListe364/Step0/issues (es público: no pongas datos personales).

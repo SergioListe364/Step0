@@ -1,6 +1,5 @@
 package io.github.sergioliste364.step0.usage
 
-import io.github.sergioliste364.step0.asHeading
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -52,12 +51,13 @@ import io.github.sergioliste364.step0.IconButton
 import io.github.sergioliste364.step0.Panel
 import io.github.sergioliste364.step0.ProgressBar
 import io.github.sergioliste364.step0.R
+import io.github.sergioliste364.step0.asHeading
 import io.github.sergioliste364.step0.focus.dayLetter
+import io.github.sergioliste364.step0.focus.uiLocale
 import io.github.sergioliste364.step0.life.formatDuration
 import io.github.sergioliste364.step0.pressable
 import java.time.LocalDate
 import java.time.format.TextStyle
-import java.util.Locale
 
 private fun timeText(context: Context, ms: Long) =
     if (ms in 1 until 60_000) context.getString(R.string.usage_less_than_minute) else formatDuration((ms / 60_000).toInt())
@@ -149,7 +149,7 @@ fun UsageScreen(onBack: () -> Unit) {
     }
 }
 
-private fun dayName(date: LocalDate) = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+private fun dayName(date: LocalDate) = date.dayOfWeek.getDisplayName(TextStyle.FULL, uiLocale())
 
 /** Una barra por día; se toca para elegirlo. */
 @Composable
