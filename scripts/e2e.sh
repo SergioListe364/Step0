@@ -179,6 +179,25 @@ log "Avisos: $(adb shell dumpsys notification --noredact | grep -E 'android.titl
 adb shell input keyevent KEYCODE_HOME; sleep 1
 debug --es pkg "$TARGET" --ei rule 0
 
+# 5b) Pausa: hay que esperar para poder abrir la app, y descartarla lleva al inicio.
+debug --es pkg "$CLOCK"
+debug --es pause "$CLOCK" --ez on true
+check_block "pausa antes de abrir (descartada con atrás)" "$CLOCK"
+# El botón de abrir es el último de la pantalla (vale con barra de gestos y con tres botones).
+read -r W H < <(adb shell wm size | tail -1 | tr -d '\r' | sed 's/.*: //; s/x/ /')
+DPI=$(adb shell wm density | tail -1 | tr -d '\r' | sed 's/.*: //')
+tap_open() { adb shell input tap $((W / 2)) $((H - 50 * DPI / 160)); }
+adb shell monkey -p "$CLOCK" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4
+tap_open; sleep 1
+if overlay_shown; then log "OK   - la pausa no se puede saltar antes de tiempo"
+else log "FAIL - la pausa se salta sin esperar ($(focus))"; FAIL=1; fi
+sleep 9; tap_open; sleep 2
+if ! overlay_shown && focus | grep -q "$CLOCK"; then log "OK   - tras la espera se abre la app"
+else log "FAIL - tras la espera no se abre ($(focus))"; FAIL=1; fi
+check_open "app abierta tras la pausa: no vuelve a preguntar enseguida" "$CLOCK"
+debug --es pause "$CLOCK" --ez on false
+adb shell input keyevent KEYCODE_HOME; sleep 1
+
 # 6) Reels, con una app de pega que usa los mismos nombres internos que Instagram.
 IG=com.instagram.android
 adb install -r pruebas/instagram-de-pega/build/outputs/apk/debug/instagram-de-pega-debug.apk

@@ -22,7 +22,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,15 +36,20 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.limits.formatMinutes
+import kotlinx.coroutines.delay
 
 /** Por qué se enseña la pantalla. */
-enum class BlockKind { VERTICAL, BLOCKED, LIMIT, FOCUS, REST }
+enum class BlockKind { VERTICAL, BLOCKED, LIMIT, FOCUS, REST, PAUSE }
+
+/** Lo que hay que esperar en una pausa antes de poder abrir la app. */
+private const val PAUSE_SECONDS = 10
 
 /** Una respiración: 4 s inhalar, 4 s exhalar. */
 private const val BREATH_MS = 4000
 
+/** [onOpen]: abrir la app de todas formas (solo en la pausa). */
 @Composable
-fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note: String?, onLeave: () -> Unit) {
+fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note: String?, onOpen: () -> Unit, onLeave: () -> Unit) {
     val ink = Ink
     Column(
         Modifier
@@ -77,6 +85,7 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
                     BlockKind.LIMIT -> "Se te acabó el tiempo"
                     BlockKind.FOCUS -> "Toca concentrarse"
                     BlockKind.REST -> "Toca descansar"
+                    BlockKind.PAUSE -> "Respira un momento"
                 },
                 style = MaterialTheme.typography.headlineLarge,
                 color = ink.content,
@@ -89,6 +98,7 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
                     BlockKind.LIMIT -> "Hoy ya has usado ${formatMinutes(usedMs)} de $label. Mañana más."
                     BlockKind.FOCUS -> "$label puede esperar. ${note.orEmpty()}"
                     BlockKind.REST -> "$label no es una de tus apps de descanso. ${note.orEmpty()}"
+                    BlockKind.PAUSE -> "¿Quieres abrir $label o ha sido un impulso?"
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 color = ink.muted,
@@ -100,12 +110,29 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
 
         Spacer(Modifier.height(16.dp))
         PrimaryButton(
-            "Vale",
+            if (kind == BlockKind.PAUSE) "No abrir" else "Vale",
             onLeave,
             Modifier.fillMaxWidth().enter(4),
             container = ink.accent,
             content = ink.onAccent,
         )
+        if (kind == BlockKind.PAUSE) {
+            var left by remember { mutableIntStateOf(PAUSE_SECONDS) }
+            LaunchedEffect(Unit) {
+                while (left > 0) {
+                    delay(1_000)
+                    left--
+                }
+            }
+            PrimaryButton(
+                if (left > 0) "Abrir en $left s" else "Abrir 5 minutos",
+                onOpen,
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                enabled = left == 0,
+                container = Color.Transparent,
+                content = ink.muted,
+            )
+        }
     }
 }
 

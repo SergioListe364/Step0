@@ -62,6 +62,9 @@ class VerticalContentBlockerService : AccessibilityService() {
     private val reelsGuard = InstagramReelsGuard()
     private var rules: Map<String, Int> = emptyMap()
     private var usage = DailyUsage(today())
+    /** Apps con pausa, y hasta cuándo se pueden usar las que se ha elegido abrir (elapsedRealtime). */
+    private var paused: Set<String> = emptySet()
+    private val openUntil = mutableMapOf<String, Long>()
 
     @Volatile private var focus = FocusData()
     private var focusSession: Session? = null
@@ -111,6 +114,12 @@ class VerticalContentBlockerService : AccessibilityService() {
                     listen()
                 }
             }
+            launch {
+                Settings.paused(this@VerticalContentBlockerService).collect {
+                    paused = it
+                    listen()
+                }
+            }
             FocusStore.data(this@VerticalContentBlockerService).collect {
                 focus = it
                 runCatching { refreshFocus() }
@@ -123,7 +132,7 @@ class VerticalContentBlockerService : AccessibilityService() {
      * pero únicamente mientras dura la sesión y solo se mira qué app es.
      */
     private fun listen() {
-        val packages = detectors.keys + rules.keys + focus.config.blocked + focus.config.restApps
+        val packages = detectors.keys + rules.keys + paused + focus.config.blocked + focus.config.restApps
         val all = focusPhase != null && focus.config.scope == Scope.ALL_EXCEPT
         serviceInfo = serviceInfo.apply { packageNames = if (all) null else packages.toTypedArray() }
     }
@@ -173,9 +182,9 @@ class VerticalContentBlockerService : AccessibilityService() {
         focus.config.blocks(pkg, kind, focusSession?.pomodoro != null) &&
             blockable.getOrPut(pkg) { FocusStore.canBlock(this, pkg) }
 
-    /** Apps que hay que vigilar mientras están abiertas: con regla, o que se cierran en alguna fase. */
+    /** Apps que hay que vigilar mientras están abiertas: con regla, con pausa, o que se cierran en alguna fase. */
     private fun watched(pkg: String): Boolean =
-        pkg in rules || focusPhase != null && focusBlocks(pkg, PhaseKind.WORK)
+        pkg in rules || pkg in paused || focusPhase != null && focusBlocks(pkg, PhaseKind.WORK)
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         // Un fallo aquí haría que Android pare el servicio para siempre: nunca dejamos que escape.
@@ -247,6 +256,11 @@ class VerticalContentBlockerService : AccessibilityService() {
             if (shouldWarn(rule, used) && warned.add(warnKey)) {
                 Toast.makeText(this, "Queda 1 minuto de ${appLabel(this, pkg)} por hoy", Toast.LENGTH_LONG).show()
             }
+            if (pkg in paused && SystemClock.elapsedRealtime() >= (openUntil[pkg] ?: 0)) {
+                stopCounting()
+                askPause(pkg)
+                return false
+            }
             return true
         }
         stopCounting()
@@ -263,12 +277,37 @@ class VerticalContentBlockerService : AccessibilityService() {
             v == Verdict.LIMIT_REACHED -> BlockKind.LIMIT
             else -> BlockKind.BLOCKED
         }
-        overlay.show(pkg, kind, used, phase?.let { focusNote(it) }) {
-            lastClosedPkg = pkg
-            lastClosedAt = SystemClock.uptimeMillis()
-            goHome()
-        }
+        overlay.show(pkg, kind, used, phase?.let { focusNote(it) }) { leave(pkg) }
         return false
+    }
+
+    private fun leave(pkg: String) {
+        lastClosedPkg = pkg
+        lastClosedAt = SystemClock.uptimeMillis()
+        goHome()
+    }
+
+    /** La app se queda debajo, tal como se abrió (por ejemplo, en el chat de una notificación). */
+    private fun askPause(pkg: String) {
+        // Recién descartada, aún llegan eventos suyos mientras se va al inicio.
+        if (pkg == lastClosedPkg && SystemClock.uptimeMillis() - lastClosedAt < REOPEN_GAP_MS) return goHome()
+        overlay.show(
+            pkg,
+            BlockKind.PAUSE,
+            onOpen = {
+                openUntil[pkg] = SystemClock.elapsedRealtime() + PAUSE_OPEN_MS
+                handler.postDelayed({ runCatching { resume(pkg) } }, 400)
+            },
+        ) {
+            countStop()
+            leave(pkg)
+        }
+    }
+
+    /** Tras la pausa: se vuelve a contar, y si se había ido al inicio con la pausa delante, se abre. */
+    private fun resume(pkg: String) {
+        if (rootInActiveWindow?.packageName?.toString() == pkg) onForeground(pkg)
+        else packageManager.getLaunchIntentForPackage(pkg)?.let(::startActivity)
     }
 
     private fun focusNote(phase: Phase): String {
@@ -317,6 +356,9 @@ class VerticalContentBlockerService : AccessibilityService() {
         val instagram = if (pkg == INSTAGRAM) instagramScreen(screen) else null
         val close = if (instagram != null) reelsGuard.shouldClose(instagram, reelsMode, SystemClock.uptimeMillis())
         else detector.isVertical(screen)
+        Diagnosis.capture(screen, close) {
+            "$pkg ${runCatching { packageManager.getPackageInfo(pkg, 0).versionName }.getOrNull()}"
+        }
         if (!close) return
 
         val now = System.currentTimeMillis()
@@ -395,6 +437,7 @@ class VerticalContentBlockerService : AccessibilityService() {
         private const val TICK_MS = 1_000L
         private const val SAVE_MS = 30_000L
         private const val FOCUS_GAP_MS = 3_000L
+        private const val PAUSE_OPEN_MS = 5 * 60_000L
         private const val REOPEN_GAP_MS = 1_500L
         private const val INSTAGRAM = "com.instagram.android"
     }

@@ -1,6 +1,7 @@
 package io.github.sergioliste364.step0
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
@@ -67,6 +68,7 @@ import io.github.sergioliste364.step0.onboarding.PermState
 import io.github.sergioliste364.step0.onboarding.Permissions
 import io.github.sergioliste364.step0.onboarding.missingPermission
 import io.github.sergioliste364.step0.vertical.BlockedApp
+import io.github.sergioliste364.step0.vertical.Diagnosis
 import io.github.sergioliste364.step0.vertical.ReelsMode
 import io.github.sergioliste364.step0.vertical.detectors
 import kotlinx.coroutines.launch
@@ -136,7 +138,7 @@ fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit, onOp
             SectionTitle("Tu semana", Modifier.enter(3))
             WeekReportPanel(weekReport(stops, day), dailyScreen, onOpenCalculator, Modifier.enter(3))
             Spacer(Modifier.height(4.dp))
-            SectionTitle("Contenido vertical", Modifier.enter(3))
+            SectionTitle("Contenido vertical", Modifier.enter(3)) { DiagnosisAction() }
             VerticalContentPanel(verticalOn, state.accessibilityOn, Modifier.enter(3))
             Spacer(Modifier.height(4.dp))
             SectionTitle("Temporizadores", Modifier.enter(4)) {
@@ -148,6 +150,9 @@ fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit, onOp
                 if (blocked.isNotEmpty()) TextAction("Editar", onOpenApps)
             }
             BlockedPanel(blocked, onOpenApps, Modifier.enter(5))
+            Spacer(Modifier.height(4.dp))
+            SectionTitle("Modo estricto", Modifier.enter(6))
+            StrictPanel(Modifier.enter(6))
             PrivacyNote(Modifier.enter(6))
         }
         BottomAction(onOpenApps, Modifier.align(Alignment.BottomCenter))
@@ -353,6 +358,7 @@ private fun VerticalContentPanel(on: Set<String>, serviceOn: Boolean, modifier: 
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
     val reelsMode by remember { Settings.reelsMode(context) }.collectAsState(initial = ReelsMode.ALL)
+    val gate = strictGate()
     var choosingReels by rememberSaveable { mutableStateOf(false) }
     Panel(modifier, padding = 4.dp) {
         BlockedApp.entries.forEachIndexed { i, app ->
@@ -385,14 +391,62 @@ private fun VerticalContentPanel(on: Set<String>, serviceOn: Boolean, modifier: 
                     }
                     if (hasModes) Text("Cambiar", style = MaterialTheme.typography.labelMedium, color = colors.primary)
                 }
-                Toggle(checked, { scope.launch { Settings.setVerticalBlocked(context, app, it) } })
+                Toggle(checked, { on -> gate(!on) { scope.launch { Settings.setVerticalBlocked(context, app, on) } } })
             }
         }
     }
     if (choosingReels) {
         ReelsModeSheet(reelsMode, onDismiss = { choosingReels = false }) {
-            scope.launch { Settings.setReelsMode(context, it) }
             choosingReels = false
+            // Entre los otros dos modos no hay uno más duro: cualquier cambio cuenta como relajar.
+            gate(it != reelsMode && it != ReelsMode.ALL) { scope.launch { Settings.setReelsMode(context, it) } }
+        }
+    }
+}
+
+/** Ayuda para cuando un filtro falla: prepara un informe técnico que el usuario comparte si quiere. */
+@Composable
+private fun DiagnosisAction() {
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    var open by rememberSaveable { mutableStateOf(false) }
+    val report = Diagnosis.report
+    TextAction(if (report == null) "¿Algo falla?" else "Ver informe") { open = true }
+    if (!open) return
+    BottomSheet({ open = false }) {
+        Text(
+            if (report == null) "Si un filtro falla" else "Informe listo",
+            style = MaterialTheme.typography.titleLarge,
+            color = colors.onSurface,
+        )
+        Text(
+            if (report == null) {
+                "Las apps cambian por dentro y un filtro puede dejar de funcionar. Con el filtro activo, pulsa Empezar, " +
+                    "abre la pantalla que falla en los próximos 2 minutos y vuelve aquí."
+            } else {
+                "Solo lleva nombres internos y tamaños de la pantalla, sin textos ni imágenes. No sale del móvil si no lo compartes."
+            },
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.onSurfaceVariant,
+        )
+        if (report == null) {
+            PrimaryButton("Empezar", { Diagnosis.start(); open = false }, Modifier.fillMaxWidth())
+        } else {
+            Text(
+                report,
+                Modifier.fillMaxWidth().height(200.dp).verticalScroll(rememberScrollState()),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+            PrimaryButton(
+                "Compartir",
+                {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report)
+                    context.startActivity(Intent.createChooser(send, null))
+                },
+                Modifier.fillMaxWidth(),
+            )
+            QuietButton("Borrar", { Diagnosis.clear(); open = false }, Modifier.fillMaxWidth())
         }
     }
 }

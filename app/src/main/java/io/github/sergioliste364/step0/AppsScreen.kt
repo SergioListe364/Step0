@@ -71,6 +71,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.limits.BLOCKED
+import io.github.sergioliste364.step0.limits.loosens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -86,6 +87,8 @@ fun AppsScreen(onBack: () -> Unit) {
         value = withContext(Dispatchers.IO) { launchableApps(context) }
     }
     val rules by remember { Settings.rules(context) }.collectAsState(initial = emptyMap())
+    val paused by remember { Settings.paused(context) }.collectAsState(initial = emptySet())
+    val gate = strictGate()
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
     var editing by remember { mutableStateOf<AppInfo?>(null) }
@@ -129,7 +132,7 @@ fun AppsScreen(onBack: () -> Unit) {
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
                 ) {
                     items(shown, key = { it.pkg }) { app ->
-                        AppRow(app, rules[app.pkg], onClick = { editing = app }, modifier = Modifier.animateItem())
+                        AppRow(app, rules[app.pkg], app.pkg in paused, onClick = { editing = app }, modifier = Modifier.animateItem())
                     }
                     item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
                 }
@@ -139,9 +142,15 @@ fun AppsScreen(onBack: () -> Unit) {
 
     editing?.let { app ->
         BottomSheet(onDismiss = { editing = null }) {
-            RuleSheet(app, rules[app.pkg]) { rule ->
-                scope.launch { Settings.setRule(context, app.pkg, rule) }
+            val hadPause = app.pkg in paused
+            RuleSheet(app, rules[app.pkg], hadPause) { rule, pause ->
                 editing = null
+                gate(loosens(rules[app.pkg], rule) || hadPause && !pause) {
+                    scope.launch {
+                        Settings.setRule(context, app.pkg, rule)
+                        Settings.setPaused(context, app.pkg, pause)
+                    }
+                }
             }
         }
     }
@@ -189,7 +198,7 @@ fun SearchField(query: String, onChange: (String) -> Unit) {
 }
 
 @Composable
-private fun AppRow(app: AppInfo, rule: Int?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun AppRow(app: AppInfo, rule: Int?, paused: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier
@@ -208,17 +217,19 @@ private fun AppRow(app: AppInfo, rule: Int?, onClick: () -> Unit, modifier: Modi
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        AnimatedContent(rule, transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.8f)) togetherWith fadeOut() }, label = "regla") {
-            RuleBadge(it)
+        AnimatedContent(rule to paused, transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.8f)) togetherWith fadeOut() }, label = "regla") { (r, p) ->
+            RuleBadge(r, p)
         }
     }
 }
 
 @Composable
-private fun RuleBadge(rule: Int?) {
+private fun RuleBadge(rule: Int?, paused: Boolean) {
     val colors = MaterialTheme.colorScheme
     when (rule) {
-        null -> GlyphIcon(Glyph.ARROW, colors.outline, size = 16.dp)
+        null ->
+            if (paused) Badge("Pausa", Glyph.LEAF, colors.surfaceContainerHigh, colors.onSurface)
+            else GlyphIcon(Glyph.ARROW, colors.outline, size = 16.dp)
         BLOCKED -> Badge("Bloqueada", Glyph.LOCK, colors.onSurface, colors.surface)
         else -> Badge("$rule min", Glyph.TIMER, colors.primaryContainer, colors.onPrimaryContainer)
     }
@@ -285,7 +296,7 @@ private enum class Mode(val label: String, val glyph: Glyph) { FREE("Libre", Gly
 private val dailyPresets = listOf(5, 15, 30, 60, 120)
 
 @Composable
-private fun RuleSheet(app: AppInfo, current: Int?, onSave: (Int?) -> Unit) {
+private fun RuleSheet(app: AppInfo, current: Int?, paused: Boolean, onSave: (Int?, Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     var mode by remember {
@@ -298,6 +309,7 @@ private fun RuleSheet(app: AppInfo, current: Int?, onSave: (Int?) -> Unit) {
         )
     }
     var minutes by remember { mutableIntStateOf(current?.takeIf { it > 0 } ?: 30) }
+    var pause by remember { mutableStateOf(paused) }
 
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -342,9 +354,24 @@ private fun RuleSheet(app: AppInfo, current: Int?, onSave: (Int?) -> Unit) {
             label = "modo",
         ) { m ->
             when (m) {
-                Mode.FREE -> Explain("Sin límites. Step0 no la toca.")
+                Mode.FREE -> Explain("Sin límite de tiempo.")
                 Mode.BLOCK -> Explain("Se cerrará cada vez que la abras, hasta que cambies esto.")
                 Mode.LIMIT -> MinutesPicker(minutes) { minutes = it }
+            }
+        }
+
+        AnimatedVisibility(mode != Mode.BLOCK) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Pausa antes de abrirla", style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+                    Text(
+                        "Espera 10 segundos y decide. Si la abres, volverá a preguntarte a los 5 minutos.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Toggle(pause, { pause = it })
             }
         }
 
@@ -358,6 +385,7 @@ private fun RuleSheet(app: AppInfo, current: Int?, onSave: (Int?) -> Unit) {
                         Mode.BLOCK -> BLOCKED
                         Mode.LIMIT -> minutes
                     },
+                    pause,
                 )
             },
             modifier = Modifier.fillMaxWidth(),

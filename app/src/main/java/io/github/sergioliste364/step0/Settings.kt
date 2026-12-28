@@ -4,17 +4,21 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings.Secure
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.sergioliste364.step0.limits.DailyUsage
+import io.github.sergioliste364.step0.limits.Strict
 import io.github.sergioliste364.step0.vertical.BlockedApp
 import io.github.sergioliste364.step0.vertical.ReelsMode
 import io.github.sergioliste364.step0.vertical.VerticalContentBlockerService
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.text.Normalizer
 import java.time.LocalDate
@@ -28,6 +32,10 @@ private val USED_DAY = longPreferencesKey("used_day")
 private const val STOPS = "stops_"
 private val DAILY_SCREEN = intPreferencesKey("daily_screen_min")
 private val REELS_MODE = stringPreferencesKey("reels_mode")
+private val PAUSED = stringSetPreferencesKey("pause_apps")
+private val STRICT_ON = booleanPreferencesKey("strict_on")
+private val STRICT_OPENS = longPreferencesKey("strict_opens_at")
+private val STRICT_EMERGENCY = longPreferencesKey("strict_emergency_at")
 private val REPORT_WEEK = longPreferencesKey("report_week")
 
 fun today(): Long = LocalDate.now().toEpochDay()
@@ -71,6 +79,28 @@ object Settings {
             if (rule == null) it.remove(k) else it[k] = rule
         }
     }
+
+    /** Apps que piden una pausa antes de abrirse. */
+    fun paused(context: Context): Flow<Set<String>> =
+        context.dataStore.data.map { it[PAUSED].orEmpty() }.distinctUntilChanged()
+
+    suspend fun setPaused(context: Context, pkg: String, on: Boolean) {
+        context.dataStore.edit { it[PAUSED] = it[PAUSED].orEmpty().let { apps -> if (on) apps + pkg else apps - pkg } }
+    }
+
+    fun strict(context: Context): Flow<Strict> = context.dataStore.data.map { it.strict() }.distinctUntilChanged()
+
+    suspend fun editStrict(context: Context, change: (Strict) -> Strict) {
+        context.dataStore.edit {
+            val new = change(it.strict())
+            it[STRICT_ON] = new.on
+            it[STRICT_OPENS] = new.opensAtMs
+            it[STRICT_EMERGENCY] = new.emergencyMs
+        }
+    }
+
+    private fun Preferences.strict() =
+        Strict(this[STRICT_ON] ?: false, this[STRICT_OPENS] ?: 0, this[STRICT_EMERGENCY] ?: 0)
 
     fun usage(context: Context): Flow<DailyUsage> =
         context.dataStore.data.map { prefs ->
