@@ -73,6 +73,11 @@ private const val SURFACE = "android.view.SurfaceView"
 private fun ScreenNode.isFullScreen(cls: String) =
     className == cls && widthFraction >= 0.9f && heightFraction >= 0.75f
 
+/** Spotlight, la pestaña de vídeos verticales de Snapchat. */
+val snapchatSpotlight = VerticalContentDetector {
+    it.hasVisibleViewId("com.snapchat.android:id/spotlight_container")
+}
+
 /** Paquete -> (clave del interruptor, detector). */
 val detectors: Map<String, Pair<String, VerticalContentDetector>> = mapOf(
     "com.instagram.android" to (BlockedApp.INSTAGRAM.key to instagramReels),
@@ -80,6 +85,7 @@ val detectors: Map<String, Pair<String, VerticalContentDetector>> = mapOf(
     "com.zhiliaoapp.musically" to (BlockedApp.TIKTOK.key to tiktok),
     "com.ss.android.ugc.trill" to (BlockedApp.TIKTOK.key to tiktok),
     "com.facebook.katana" to (BlockedApp.FACEBOOK.key to facebookReels),
+    "com.snapchat.android" to (BlockedApp.SNAPCHAT.key to snapchatSpotlight),
 )
 
 enum class BlockedApp(val key: String, val label: String) {
@@ -87,6 +93,40 @@ enum class BlockedApp(val key: String, val label: String) {
     YOUTUBE("youtube", "YouTube Shorts"),
     TIKTOK("tiktok", "TikTok"),
     FACEBOOK("facebook", "Facebook Reels"),
+    SNAPCHAT("snapchat", "Snapchat Spotlight"),
+}
+
+/** Navegador -> view IDs de su barra de direcciones. */
+val browsers: Map<String, List<String>> = mapOf(
+    "com.android.chrome" to listOf("com.android.chrome:id/url_bar"),
+    "com.brave.browser" to listOf("com.brave.browser:id/url_bar"),
+    "com.microsoft.emmx" to listOf("com.microsoft.emmx:id/url_bar"),
+    "com.sec.android.app.sbrowser" to listOf("com.sec.android.app.sbrowser:id/location_bar_edit_text"),
+    "org.mozilla.firefox" to listOf("org.mozilla.firefox:id/mozac_browser_toolbar_url_view", "org.mozilla.firefox:id/composable_toolbar"),
+)
+
+/** La dirección dentro de la barra nueva de Firefox: "dominio/ruta. Buscar o introducir dirección". */
+const val FIREFOX_URL = "ADDRESSBAR_URL_BOX"
+
+/** El reproductor de Shorts en la página de YouTube: hace falta cuando el navegador esconde la barra. */
+const val WEB_SHORTS = "player-shorts-container"
+
+private val reelPath = Regex("/reels?(/|$)")
+
+/** Qué filtro cierra esta dirección, o null si no es de vídeos verticales. */
+fun verticalSite(address: String): BlockedApp? {
+    val url = address.dropWhile { !it.isLetterOrDigit() }.substringBefore(' ').trimEnd('.').lowercase().substringAfter("://")
+    val host = url.substringBefore('/').substringBefore('?')
+    val path = url.removePrefix(host).substringBefore('?').substringBefore('#')
+    fun on(site: String) = host == site || host.endsWith(".$site")
+    return when {
+        on("tiktok.com") -> BlockedApp.TIKTOK
+        on("youtube.com") && (path == "/shorts" || path.startsWith("/shorts/")) -> BlockedApp.YOUTUBE
+        on("instagram.com") && reelPath.containsMatchIn(path) -> BlockedApp.INSTAGRAM
+        on("facebook.com") && reelPath.containsMatchIn(path) -> BlockedApp.FACEBOOK
+        on("snapchat.com") && "/spotlight" in path -> BlockedApp.SNAPCHAT
+        else -> null
+    }
 }
 
 /**

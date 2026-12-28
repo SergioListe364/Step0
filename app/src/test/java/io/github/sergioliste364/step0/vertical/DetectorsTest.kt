@@ -91,4 +91,22 @@ class DetectorsTest {
             "com.zhiliaoapp.musically", "com.ss.android.ugc.trill", "com.facebook.katana",
         ).forEach { assertTrue(it, it in detectors) }
     }
+
+    @Test fun verticalSites() {
+        assertEquals(BlockedApp.YOUTUBE, verticalSite("m.youtube.com/shorts/abc?x=1"))
+        assertEquals(BlockedApp.YOUTUBE, verticalSite("https://www.youtube.com/shorts"))
+        assertEquals(BlockedApp.INSTAGRAM, verticalSite("instagram.com/reels/"))
+        assertEquals(BlockedApp.INSTAGRAM, verticalSite("https://www.instagram.com/alguien/reel/XYZ/"))
+        assertEquals(BlockedApp.FACEBOOK, verticalSite("m.facebook.com/reel/123"))
+        assertEquals(BlockedApp.TIKTOK, verticalSite("TikTok.com"))
+        // Firefox: marca invisible delante y la ayuda detrás.
+        assertEquals(BlockedApp.YOUTUBE, verticalSite("\u200em.youtube.com/shorts/abc. Search or enter address"))
+        assertEquals(BlockedApp.TIKTOK, verticalSite(" tiktok.com. Buscar o introducir dirección"))
+        assertEquals(BlockedApp.SNAPCHAT, verticalSite("www.snapchat.com/spotlight/abc"))
+        listOf(
+            "", "youtube.com", "youtube.com/watch?v=shorts", "youtube.com/@canal/shorts", "youtube.com/shortsfan",
+            "instagram.com/p/abc", "instagram.com/reelers", "notiktok.com", "example.com/tiktok.com",
+            "google.com/search?q=youtube.com/shorts",
+        ).forEach { assertEquals(it, null, verticalSite(it)) }
+    }
 }

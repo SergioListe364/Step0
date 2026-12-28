@@ -231,6 +231,44 @@ check_reel "solo la sección: se abre el del inicio" si inicio visor
 check_reel "solo la sección: se cierra la pestaña Reels" no inicio pestana
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
+# 6b) Aperturas y grupos.
+debug --es pkg "$CLOCK"
+debug --es opens "$CLOCK" --ei max 1
+check_open "aperturas: la primera se abre" "$CLOCK"
+check_open "aperturas: volver enseguida no cuenta" "$CLOCK"
+adb shell input keyevent KEYCODE_HOME; sleep 35
+check_block "aperturas: la segunda no se abre" "$CLOCK"
+debug --es opens "$CLOCK" --ei max 0
+check_open "aperturas: sin máximo vuelve a abrirse" "$CLOCK"
+adb shell input keyevent KEYCODE_HOME; sleep 1
+debug --es group "$CLOCK,$OTHER" --ei min 1
+check_open "grupo: con tiempo se abre" "$OTHER"
+for _ in $(seq 1 14); do sleep 5; if overlay_shown; then break; fi; done
+if overlay_shown; then log "OK   - grupo: al agotar el tiempo se cierra"
+else log "FAIL - grupo: sigue abierta tras 1 minuto ($(focus))"; FAIL=1; fi
+adb shell input keyevent KEYCODE_BACK; sleep 2
+check_block "grupo: la otra app también" "$CLOCK"
+debug --es group -
+check_open "grupo: borrado, vuelve a abrirse" "$CLOCK"
+adb shell input keyevent KEYCODE_HOME; sleep 1
+
+# 6c) Vídeos verticales en el navegador.
+BROWSER=com.android.chrome
+if adb shell pm path "$BROWSER" >/dev/null 2>&1; then
+  adb shell am set-debug-app --persistent "$BROWSER"
+  adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"
+  adb shell pm grant "$BROWSER" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+  adb shell am force-stop "$BROWSER"
+  web() { adb shell am start -a android.intent.action.VIEW -d "$1" -p "$BROWSER" >/dev/null; for _ in $(seq 1 10); do sleep 1; if overlay_shown; then return 0; fi; done; return 1; }
+  if web "https://example.com/"; then log "FAIL - navegador: una página normal no se puede cerrar"; FAIL=1; else log "OK   - navegador: página normal abierta ($(focus))"; fi
+  for u in "https://www.youtube.com/shorts/aqz-KE-bpKQ" "https://www.tiktok.com/"; do
+    if web "$u"; then log "OK   - navegador: se cierra $u"; else log "FAIL - navegador: sigue abierto $u ($(focus))"; FAIL=1; fi
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+  done
+  adb shell am clear-debug-app
+  adb shell input keyevent KEYCODE_HOME; sleep 1
+fi
+
 # 7) Diagnóstico (no cuenta como fallo): un cierre forzado hace que Android apague la accesibilidad
 #    de Step0. Por eso Step0 no sale en recientes. Si pasa, el panel pide reactivarla.
 SAVED_FAIL=$FAIL

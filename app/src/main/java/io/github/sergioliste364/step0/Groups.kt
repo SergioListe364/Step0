@@ -1,0 +1,141 @@
+package io.github.sergioliste364.step0
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.sergioliste364.step0.focus.AppsSheet
+import io.github.sergioliste364.step0.limits.DailyUsage
+import io.github.sergioliste364.step0.limits.Group
+import kotlinx.coroutines.launch
+
+/** Grupos de apps con un tiempo al día para todas juntas. */
+@Composable
+fun GroupsSection(usage: DailyUsage, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val groups by remember { Settings.groups(context) }.collectAsState(initial = emptyList())
+    val gate = strictGate()
+    var editing by remember { mutableStateOf<Group?>(null) }
+    fun new() {
+        editing = Group((groups.maxOfOrNull { it.id } ?: 0) + 1, "", 60, emptySet())
+    }
+
+    SectionTitle("Grupos", modifier) { if (groups.isNotEmpty()) TextAction("Nuevo", ::new) }
+    if (groups.isEmpty()) {
+        EmptyState(Glyph.APPS, "Sin grupos", "Junta varias apps y dales un tiempo para todas.", "Crear un grupo", ::new, modifier)
+    } else {
+        Panel(modifier, padding = 4.dp) {
+            groups.forEachIndexed { i, group ->
+                if (i > 0) Divider()
+                GroupRow(group, (group.usedMs(usage, today()) / 60_000).toInt()) { editing = group }
+            }
+        }
+    }
+
+    editing?.let { group ->
+        val old = groups.find { it.id == group.id }
+        fun save(new: Group?) {
+            editing = null
+            gate(old != null && old.loosenedBy(new)) {
+                scope.launch { Settings.editGroups(context) { all -> all.filter { it.id != group.id } + listOfNotNull(new) } }
+            }
+        }
+        GroupSheet(group, isNew = old == null, onDismiss = { editing = null }, onDelete = { save(null) }, onSave = ::save)
+    }
+}
+
+@Composable
+private fun GroupRow(group: Group, usedMin: Int, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val fraction = usedMin / group.minutes.toFloat()
+    Column(
+        Modifier.fillMaxWidth().pressable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                group.name,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            group.apps.take(4).forEach { AppIcon(it, it, 24.dp, Modifier.padding(start = 4.dp)) }
+        }
+        ProgressBar(fraction, if (fraction >= 0.9f) colors.error else colors.primary, colors.surfaceContainerHighest)
+        Text(
+            "$usedMin de ${group.minutes} min hoy entre ${if (group.apps.size == 1) "1 app" else "${group.apps.size} apps"}",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun GroupSheet(initial: Group, isNew: Boolean, onDismiss: () -> Unit, onDelete: () -> Unit, onSave: (Group) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    var name by remember { mutableStateOf(initial.name) }
+    var minutes by remember { mutableIntStateOf(initial.minutes) }
+    var apps by remember { mutableStateOf(initial.apps) }
+    var picking by remember { mutableStateOf(false) }
+
+    BottomSheet(onDismiss) {
+        Text(if (isNew) "Nuevo grupo" else "Editar grupo", style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+        SearchField(name, { name = it.take(30) }, placeholder = "Nombre, por ejemplo Redes", glyph = Glyph.APPS)
+        Row(
+            Modifier.fillMaxWidth().pressable { picking = true }.padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Apps del grupo", style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+                Text(
+                    when (apps.size) {
+                        0 -> "Elige al menos una"
+                        1 -> "1 app"
+                        else -> "${apps.size} apps"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            apps.take(4).forEach { AppIcon(it, it, 28.dp, Modifier.padding(start = 4.dp)) }
+            Spacer(Modifier.width(12.dp))
+            GlyphIcon(Glyph.ARROW, colors.outline, size = 16.dp)
+        }
+        MinutesPicker(minutes, caption = "minutos al día entre todas") { minutes = it }
+        Column {
+            PrimaryButton(
+                "Guardar",
+                { onSave(initial.copy(name = name.trim().ifEmpty { "Mi grupo" }, minutes = minutes, apps = apps)) },
+                Modifier.fillMaxWidth(),
+                enabled = apps.isNotEmpty(),
+            )
+            if (!isNew) {
+                Spacer(Modifier.height(8.dp))
+                QuietButton("Borrar grupo", onDelete, Modifier.fillMaxWidth())
+            }
+        }
+    }
+    if (picking) AppsSheet("Apps del grupo", apps, { picking = false }) { apps = it }
+}

@@ -160,7 +160,7 @@ fun OnboardingScreen(
                 "Toca \"Step0\" (a veces está en \"Apps instaladas\" o \"Servicios descargados\").",
                 "Activa el interruptor y acepta.",
             ),
-            note = "Step0 no lee tus mensajes ni guarda lo que hay en pantalla.",
+            note = "Step0 no lee tus mensajes ni guarda lo que hay en pantalla. En el navegador solo mira la dirección de la página.",
             action = "Abrir accesibilidad",
             onAction = { Permissions.openAccessibility(context) },
             canSkip = true,
@@ -260,7 +260,7 @@ fun OnboardingScreen(
         Step.DONE -> Page(
             glyph = Glyph.CHECK,
             title = "Todo listo",
-            body = "Reels, Shorts, TikTok y Facebook Reels ya están bloqueados. " +
+            body = "Reels, Shorts, TikTok, Facebook Reels y Spotlight ya están bloqueados. " +
                 "En el panel puedes elegir cuáles.\n\n¿Quieres además bloquear apps o ponerles un límite diario?",
             action = "Ir a mi panel",
             onAction = onClose,

@@ -6,6 +6,7 @@ import android.content.Intent
 import io.github.sergioliste364.step0.focus.FocusConfig
 import io.github.sergioliste364.step0.focus.FocusStore
 import io.github.sergioliste364.step0.focus.Pomodoro
+import io.github.sergioliste364.step0.limits.Group
 import io.github.sergioliste364.step0.limits.Strict
 import io.github.sergioliste364.step0.vertical.ReelsMode
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +25,8 @@ import kotlinx.coroutines.launch
  * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --es reels FRIENDS
  * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --es pause <app> --ez on true
  * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --ez strict true
+ * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --es opens <app> --ei max 2
+ * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --es group <app>,<app> --ei min 1   ("-": sin grupos)
  *   (demo: semana de ejemplo para las capturas; used_*: minutos ya usados hoy de una app)
  */
 class DebugRuleReceiver : BroadcastReceiver() {
@@ -63,6 +66,11 @@ class DebugRuleReceiver : BroadcastReceiver() {
                 if (intent.getBooleanExtra("focus_stop", false)) FocusStore.stop(app, FocusStore.data(app).first(), now)
                 intent.getStringExtra("reels")?.let { Settings.setReelsMode(app, ReelsMode.valueOf(it)) }
                 intent.getStringExtra("pause")?.let { Settings.setPaused(app, it, intent.getBooleanExtra("on", true)) }
+                intent.getStringExtra("opens")?.let { Settings.setMaxOpens(app, it, intent.getIntExtra("max", 0).takeIf { n -> n > 0 }) }
+                intent.getStringExtra("group")?.let { apps ->
+                    val group = Group(1, "Prueba", intent.getIntExtra("min", 1), apps.split(",").toSet())
+                    Settings.editGroups(app) { if (apps == "-") emptyList() else listOf(group) }
+                }
                 if (intent.hasExtra("strict")) Settings.editStrict(app) { Strict(intent.getBooleanExtra("strict", false)) }
                 if (usedPkg != null) {
                     val usage = Settings.usage(context.applicationContext).first()

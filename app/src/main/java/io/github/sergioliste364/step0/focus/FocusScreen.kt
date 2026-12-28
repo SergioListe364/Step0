@@ -541,7 +541,7 @@ private fun SettingRow(title: String, body: String, onClick: (() -> Unit)? = nul
 
 /** Elegir varias apps. Las elegidas al abrir salen primero. */
 @Composable
-private fun AppsSheet(title: String, selected: Set<String>, onDismiss: () -> Unit, onChange: (Set<String>) -> Unit) {
+internal fun AppsSheet(title: String, selected: Set<String>, onDismiss: () -> Unit, onChange: (Set<String>) -> Unit) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     var query by rememberSaveable { mutableStateOf("") }

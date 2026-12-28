@@ -69,6 +69,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.limits.BLOCKED
@@ -89,16 +90,18 @@ fun AppsScreen(onBack: () -> Unit) {
     }
     val rules by remember { Settings.rules(context) }.collectAsState(initial = emptyMap())
     val paused by remember { Settings.paused(context) }.collectAsState(initial = emptySet())
+    val maxOpens by remember { Settings.maxOpens(context) }.collectAsState(initial = emptyMap())
     val gate = strictGate()
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
     var editing by remember { mutableStateOf<AppInfo?>(null) }
     val colors = MaterialTheme.colorScheme
 
+    fun limited(app: AppInfo) = (rules[app.pkg] ?: 0) > 0 || app.pkg in maxOpens
     val shown = apps.orEmpty().filter { app ->
         matches(app.label, query) && when (filter) {
             Filter.ALL -> true
-            Filter.LIMITED -> (rules[app.pkg] ?: -1) > 0
+            Filter.LIMITED -> limited(app)
             Filter.BLOCKED -> rules[app.pkg] == BLOCKED
         }
     }
@@ -120,7 +123,7 @@ fun AppsScreen(onBack: () -> Unit) {
                 Filter.entries.map { it.label },
                 filter.ordinal,
                 { filter = Filter.entries[it] },
-                counts = listOf(0, apps.orEmpty().count { (rules[it.pkg] ?: 0) > 0 }, apps.orEmpty().count { rules[it.pkg] == BLOCKED }),
+                counts = listOf(0, apps.orEmpty().count(::limited), apps.orEmpty().count { rules[it.pkg] == BLOCKED }),
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -133,7 +136,7 @@ fun AppsScreen(onBack: () -> Unit) {
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
                 ) {
                     items(shown, key = { it.pkg }) { app ->
-                        AppRow(app, rules[app.pkg], app.pkg in paused, onClick = { editing = app }, modifier = Modifier.animateItem())
+                        AppRow(app, AppRule(rules[app.pkg], app.pkg in paused, maxOpens[app.pkg]), onClick = { editing = app }, modifier = Modifier.animateItem())
                     }
                     item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
                 }
@@ -143,13 +146,14 @@ fun AppsScreen(onBack: () -> Unit) {
 
     editing?.let { app ->
         BottomSheet(onDismiss = { editing = null }) {
-            val hadPause = app.pkg in paused
-            RuleSheet(app, rules[app.pkg], hadPause) { rule, pause ->
+            val old = AppRule(rules[app.pkg], app.pkg in paused, maxOpens[app.pkg])
+            RuleSheet(app, old) { new ->
                 editing = null
-                gate(loosens(rules[app.pkg], rule) || hadPause && !pause) {
+                gate(loosens(old.minutes, new.minutes) || old.pause && !new.pause || loosens(old.opens, new.opens)) {
                     scope.launch {
-                        Settings.setRule(context, app.pkg, rule)
-                        Settings.setPaused(context, app.pkg, pause)
+                        Settings.setRule(context, app.pkg, new.minutes)
+                        Settings.setPaused(context, app.pkg, new.pause)
+                        Settings.setMaxOpens(context, app.pkg, new.opens)
                     }
                 }
             }
@@ -157,8 +161,11 @@ fun AppsScreen(onBack: () -> Unit) {
     }
 }
 
+/** Todo lo que se puede poner a una app. [minutes]: 0 = bloqueada. null = sin límite. */
+private data class AppRule(val minutes: Int?, val pause: Boolean, val opens: Int?)
+
 @Composable
-fun SearchField(query: String, onChange: (String) -> Unit) {
+fun SearchField(query: String, onChange: (String) -> Unit, placeholder: String = "Buscar una app", glyph: Glyph = Glyph.SEARCH) {
     val colors = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
     Row(
@@ -171,11 +178,11 @@ fun SearchField(query: String, onChange: (String) -> Unit) {
             .padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlyphIcon(Glyph.SEARCH, colors.onSurfaceVariant, size = 20.dp)
+        GlyphIcon(glyph, colors.onSurfaceVariant, size = 20.dp)
         Spacer(Modifier.width(12.dp))
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
-                Text("Buscar una app", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+                Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
             }
             BasicTextField(
                 value = query,
@@ -184,22 +191,22 @@ fun SearchField(query: String, onChange: (String) -> Unit) {
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
                 cursorBrush = SolidColor(colors.primary),
                 // Sin corrector: cambiaría los nombres de las apps.
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions { focus.clearFocus() },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = placeholder },
             )
         }
         AnimatedVisibility(query.isNotEmpty(), enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
             Box(
                 Modifier.size(40.dp).pressable(CircleShape) { onChange("") },
                 contentAlignment = Alignment.Center,
-            ) { GlyphIcon(Glyph.CLOSE, colors.onSurfaceVariant, size = 16.dp, description = "Borrar búsqueda") }
+            ) { GlyphIcon(Glyph.CLOSE, colors.onSurfaceVariant, size = 16.dp, description = "Borrar") }
         }
     }
 }
 
 @Composable
-private fun AppRow(app: AppInfo, rule: Int?, paused: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun AppRow(app: AppInfo, rule: AppRule, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier
@@ -218,21 +225,22 @@ private fun AppRow(app: AppInfo, rule: Int?, paused: Boolean, onClick: () -> Uni
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        AnimatedContent(rule to paused, transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.8f)) togetherWith fadeOut() }, label = "regla") { (r, p) ->
-            RuleBadge(r, p)
+        AnimatedContent(rule, transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.8f)) togetherWith fadeOut() }, label = "regla") {
+            RuleBadge(it)
         }
     }
 }
 
 @Composable
-private fun RuleBadge(rule: Int?, paused: Boolean) {
+private fun RuleBadge(rule: AppRule) {
     val colors = MaterialTheme.colorScheme
-    when (rule) {
-        null ->
-            if (paused) Badge("Pausa", Glyph.LEAF, colors.surfaceContainerHigh, colors.onSurface)
-            else GlyphIcon(Glyph.ARROW, colors.outline, size = 16.dp)
-        BLOCKED -> Badge("Bloqueada", Glyph.LOCK, colors.onSurface, colors.surface)
-        else -> Badge("$rule min", Glyph.TIMER, colors.primaryContainer, colors.onPrimaryContainer)
+    when {
+        rule.minutes == BLOCKED -> Badge("Bloqueada", Glyph.LOCK, colors.onSurface, colors.surface)
+        rule.minutes == null && rule.opens != null ->
+            Badge(times(rule.opens), Glyph.BOLT, colors.primaryContainer, colors.onPrimaryContainer)
+        rule.minutes == null && rule.pause -> Badge("Pausa", Glyph.LEAF, colors.surfaceContainerHigh, colors.onSurface)
+        rule.minutes == null -> GlyphIcon(Glyph.ARROW, colors.outline, size = 16.dp)
+        else -> Badge("${rule.minutes} min", Glyph.TIMER, colors.primaryContainer, colors.onPrimaryContainer)
     }
 }
 
@@ -297,7 +305,8 @@ private enum class Mode(val label: String, val glyph: Glyph) { FREE("Libre", Gly
 private val dailyPresets = listOf(5, 15, 30, 60, 120)
 
 @Composable
-private fun RuleSheet(app: AppInfo, current: Int?, paused: Boolean, onSave: (Int?, Boolean) -> Unit) {
+private fun RuleSheet(app: AppInfo, old: AppRule, onSave: (AppRule) -> Unit) {
+    val current = old.minutes
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     var mode by remember {
@@ -310,7 +319,8 @@ private fun RuleSheet(app: AppInfo, current: Int?, paused: Boolean, onSave: (Int
         )
     }
     var minutes by remember { mutableIntStateOf(current?.takeIf { it > 0 } ?: 30) }
-    var pause by remember { mutableStateOf(paused) }
+    var pause by remember { mutableStateOf(old.pause) }
+    var opens by remember { mutableIntStateOf(old.opens ?: 0) }
 
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -363,6 +373,27 @@ private fun RuleSheet(app: AppInfo, current: Int?, paused: Boolean, onSave: (Int
         }
 
         AnimatedVisibility(mode != Mode.BLOCK) {
+            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Veces al día", style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+                    Text(
+                        if (opens == 0) "Puedes abrirla las que quieras." else "Se cerrará cuando la abras más de ${times(opens)}.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                StepButton(false, "Menos veces") { opens = (opens - 1).coerceAtLeast(0) }
+                Text(
+                    if (opens == 0) "–" else "$opens",
+                    Modifier.width(40.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+                StepButton(true, "Más veces") { opens = (opens + 1).coerceAtMost(50) }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Pausa antes de abrirla", style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
@@ -375,6 +406,7 @@ private fun RuleSheet(app: AppInfo, current: Int?, paused: Boolean, onSave: (Int
                 Spacer(Modifier.width(12.dp))
                 Toggle(pause, "Pausa antes de abrirla", { pause = it })
             }
+            }
         }
 
         PrimaryButton(
@@ -382,18 +414,23 @@ private fun RuleSheet(app: AppInfo, current: Int?, paused: Boolean, onSave: (Int
             onClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 onSave(
-                    when (mode) {
-                        Mode.FREE -> null
-                        Mode.BLOCK -> BLOCKED
-                        Mode.LIMIT -> minutes
-                    },
-                    pause,
+                    AppRule(
+                        when (mode) {
+                            Mode.FREE -> null
+                            Mode.BLOCK -> BLOCKED
+                            Mode.LIMIT -> minutes
+                        },
+                        pause,
+                        opens.takeIf { it > 0 },
+                    ),
                 )
             },
             modifier = Modifier.fillMaxWidth(),
         )
     }
 }
+
+private fun times(n: Int) = if (n == 1) "1 vez" else "$n veces"
 
 @Composable
 private fun Explain(text: String) {

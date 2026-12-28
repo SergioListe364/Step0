@@ -13,7 +13,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.sergioliste364.step0.limits.DailyUsage
+import io.github.sergioliste364.step0.limits.Group
 import io.github.sergioliste364.step0.limits.Strict
+import io.github.sergioliste364.step0.limits.decodeGroup
 import io.github.sergioliste364.step0.vertical.BlockedApp
 import io.github.sergioliste364.step0.vertical.ReelsMode
 import io.github.sergioliste364.step0.vertical.VerticalContentBlockerService
@@ -28,7 +30,9 @@ internal val Context.dataStore by preferencesDataStore("settings")
 
 private const val RULE = "rule_"
 private const val USED = "used_"
-private val USED_DAY = longPreferencesKey("used_day")
+private const val OPENED = "opened_"
+private const val MAX_OPENS = "openmax_"
+private val GROUPS = stringSetPreferencesKey("groups")
 private const val STOPS = "stops_"
 private val DAILY_SCREEN = intPreferencesKey("daily_screen_min")
 private val REELS_MODE = stringPreferencesKey("reels_mode")
@@ -65,18 +69,38 @@ object Settings {
     }
 
     /** Paquete -> regla (0 = bloqueada, >0 = minutos al día). */
-    fun rules(context: Context): Flow<Map<String, Int>> =
+    fun rules(context: Context): Flow<Map<String, Int>> = ints(context, RULE)
+
+    private fun ints(context: Context, prefix: String): Flow<Map<String, Int>> =
         context.dataStore.data.map { prefs ->
             prefs.asMap().entries
-                .filter { it.key.name.startsWith(RULE) }
-                .associate { it.key.name.removePrefix(RULE) to it.value as Int }
-        }
+                .filter { it.key.name.startsWith(prefix) }
+                .associate { it.key.name.removePrefix(prefix) to it.value as Int }
+        }.distinctUntilChanged()
 
     /** null = sin límite. */
-    suspend fun setRule(context: Context, pkg: String, rule: Int?) {
+    suspend fun setRule(context: Context, pkg: String, rule: Int?) = setInt(context, RULE + pkg, rule)
+
+    private suspend fun setInt(context: Context, name: String, value: Int?) {
         context.dataStore.edit {
-            val k = intPreferencesKey(RULE + pkg)
-            if (rule == null) it.remove(k) else it[k] = rule
+            val k = intPreferencesKey(name)
+            if (value == null) it.remove(k) else it[k] = value
+        }
+    }
+
+    /** Paquete -> veces que se puede abrir al día. */
+    fun maxOpens(context: Context): Flow<Map<String, Int>> = ints(context, MAX_OPENS)
+
+    /** null = sin límite. */
+    suspend fun setMaxOpens(context: Context, pkg: String, max: Int?) = setInt(context, MAX_OPENS + pkg, max)
+
+    fun groups(context: Context): Flow<List<Group>> =
+        context.dataStore.data.map { it[GROUPS].orEmpty() }.distinctUntilChanged()
+            .map { groups -> groups.mapNotNull(::decodeGroup).sortedBy { it.id } }
+
+    suspend fun editGroups(context: Context, change: (List<Group>) -> List<Group>) {
+        context.dataStore.edit { prefs ->
+            prefs[GROUPS] = change(prefs[GROUPS].orEmpty().mapNotNull(::decodeGroup)).map { it.encode() }.toSet()
         }
     }
 
@@ -102,20 +126,31 @@ object Settings {
     private fun Preferences.strict() =
         Strict(this[STRICT_ON] ?: false, this[STRICT_OPENS] ?: 0, this[STRICT_EMERGENCY] ?: 0)
 
-    fun usage(context: Context): Flow<DailyUsage> =
-        context.dataStore.data.map { prefs ->
-            val used = prefs.asMap().entries
-                .filter { it.key.name.startsWith(USED) && it.key != USED_DAY }
-                .associate { it.key.name.removePrefix(USED) to it.value as Long }
-            DailyUsage(prefs[USED_DAY] ?: today(), used)
-        }
+    fun usage(context: Context): Flow<DailyUsage> = daily(context, USED)
 
-    suspend fun saveUsage(context: Context, usage: DailyUsage) {
+    suspend fun saveUsage(context: Context, usage: DailyUsage) = saveDaily(context, USED, usage)
+
+    /** Veces que se ha abierto hoy cada app con máximo de aperturas. */
+    fun opens(context: Context): Flow<DailyUsage> = daily(context, OPENED)
+
+    suspend fun saveOpens(context: Context, opens: DailyUsage) = saveDaily(context, OPENED, opens)
+
+    private fun daily(context: Context, prefix: String): Flow<DailyUsage> {
+        val dayKey = longPreferencesKey(prefix + "day")
+        return context.dataStore.data.map { prefs ->
+            val used = prefs.asMap().entries
+                .filter { it.key.name.startsWith(prefix) && it.key != dayKey }
+                .associate { it.key.name.removePrefix(prefix) to it.value as Long }
+            DailyUsage(prefs[dayKey] ?: today(), used)
+        }
+    }
+
+    private suspend fun saveDaily(context: Context, prefix: String, usage: DailyUsage) {
         val snapshot = usage.snapshot()
         context.dataStore.edit { prefs ->
-            prefs.asMap().keys.filter { it.name.startsWith(USED) }.forEach { prefs.remove(it) }
-            prefs[USED_DAY] = usage.day
-            snapshot.forEach { (pkg, ms) -> prefs[longPreferencesKey(USED + pkg)] = ms }
+            prefs.asMap().keys.filter { it.name.startsWith(prefix) }.forEach { prefs.remove(it) }
+            prefs[longPreferencesKey(prefix + "day")] = usage.day
+            snapshot.forEach { (pkg, n) -> prefs[longPreferencesKey(prefix + pkg)] = n }
         }
     }
 

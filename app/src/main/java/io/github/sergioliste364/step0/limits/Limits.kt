@@ -32,6 +32,56 @@ class DailyUsage(day: Long, used: Map<String, Long> = emptyMap()) {
     }
 }
 
+/** Varias apps que comparten un tiempo al día. */
+data class Group(val id: Int, val name: String, val minutes: Int, val apps: Set<String>) {
+    fun usedMs(usage: DailyUsage, today: Long): Long = apps.sumOf { usage.usedMs(it, today) }
+
+    /** ¿Es [new] más permisivo? Más minutos, o alguna app que deja de contar (null = se borra). */
+    fun loosenedBy(new: Group?): Boolean = new == null || new.minutes > minutes || !new.apps.containsAll(apps)
+
+    // El nombre va al final porque puede llevar cualquier carácter.
+    fun encode() = "$id|$minutes|${apps.joinToString(",")}|$name"
+}
+
+fun decodeGroup(text: String): Group? {
+    val parts = text.split("|", limit = 4)
+    if (parts.size < 4) return null
+    return Group(
+        parts[0].toIntOrNull() ?: return null,
+        parts[3],
+        parts[1].toIntOrNull()?.takeIf { it > 0 } ?: return null,
+        parts[2].split(",").filter { it.isNotEmpty() }.toSet(),
+    )
+}
+
+/**
+ * Cuenta las veces que se abre cada app. Volver a ella antes de [OPEN_GAP_MS] es seguir usándola, no abrirla otra vez.
+ * [count] lleva las de hoy (veces, no milisegundos).
+ */
+class Opens(val count: DailyUsage) {
+    private val seen = mutableMapOf<String, Long>()
+
+    private fun inUse(pkg: String, nowMs: Long) = seen[pkg]?.let { nowMs - it < OPEN_GAP_MS } == true
+
+    fun exhausted(pkg: String, max: Int?, nowMs: Long, today: Long): Boolean =
+        max != null && !inUse(pkg, nowMs) && count.usedMs(pkg, today) >= max
+
+    /** Sigue abierta aunque ahora no se vea (cortina de notificaciones). */
+    fun keep(pkg: String, nowMs: Long) {
+        if (inUse(pkg, nowMs)) seen[pkg] = nowMs
+    }
+
+    /** La app está en uso. Devuelve true si eso cuenta como abrirla. */
+    fun use(pkg: String, nowMs: Long, today: Long): Boolean {
+        val opened = !inUse(pkg, nowMs)
+        if (opened) count.add(pkg, 1, today)
+        seen[pkg] = nowMs
+        return opened
+    }
+}
+
+private const val OPEN_GAP_MS = 30_000L
+
 enum class Verdict { ALLOWED, BLOCKED, LIMIT_REACHED }
 
 fun verdict(rule: Int?, usedMs: Long): Verdict = when {

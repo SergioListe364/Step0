@@ -28,6 +28,8 @@ import io.github.sergioliste364.step0.focus.Scope
 import io.github.sergioliste364.step0.focus.Session
 import io.github.sergioliste364.step0.focus.withArticle
 import io.github.sergioliste364.step0.limits.DailyUsage
+import io.github.sergioliste364.step0.limits.Group
+import io.github.sergioliste364.step0.limits.Opens
 import io.github.sergioliste364.step0.limits.Verdict
 import io.github.sergioliste364.step0.limits.shouldWarn
 import io.github.sergioliste364.step0.limits.verdict
@@ -48,7 +50,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Único servicio de Step0:
- * - Saca al usuario de Reels, Shorts, TikTok y Facebook Reels y le enseña "Enfócate".
+ * - Saca al usuario de Reels, Shorts, TikTok, Spotlight... y le enseña "Enfócate", en la app o en el navegador.
  * - Bloquea apps y cuenta su tiempo de uso diario.
  * - En una sesión de concentración, cierra lo que no toca en cada fase.
  * No guarda ni envía nada de lo que ve en pantalla; solo el tiempo de uso por app, en el móvil.
@@ -64,6 +66,9 @@ class VerticalContentBlockerService : AccessibilityService() {
     private val reelsGuard = InstagramReelsGuard()
     private var rules: Map<String, Int> = emptyMap()
     private var usage = DailyUsage(today())
+    private var groups: List<Group> = emptyList()
+    private var maxOpens: Map<String, Int> = emptyMap()
+    private var opens = Opens(DailyUsage(today()))
     /** Apps con pausa, y hasta cuándo se pueden usar las que se ha elegido abrir (elapsedRealtime). */
     private var paused: Set<String> = emptySet()
     private val openUntil = mutableMapOf<String, Long>()
@@ -110,6 +115,19 @@ class VerticalContentBlockerService : AccessibilityService() {
         scope.launch {
             // Primero lo ya usado hoy: si se empezara a contar antes, al guardar se perdería.
             usage = Settings.usage(this@VerticalContentBlockerService).first()
+            opens = Opens(Settings.opens(this@VerticalContentBlockerService).first())
+            launch {
+                Settings.groups(this@VerticalContentBlockerService).collect {
+                    groups = it
+                    listen()
+                }
+            }
+            launch {
+                Settings.maxOpens(this@VerticalContentBlockerService).collect {
+                    maxOpens = it
+                    listen()
+                }
+            }
             launch {
                 Settings.rules(this@VerticalContentBlockerService).collect {
                     rules = it
@@ -134,7 +152,8 @@ class VerticalContentBlockerService : AccessibilityService() {
      * pero únicamente mientras dura la sesión y solo se mira qué app es.
      */
     private fun listen() {
-        val packages = detectors.keys + rules.keys + paused + focus.config.blocked + focus.config.restApps
+        val packages = detectors.keys + browsers.keys + rules.keys + groups.flatMap { it.apps } + maxOpens.keys + paused +
+            focus.config.blocked + focus.config.restApps
         val all = focusPhase != null && focus.config.scope == Scope.ALL_EXCEPT
         serviceInfo = serviceInfo.apply { packageNames = if (all) null else packages.toTypedArray() }
     }
@@ -184,9 +203,12 @@ class VerticalContentBlockerService : AccessibilityService() {
         focus.config.blocks(pkg, kind, focusSession?.pomodoro != null) &&
             blockable.getOrPut(pkg) { FocusStore.canBlock(this, pkg) }
 
-    /** Apps que hay que vigilar mientras están abiertas: con regla, con pausa, o que se cierran en alguna fase. */
+    /** Apps cuyo tiempo se cuenta. */
+    private fun timed(pkg: String) = pkg in rules || groups.any { pkg in it.apps }
+
+    /** Apps que hay que vigilar mientras están abiertas: con límites, con pausa, o que se cierran en alguna fase. */
     private fun watched(pkg: String): Boolean =
-        pkg in rules || pkg in paused || focusPhase != null && focusBlocks(pkg, PhaseKind.WORK)
+        timed(pkg) || pkg in maxOpens || pkg in paused || focusPhase != null && focusBlocks(pkg, PhaseKind.WORK)
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         // Un fallo aquí haría que Android pare el servicio para siempre: nunca dejamos que escape.
@@ -204,10 +226,13 @@ class VerticalContentBlockerService : AccessibilityService() {
             }
             if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED && pkg == INSTAGRAM) onInstagramScroll(event)
             val app = detectors[pkg]
-            if (app != null && app.first in verticalOn && !isRestApp(pkg, app.first) && detecting.compareAndSet(false, true)) {
+            val addressBar = browsers[pkg]?.takeIf { verticalOn.isNotEmpty() }
+            if ((addressBar != null || app != null && app.first in verticalOn && !isRestApp(pkg, app.first)) &&
+                detecting.compareAndSet(false, true)
+            ) {
                 detectHandler.post {
                     try {
-                        blockVertical(pkg)
+                        if (addressBar != null) blockSite(pkg, addressBar) else blockVertical(pkg)
                     } catch (_: Exception) {
                     } finally {
                         detecting.set(false)
@@ -246,7 +271,10 @@ class VerticalContentBlockerService : AccessibilityService() {
             val now = SystemClock.elapsedRealtime()
             val front = rootInActiveWindow?.packageName?.toString()
             // Pantalla apagada, cortina de notificaciones o Step0 encima: la app sigue debajo, pero no se usa.
-            if (!interactive() || front == null || front == SYSTEM_UI || front == packageName) {
+            val on = interactive()
+            if (!on || front == null || front == SYSTEM_UI || front == packageName) {
+                // Mirar un aviso no es salir de la app: al volver no cuenta como abrirla otra vez.
+                if (on && pkg in maxOpens) opens.keep(pkg, now)
                 lastTick = now
                 handler.postDelayed(this, TICK_MS)
                 return
@@ -255,7 +283,7 @@ class VerticalContentBlockerService : AccessibilityService() {
                 stopCounting()
                 return
             }
-            if (pkg in rules) usage.add(pkg, now - lastTick, today())
+            if (timed(pkg)) usage.add(pkg, now - lastTick, today())
             lastTick = now
             if (now - lastSave > SAVE_MS) save()
             if (enforce(pkg)) handler.postDelayed(this, TICK_MS)
@@ -268,16 +296,19 @@ class VerticalContentBlockerService : AccessibilityService() {
         val used = usage.usedMs(pkg, today())
         val v = verdict(rule, used)
         val phase = focusPhase?.takeIf { focusBlocks(pkg, it.kind) }
-        if (v == Verdict.ALLOWED && phase == null) {
-            val warnKey = "${usage.day}:$pkg"
-            if (shouldWarn(rule, used) && warned.add(warnKey)) {
-                Toast.makeText(this, "Queda 1 minuto de ${appLabel(this, pkg)} por hoy", Toast.LENGTH_LONG).show()
-            }
+        val mine = groups.filter { pkg in it.apps }
+        val group = mine.firstOrNull { verdict(it.minutes, it.usedMs(usage, today())) != Verdict.ALLOWED }
+        val now = SystemClock.elapsedRealtime()
+        val tooMany = opens.exhausted(pkg, maxOpens[pkg], now, today())
+        if (v == Verdict.ALLOWED && phase == null && group == null && !tooMany) {
+            if (shouldWarn(rule, used)) warn(pkg, appLabel(this, pkg))
+            mine.forEach { if (shouldWarn(it.minutes, it.usedMs(usage, today()))) warn("grupo ${it.id}", it.name) }
             if (pkg in paused && SystemClock.elapsedRealtime() >= (openUntil[pkg] ?: 0) && !inCall()) {
                 stopCounting()
                 askPause(pkg)
                 return false
             }
+            if (pkg in maxOpens && opens.use(pkg, now, today())) saveOpens()
             return true
         }
         stopCounting()
@@ -291,11 +322,29 @@ class VerticalContentBlockerService : AccessibilityService() {
         val kind = when {
             phase?.kind == PhaseKind.WORK -> BlockKind.FOCUS
             phase?.kind == PhaseKind.REST -> BlockKind.REST
+            v == Verdict.BLOCKED -> BlockKind.BLOCKED
             v == Verdict.LIMIT_REACHED -> BlockKind.LIMIT
-            else -> BlockKind.BLOCKED
+            group != null -> BlockKind.GROUP
+            else -> BlockKind.OPENS
         }
-        overlay.show(pkg, kind, used, phase?.let { focusNote(it) }) { leave(pkg) }
+        val note = when (kind) {
+            BlockKind.GROUP -> group?.name
+            BlockKind.OPENS -> maxOpens[pkg]?.let { if (it == 1) "1 vez" else "$it veces" }
+            else -> phase?.let { focusNote(it) }
+        }
+        val shownMs = if (kind == BlockKind.GROUP && group != null) group.usedMs(usage, today()) else used
+        overlay.show(pkg, kind, shownMs, note) { leave(pkg) }
         return false
+    }
+
+    /** Aviso de que queda un minuto, una vez al día por app o grupo. */
+    private fun warn(id: String, name: String) {
+        if (warned.add("${usage.day}:$id")) Toast.makeText(this, "Queda 1 minuto de $name por hoy", Toast.LENGTH_LONG).show()
+    }
+
+    private fun saveOpens() {
+        val snapshot = DailyUsage(opens.count.day, opens.count.snapshot())
+        saving.launch { Settings.saveOpens(this@VerticalContentBlockerService, snapshot) }
     }
 
     /** La pausa no puede tapar los botones de una llamada o videollamada. */
@@ -379,13 +428,47 @@ class VerticalContentBlockerService : AccessibilityService() {
         Diagnosis.capture(screen, close) {
             "$pkg ${runCatching { packageManager.getPackageInfo(pkg, 0).versionName }.getOrNull()}"
         }
-        if (!close) return
+        // En la pestaña Reels, "atrás" puede cerrar Instagram: mejor pasar a la de inicio.
+        if (close) leaveVertical(pkg) { instagram == InstagramScreen.REELS_TAB && openFeedTab(root) }
+    }
 
+    /**
+     * En un navegador se lee la barra de direcciones, y solo cuando no se está escribiendo en ella. Si está
+     * escondida, se busca el reproductor de Shorts por su nombre interno.
+     * La dirección se compara aquí mismo y se olvida.
+     */
+    private fun blockSite(pkg: String, addressBar: List<String>) {
+        val root = rootInActiveWindow ?: return
+        if (root.packageName?.toString() != pkg) return
+        val bar = addressBar.firstNotNullOfOrNull { id ->
+            root.findAccessibilityNodeInfosByViewId(id).firstOrNull { it.isVisibleToUser }
+        }
+        if (bar == null) {
+            // Al deslizar, el navegador esconde la barra y YouTube cambia de vídeo sin volver a enseñarla.
+            if (BlockedApp.YOUTUBE.key in verticalOn && root.find(WEB_SHORTS)?.isVisibleToUser == true) leaveVertical(pkg)
+            return
+        }
+        if (bar.isFocused) return
+        val box = if (bar.text == null && bar.contentDescription == null) bar.find(FIREFOX_URL) ?: return else bar
+        val site = verticalSite((box.text ?: box.contentDescription ?: return).toString()) ?: return
+        if (site.key in verticalOn) leaveVertical(pkg)
+    }
+
+    /** Los IDs de Compose y de las páginas web no se encuentran con findAccessibilityNodeInfosByViewId: hay que recorrerlo. */
+    private fun AccessibilityNodeInfo.find(id: String, webDepth: Int = 4): AccessibilityNodeInfo? {
+        if (viewIdResourceName == id) return this
+        // Dentro de una página, solo los primeros niveles: puede tener miles de elementos.
+        val left = if (webDepth < 4 || className == "android.webkit.WebView") webDepth - 1 else webDepth
+        if (left > 0) for (i in 0 until childCount) getChild(i)?.find(id, left)?.let { return it }
+        return null
+    }
+
+    /** Sale con "atrás", o con [instead] si lo consigue; si no basta, al inicio. */
+    private fun leaveVertical(pkg: String, instead: () -> Boolean = { false }) {
         val now = System.currentTimeMillis()
         when (chooseAction(now, lastBackMs)) {
             Exit.BACK -> {
-                // En la pestaña Reels, "atrás" puede cerrar Instagram: mejor pasar a la de inicio.
-                if (instagram != InstagramScreen.REELS_TAB || !openFeedTab(root)) performGlobalAction(GLOBAL_ACTION_BACK)
+                if (!instead()) performGlobalAction(GLOBAL_ACTION_BACK)
                 lastBackMs = now
                 showFocus(pkg)
             }

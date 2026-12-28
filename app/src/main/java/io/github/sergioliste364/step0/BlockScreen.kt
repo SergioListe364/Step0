@@ -43,7 +43,7 @@ import io.github.sergioliste364.step0.limits.formatMinutes
 import kotlinx.coroutines.delay
 
 /** Por qué se enseña la pantalla. */
-enum class BlockKind { VERTICAL, BLOCKED, LIMIT, FOCUS, REST, PAUSE }
+enum class BlockKind { VERTICAL, BLOCKED, LIMIT, GROUP, OPENS, FOCUS, REST, PAUSE }
 
 /** Lo que hay que esperar en una pausa antes de poder abrir la app. */
 private const val PAUSE_SECONDS = 10
@@ -86,7 +86,8 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
                 when (kind) {
                     BlockKind.VERTICAL -> "Enfócate"
                     BlockKind.BLOCKED -> "Ahora no es el momento"
-                    BlockKind.LIMIT -> "Se te acabó el tiempo"
+                    BlockKind.LIMIT, BlockKind.GROUP -> "Se te acabó el tiempo"
+                    BlockKind.OPENS -> "Ya basta por hoy"
                     BlockKind.FOCUS -> "Toca concentrarse"
                     BlockKind.REST -> "Toca descansar"
                     BlockKind.PAUSE -> "Respira un momento"
@@ -100,6 +101,8 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
                     BlockKind.VERTICAL -> "Ahora no es el momento para vídeos cortos."
                     BlockKind.BLOCKED -> "$label está bloqueada."
                     BlockKind.LIMIT -> "Hoy ya has usado ${formatMinutes(usedMs)} de $label. Mañana más."
+                    BlockKind.GROUP -> "Hoy ya has usado ${formatMinutes(usedMs)} del grupo ${note.orEmpty()}. Mañana más."
+                    BlockKind.OPENS -> "Hoy ya has abierto $label ${note.orEmpty()}. Mañana más."
                     BlockKind.FOCUS -> "$label puede esperar. ${note.orEmpty()}"
                     BlockKind.REST -> "$label no es una de tus apps de descanso. ${note.orEmpty()}"
                     BlockKind.PAUSE -> "¿Quieres abrir $label o ha sido un impulso?"

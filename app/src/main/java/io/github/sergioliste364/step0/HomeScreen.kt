@@ -140,11 +140,19 @@ fun HomeScreen(state: PermState, onFix: () -> Unit, onOpenApps: () -> Unit, onOp
             Spacer(Modifier.height(4.dp))
             SectionTitle("Contenido vertical", Modifier.enter(3)) { DiagnosisAction() }
             VerticalContentPanel(verticalOn, state.accessibilityOn, Modifier.enter(3))
+            Text(
+                "También en sus páginas web, si las abres con Chrome, Brave, Edge, Firefox o Samsung Internet.",
+                Modifier.padding(horizontal = 4.dp).enter(3),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(Modifier.height(4.dp))
             SectionTitle("Temporizadores", Modifier.enter(4)) {
                 if (timers.isNotEmpty()) TextAction("Editar", onOpenApps)
             }
             TimersPanel(timers, onOpenApps, Modifier.enter(4))
+            Spacer(Modifier.height(4.dp))
+            GroupsSection(usage, Modifier.enter(4))
             Spacer(Modifier.height(4.dp))
             SectionTitle("Apps bloqueadas", Modifier.enter(5)) {
                 if (blocked.isNotEmpty()) TextAction("Editar", onOpenApps)
@@ -599,7 +607,7 @@ private fun PrivacyNote(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TextAction(text: String, onClick: () -> Unit) {
+internal fun TextAction(text: String, onClick: () -> Unit) {
     Text(
         text,
         Modifier.pressable(CircleShape, onClick = onClick).padding(horizontal = 8.dp, vertical = 4.dp),
