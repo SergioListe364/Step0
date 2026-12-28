@@ -9,6 +9,7 @@ Un trabajo: usar lo construido y anotar qué funciona y qué no.
 ## Skills
 - `code-review`: siempre, sobre el diff
 - `probar-version`: siempre; arranca el emulador y pasa las pruebas de punta a punta
+- `impeccable`: si cambia la interfaz, solo su auditoría para apps nativas (`audit`)
 - `diagnosing-bugs`: si algo falla y la causa no está clara
 
 ## Process
