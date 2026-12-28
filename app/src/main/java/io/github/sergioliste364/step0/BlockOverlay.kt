@@ -2,8 +2,10 @@ package io.github.sergioliste364.step0
 
 import android.accessibilityservice.AccessibilityService
 import android.graphics.PixelFormat
+import android.media.AudioManager
 import android.os.Build
 import android.view.KeyEvent
+import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.ui.platform.ComposeView
@@ -87,7 +89,15 @@ class BlockOverlay(private val service: AccessibilityService) {
             this.owner = owner
             frame.post { frame.requestFocus() }
             frame.postDelayed({ frame.requestFocus() }, 400)
+            closeOnCall(frame)
         }.onFailure { owner.stop() }
+    }
+
+    /** Si entra una llamada, la pantalla se quita: taparía el aviso para contestar. */
+    private fun closeOnCall(frame: View) {
+        if (root !== frame) return
+        if (service.getSystemService(AudioManager::class.java).mode == AudioManager.MODE_RINGTONE) close()
+        else frame.postDelayed({ closeOnCall(frame) }, 500)
     }
 
     private fun close() {

@@ -313,7 +313,8 @@ fun Segmented(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelMedium, color = color, textAlign = TextAlign.Center)
-                counts.getOrNull(i)?.takeIf { it > 0 }?.let {
+                // Con letra grande el contador partiría la palabra.
+                counts.getOrNull(i)?.takeIf { it > 0 && !largeText() }?.let {
                     Text(" $it", style = MaterialTheme.typography.labelMedium, color = colors.primary)
                 }
             }
