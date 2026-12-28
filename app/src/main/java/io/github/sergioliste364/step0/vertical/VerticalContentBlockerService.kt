@@ -224,7 +224,7 @@ class VerticalContentBlockerService : AccessibilityService() {
             // Cualquier evento de una app con regla cuenta como "en uso": así se vuelve a contar
             // tras bajar la cortina de notificaciones, que no genera un cambio de ventana.
             if (pkg != current && watched(pkg) &&
-                (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
+                (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && !isLoosePane(event) ||
                     rootInActiveWindow?.packageName?.toString() == pkg)
             ) {
                 onForeground(pkg)
@@ -247,6 +247,12 @@ class VerticalContentBlockerService : AccessibilityService() {
         } catch (_: Exception) {
         }
     }
+
+    /**
+     * Un panel suelto, no una pantalla que se abre: el feed de Google pegado al escritorio avisa cada vez
+     * que se vuelve al inicio, aunque no se vea. Si está a la vista, se nota porque es la ventana activa.
+     */
+    private fun isLoosePane(event: AccessibilityEvent) = event.className?.startsWith("android.widget.") == true
 
     // --- Bloqueo y temporizador de apps ---
 
