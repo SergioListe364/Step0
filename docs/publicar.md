@@ -4,7 +4,7 @@ Consultado el 2026-12-28. "[sin verificar]" = no comprobado en una fuente oficia
 
 ## 0. Antes de publicar (bloqueos)
 
-- [ ] La 2.0 en `main`: inglés, uso real, widget, ajustes rápidos y copia local. `versionCode = 18`, `versionName = "2.0"`. Revisar que descripciones y privacidad coincidan con el código final.
+- [x] La 2.0 en `main`: inglés, uso real, widget, ajustes rápidos y copia local. `versionCode = 18`, `versionName = "2.0"`. Revisar que descripciones y privacidad coincidan con el código final.
 - [x] **Aviso destacado y consentimiento** en la app antes de abrir los ajustes de accesibilidad: qué lee (incluida la dirección del navegador), para qué, que no se guarda ni se envía, con botones "Aceptar y abrir ajustes" y "Ahora no" (`AccessibilityConsentActivity`; comprobar en dispositivo).
 - [x] Enlace a la política de privacidad dentro de la app (Play lo pide [sin verificar en esta consulta]). Solo está en la pantalla del aviso, que deja de salir tras aceptar.
 - [ ] Revisar `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: Play solo lo admite si el ahorro de batería rompe la función principal. Alternativa más segura: abrir la lista con `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` y quitar el permiso.
@@ -44,7 +44,7 @@ Binaries: https://github.com/SergioListe364/Step0/releases/download/v%v/step0-%v
 Builds:
   - versionName: '2.0'
     versionCode: 18
-    commit: PENDIENTE_hash_completo_de_v2.0
+    commit: 82e789b2612ec1cb9f97ed126cd6a5a0a264d9eb
     subdir: app
     gradle:
       - yes
