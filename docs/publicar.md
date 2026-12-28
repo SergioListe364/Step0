@@ -5,10 +5,10 @@ Consultado el 2026-12-28. "[sin verificar]" = no comprobado en una fuente oficia
 ## 0. Antes de publicar (bloqueos)
 
 - [ ] La 2.0 en `main`: inglés, uso real, widget, ajustes rápidos y copia local. `versionCode = 18`, `versionName = "2.0"`. Revisar que descripciones y privacidad coincidan con el código final.
-- [ ] **Aviso destacado y consentimiento** en la app antes de abrir los ajustes de accesibilidad: qué lee (incluida la dirección del navegador), para qué, que no se guarda ni se envía, con botones "Acepto" y "No acepto". El paso actual del asistente no basta para Play.
-- [ ] Enlace a la política de privacidad dentro de la app (Play lo pide [sin verificar en esta consulta]).
+- [x] **Aviso destacado y consentimiento** en la app antes de abrir los ajustes de accesibilidad: qué lee (incluida la dirección del navegador), para qué, que no se guarda ni se envía, con botones "Aceptar y abrir ajustes" y "Ahora no" (`AccessibilityConsentActivity`; comprobar en dispositivo).
+- [x] Enlace a la política de privacidad dentro de la app (Play lo pide [sin verificar en esta consulta]). Solo está en la pantalla del aviso, que deja de salir tras aceptar.
 - [ ] Revisar `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: Play solo lo admite si el ahorro de batería rompe la función principal. Alternativa más segura: abrir la lista con `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` y quitar el permiso.
-- [ ] Incluir el texto de la licencia OFL de Manrope en el repo y en la app.
+- [ ] Incluir en la app el texto de la licencia OFL de Manrope (en el repo ya está: `licencias/Manrope-OFL.txt`).
 - [ ] Rellenar `PENDIENTE: contacto` en `privacidad.md` y `privacy.md`, y la fecha.
 - [ ] Capturas en inglés y capturas nuevas de la 2.0.
 
@@ -72,7 +72,7 @@ Fuentes: [inclusión](https://f-droid.org/docs/Inclusion_How-To/), [formato de r
 - Cuenta de desarrollador (pago único [sin verificar: 25 USD]) y verificación de identidad.
 - Se sube el AAB. En la firma de apps de Play, elige **usar tu propia clave** para que la firma coincida con GitHub y F-Droid [sin verificar; no se puede cambiar después].
 - Nivel de API: se exige 36 o más; Step0 usa 37.
-- Ficha: textos de `fastlane/`, icono 512x512 y gráfico 1024x500 (**faltan**), de 2 a 8 capturas (las actuales, 540x1200, cumplen).
+- Ficha: textos de `fastlane/`, icono 512x512 y gráfico 1024x500 (**faltan**), de 2 a 8 capturas (las actuales, 540x1200, **no cumplen**: el lado largo no puede pasar del doble del corto).
 - Política de privacidad: URL pública de `docs/privacy.md` en `main`, o GitHub Pages.
 
 ### Declaración de accesibilidad
@@ -94,8 +94,8 @@ Si preguntan por datos personales: se accede a ellos en el dispositivo, no se re
 Móvil real, sin cortes en el consentimiento, subtítulos en inglés, enlace de YouTube oculto:
 
 1. Abrir Step0 y llegar al aviso destacado; mostrarlo entero, despacio.
-2. Pulsar "No acepto": no se abre la accesibilidad.
-3. Volver a abrir el aviso, "Acepto" y activar el servicio.
+2. Pulsar "Ahora no": no se abre la accesibilidad.
+3. Volver a abrir el aviso, "Aceptar y abrir ajustes" y activar el servicio.
 4. Abrir Shorts en YouTube: Step0 saca al usuario.
 5. Abrir una web de Shorts en Chrome: igual.
 6. Abrir una app bloqueada: pantalla de bloqueo.

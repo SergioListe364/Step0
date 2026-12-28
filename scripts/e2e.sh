@@ -11,6 +11,8 @@ FAIL=0
 log() { echo "== $*"; }
 
 adb install -r "$APK"
+# El emulador está en inglés y las búsquedas de texto son en español (solo Android 13+).
+adb shell cmd locale set-app-locales "$PKG" --locales es >/dev/null 2>&1 || true
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0

@@ -38,6 +38,8 @@ EOF
 }
 
 adb install -r "$APK"
+# Los toques buscan textos en español (elegir idioma por app existe desde Android 13).
+adb shell cmd locale set-app-locales "$PKG" --locales es >/dev/null 2>&1 || true
 for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 0; done
 adb shell cmd uimode night no
 
