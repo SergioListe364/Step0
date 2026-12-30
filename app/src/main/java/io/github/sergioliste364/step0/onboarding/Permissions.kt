@@ -135,11 +135,9 @@ object Permissions {
         Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName),
     )
 
-    fun requestBatteryUnrestricted(context: Context) {
-        val ok = context.open(
-            Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")),
-        )
-        if (!ok) context.open(Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+    /** Abre la lista del sistema: pedirlo con un toque exige un permiso que Google Play restringe. */
+    fun openBatteryList(context: Context) {
+        if (!context.open(Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))) openAppDetails(context)
     }
 
     /** Ajuste extra de algunas marcas que cierran apps en segundo plano; null si no hace falta. */

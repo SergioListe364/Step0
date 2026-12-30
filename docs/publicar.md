@@ -7,8 +7,8 @@ Consultado el 2026-12-28. "[sin verificar]" = no comprobado en una fuente oficia
 - [x] La 2.0 en `main`: inglés, uso real, widget, ajustes rápidos y copia local. `versionCode = 18`, `versionName = "2.0"`. Revisar que descripciones y privacidad coincidan con el código final.
 - [x] **Aviso destacado y consentimiento** en la app antes de abrir los ajustes de accesibilidad: qué lee (incluida la dirección del navegador), para qué, que no se guarda ni se envía, con botones "Aceptar y abrir ajustes" y "Ahora no" (`AccessibilityConsentActivity`; comprobar en dispositivo).
 - [x] Enlace a la política de privacidad dentro de la app (Play lo pide [sin verificar en esta consulta]). Solo está en la pantalla del aviso, que deja de salir tras aceptar.
-- [ ] Revisar `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: Play solo lo admite si el ahorro de batería rompe la función principal. Alternativa más segura: abrir la lista con `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` y quitar el permiso.
-- [ ] Incluir en la app el texto de la licencia OFL de Manrope (en el repo ya está: `licencias/Manrope-OFL.txt`).
+- [x] Sin `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, que Play solo admite si el ahorro de batería rompe la función principal. La app abre la lista del sistema con `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`.
+- [x] El texto de la licencia OFL de Manrope va en la app (`app/src/main/res/raw/manrope_ofl.txt`) y se abre desde el panel.
 - [ ] Revisar el contacto (ahora, los issues de GitHub) y la fecha en `privacidad.md` y `privacy.md`.
 - [x] Capturas de la 2.0 en inglés y español (1080x2160), icono 512x512 y gráfico 1024x500 en `fastlane/`.
 

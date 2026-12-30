@@ -44,4 +44,4 @@ Kotlin y Jetpack Compose, minSdk 26.
 
 ## Licencia
 
-[GPL-3.0](LICENSE). La tipografía [Manrope](https://github.com/sharanda/manrope) va incluida bajo la [SIL Open Font License 1.1](docs/licencias/Manrope-OFL.txt).
+[GPL-3.0](LICENSE). La tipografía [Manrope](https://github.com/sharanda/manrope) va incluida bajo la [SIL Open Font License 1.1](app/src/main/res/raw/manrope_ofl.txt).

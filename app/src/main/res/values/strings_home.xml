@@ -48,6 +48,8 @@
     <string name="home_blocked_empty_body">Fully block the apps that steal your time.</string>
     <string name="home_blocked_empty_action">Block an app</string>
     <string name="home_privacy">No Internet. Everything stays on your phone.</string>
+    <string name="home_font_license">Font license</string>
+    <string name="home_font_license_close">Close</string>
     <string name="home_manage_apps">Manage apps</string>
     <string name="strict_panel_title">Make limits hard to loosen</string>
     <string name="strict_off">Tightening is instant. Loosening takes a half-hour wait.</string>

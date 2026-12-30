@@ -29,7 +29,7 @@ adb logcat -c
 accessibility_on
 
 open_step0; tap "Empezar" || FAIL=1
-# Sin el permiso de batería, el asistente vuelve a salir en cada apertura.
+# Sin la excepción de batería, el asistente vuelve a salir en cada apertura.
 for t in "Concentrarme" "Uso por app" "Gestionar apps"; do
   open_step0; tap "Más tarde" || FAIL=1
   if tap "$t"; then ok "abre «$t»"; else FAIL=1; fi

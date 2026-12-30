@@ -48,6 +48,8 @@
     <string name="home_blocked_empty_body">Bloquea por completo las apps que te roban el tiempo.</string>
     <string name="home_blocked_empty_action">Bloquear una app</string>
     <string name="home_privacy">Sin Internet. Todo se queda en tu móvil.</string>
+    <string name="home_font_license">Licencia de la letra</string>
+    <string name="home_font_license_close">Cerrar</string>
     <string name="home_manage_apps">Gestionar apps</string>
     <string name="strict_panel_title">Que cueste relajar los límites</string>
     <string name="strict_off">Endurecer es inmediato. Relajar exige esperar media hora.</string>

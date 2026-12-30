@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -187,6 +188,7 @@ fun HomeScreen(
             Spacer(Modifier.height(4.dp))
             BackupSection(Modifier.enter(6))
             PrivacyNote(Modifier.enter(6))
+            FontLicense(Modifier.enter(6))
         }
         BottomAction(onOpenApps, Modifier.align(Alignment.BottomCenter).onSizeChanged { actionHeight = it.height })
     }
@@ -651,6 +653,22 @@ private fun PrivacyNote(modifier: Modifier = Modifier) {
         val context = LocalContext.current
         TextAction(stringResource(R.string.consent_privacy)) { openPrivacyPolicy(context) }
     }
+}
+
+/** La OFL pide que su texto viaje con la letra Manrope. */
+@Composable
+private fun FontLicense(modifier: Modifier = Modifier) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Box(modifier) { TextAction(stringResource(R.string.home_font_license)) { open = true } }
+    if (!open) return
+    val resources = LocalContext.current.resources
+    val text = remember { resources.openRawResource(R.raw.manrope_ofl).bufferedReader().use { it.readText() } }
+    AlertDialog(
+        onDismissRequest = { open = false },
+        confirmButton = { TextAction(stringResource(R.string.home_font_license_close)) { open = false } },
+        title = { Text(stringResource(R.string.home_font_license)) },
+        text = { Text(text, Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall) },
+    )
 }
 
 @Composable

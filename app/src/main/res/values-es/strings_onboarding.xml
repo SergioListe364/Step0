@@ -22,8 +22,7 @@
     <string name="onb_accessibility_note">Step0 no lee tus mensajes ni guarda lo que hay en pantalla. En el navegador solo mira la dirección de la página y si está el reproductor de Shorts.</string>
     <string name="onb_open_accessibility">Abrir accesibilidad</string>
     <string name="onb_battery_title">Que Android no la apague</string>
-    <string name="onb_battery_body">Un toque y listo. Sin esto, Android cierra Step0 al rato para ahorrar batería y el bloqueo deja de funcionar. Step0 casi no gasta: solo actúa cuando abres las apps que eliges.</string>
-    <string name="onb_allow">Permitir</string>
+    <string name="onb_battery_body">Sin esto, Android cierra Step0 al rato para ahorrar batería y el bloqueo deja de funcionar. Step0 casi no gasta: solo actúa cuando abres las apps que eliges.</string>
     <string name="onb_vendor_huawei">En Huawei, en \"Inicio de apps\", deja Step0 en gestión manual con todo activado.</string>
     <string name="onb_vendor_vivo">En tu móvil, activa también el \"Inicio automático\" de Step0 en los ajustes de la app.</string>
     <string name="onb_samsung_title">Dos ajustes de Samsung</string>
@@ -31,6 +30,9 @@
     <string name="onb_samsung_step1">Batería &gt; Límites de uso en segundo plano &gt; Apps que nunca se suspenden: añade Step0.</string>
     <string name="onb_samsung_step2">En recientes, toca el icono de Step0 arriba de su tarjeta y elige \"Mantener abierta\".</string>
     <string name="onb_stop_note">Si algún día Step0 deja de bloquear, el panel te avisará y te dirá qué reactivar.</string>
+    <string name="onb_battery_step1">En la lista, elige \"Todas las apps\" y busca Step0.</string>
+    <string name="onb_battery_step2">Tócala y marca \"No optimizar\". Si no sale, toca el uso en segundo plano y elige \"Sin restricciones\".</string>
+    <string name="onb_open_battery_list">Abrir la lista</string>
     <string name="onb_open_battery">Abrir batería</string>
     <string name="onb_oppo_title">Tres ajustes de tu móvil</string>
     <string name="onb_oppo_body">Oppo, OnePlus y realme cierran a la fuerza las apps en segundo plano, y al hacerlo Android apaga la accesibilidad de Step0. Con estos tres ajustes, la dejan en paz.</string>

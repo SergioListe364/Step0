@@ -22,8 +22,7 @@
     <string name="onb_accessibility_note">Step0 doesn\'t read your messages or save what\'s on screen. In the browser it only looks at the page address and whether the Shorts player is there.</string>
     <string name="onb_open_accessibility">Open accessibility</string>
     <string name="onb_battery_title">Keep Android from shutting it down</string>
-    <string name="onb_battery_body">One tap and done. Without this, Android soon closes Step0 to save battery and blocking stops working. Step0 uses hardly any: it only acts when you open the apps you choose.</string>
-    <string name="onb_allow">Allow</string>
+    <string name="onb_battery_body">Without this, Android soon closes Step0 to save battery and blocking stops working. Step0 uses hardly any: it only acts when you open the apps you choose.</string>
     <string name="onb_vendor_huawei">On Huawei, under \"App launch\", set Step0 to manage manually with everything turned on.</string>
     <string name="onb_vendor_vivo">On your phone, also turn on \"Autostart\" for Step0 in the app settings.</string>
     <string name="onb_samsung_title">Two Samsung settings</string>
@@ -31,6 +30,9 @@
     <string name="onb_samsung_step1">Battery &gt; Background usage limits &gt; Never sleeping apps: add Step0.</string>
     <string name="onb_samsung_step2">In Recents, tap the Step0 icon at the top of its card and choose \"Keep open\".</string>
     <string name="onb_stop_note">If Step0 ever stops blocking, the home screen will warn you and tell you what to turn back on.</string>
+    <string name="onb_battery_step1">In the list, choose \"All apps\" and find Step0.</string>
+    <string name="onb_battery_step2">Tap it and select \"Don\'t optimize\". If it isn\'t there, tap background usage and choose \"Unrestricted\".</string>
+    <string name="onb_open_battery_list">Open the list</string>
     <string name="onb_open_battery">Open battery</string>
     <string name="onb_oppo_title">Three settings on your phone</string>
     <string name="onb_oppo_body">Oppo, OnePlus and realme force-close background apps, and when they do, Android turns off Step0\'s accessibility. With these three settings, they leave it alone.</string>
