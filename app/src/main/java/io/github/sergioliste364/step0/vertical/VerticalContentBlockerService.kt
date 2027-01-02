@@ -17,6 +17,7 @@ import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.Toast
 import io.github.sergioliste364.step0.BlockKind
 import io.github.sergioliste364.step0.BlockOverlay
+import io.github.sergioliste364.step0.CounterOverlay
 import io.github.sergioliste364.step0.R
 import io.github.sergioliste364.step0.Settings
 import io.github.sergioliste364.step0.Step0Widget
@@ -33,6 +34,7 @@ import io.github.sergioliste364.step0.focus.withArticle
 import io.github.sergioliste364.step0.limits.DailyUsage
 import io.github.sergioliste364.step0.limits.Group
 import io.github.sergioliste364.step0.limits.Opens
+import io.github.sergioliste364.step0.limits.Stretch
 import io.github.sergioliste364.step0.limits.Verdict
 import io.github.sergioliste364.step0.limits.ruleOn
 import io.github.sergioliste364.step0.limits.shouldWarn
@@ -77,6 +79,9 @@ class VerticalContentBlockerService : AccessibilityService() {
     /** Apps con pausa, y hasta cuándo se pueden usar las que se ha elegido abrir (elapsedRealtime). */
     private var paused: Set<String> = emptySet()
     private val openUntil = mutableMapOf<String, Long>()
+    private val stretch = Stretch()
+    private var stretchMin = 0
+    private var counterOn = false
 
     @Volatile private var focus = FocusData()
     private var focusSession: Session? = null
@@ -99,6 +104,7 @@ class VerticalContentBlockerService : AccessibilityService() {
     private val detecting = AtomicBoolean(false)
     @Volatile private var lastFocusMs = 0L
     private val overlay by lazy { BlockOverlay(this) }
+    private val counter by lazy { CounterOverlay(this) }
     private var lastClosedPkg: String? = null
     private var lastClosedAt = 0L
 
@@ -117,6 +123,15 @@ class VerticalContentBlockerService : AccessibilityService() {
         }
         scope.launch {
             Settings.reelsMode(this@VerticalContentBlockerService).collect { reelsMode = it }
+        }
+        scope.launch {
+            Settings.stretchMinutes(this@VerticalContentBlockerService).collect { stretchMin = it }
+        }
+        scope.launch {
+            Settings.counter(this@VerticalContentBlockerService).collect {
+                counterOn = it
+                if (!it) counter.hide()
+            }
         }
         scope.launch {
             // Primero lo ya usado hoy: si se empezara a contar antes, al guardar se perdería.
@@ -221,9 +236,9 @@ class VerticalContentBlockerService : AccessibilityService() {
     /** Apps cuyo tiempo se cuenta. */
     private fun timed(pkg: String) = pkg in rules || groups.any { pkg in it.apps }
 
-    /** Apps que hay que vigilar mientras están abiertas: con límites, con pausa, o que se cierran en alguna fase. */
+    /** Apps que hay que vigilar mientras están abiertas: con límites, con pausa, con aviso de rato largo, o que se cierran en alguna fase. */
     private fun watched(pkg: String): Boolean =
-        timed(pkg) || pkg in maxOpens || pkg in paused || focusPhase != null && focusBlocks(pkg, PhaseKind.WORK)
+        timed(pkg) || pkg in maxOpens || pkg in paused || stretchMin > 0 && pkg in detectors || focusPhase != null && focusBlocks(pkg, PhaseKind.WORK)
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         // Un fallo aquí haría que Android pare el servicio para siempre: nunca dejamos que escape.
@@ -296,6 +311,7 @@ class VerticalContentBlockerService : AccessibilityService() {
             if (!on || front == null || front == SYSTEM_UI || front == packageName) {
                 // Mirar un aviso no es salir de la app: al volver no cuenta como abrirla otra vez.
                 if (on && pkg in maxOpens) opens.keep(pkg, now)
+                if (front != null) counter.hide()
                 lastTick = now
                 handler.postDelayed(this, TICK_MS)
                 return
@@ -305,6 +321,7 @@ class VerticalContentBlockerService : AccessibilityService() {
                 return
             }
             if (timed(pkg)) usage.add(pkg, now - lastTick, today())
+            stretch.add(pkg, now - lastTick, now)
             lastTick = now
             if (now - lastSave > SAVE_MS) save()
             if (enforce(pkg)) handler.postDelayed(this, TICK_MS)
@@ -326,10 +343,17 @@ class VerticalContentBlockerService : AccessibilityService() {
             mine.forEach { if (shouldWarn(it.minutesOn(today()), it.usedMs(usage, today()))) warn("grupo ${it.id}", it.name) }
             if (pkg in paused && SystemClock.elapsedRealtime() >= (openUntil[pkg] ?: 0) && !inCall()) {
                 stopCounting()
-                askPause(pkg)
+                askPause(pkg, BlockKind.PAUSE) { openUntil[pkg] = SystemClock.elapsedRealtime() + PAUSE_OPEN_MS }
+                return false
+            }
+            if (stretchMin > 0 && stretch.ms >= stretchMin * 60_000L && !inCall()) {
+                stopCounting()
+                askPause(pkg, BlockKind.STRETCH, stretch.ms)
+                stretch.reset()
                 return false
             }
             if (pkg in maxOpens && opens.use(pkg, now, today())) saveOpens()
+            showCounter(pkg, rule, used, mine)
             return true
         }
         stopCounting()
@@ -358,6 +382,14 @@ class VerticalContentBlockerService : AccessibilityService() {
         return false
     }
 
+    /** De todos los límites de la app, el que antes se acaba. */
+    private fun showCounter(pkg: String, rule: Int?, used: Long, mine: List<Group>) {
+        if (!counterOn || !timed(pkg)) return
+        val limits = listOfNotNull(rule?.let { used to it }) + mine.map { it.usedMs(usage, today()) to it.minutesOn(today()) }
+        val (ms, max) = limits.minBy { (ms, max) -> max * 60_000L - ms }
+        counter.show(getString(R.string.widget_used, (ms / 60_000).toInt(), max))
+    }
+
     /** Aviso de que queda un minuto, una vez al día por app o grupo. */
     private fun warn(id: String, name: String) {
         if (warned.add("${usage.day}:$id")) Toast.makeText(this, getString(R.string.block_one_minute_left, name), Toast.LENGTH_LONG).show()
@@ -378,14 +410,15 @@ class VerticalContentBlockerService : AccessibilityService() {
     }
 
     /** La app se queda debajo, tal como se abrió (por ejemplo, en el chat de una notificación). */
-    private fun askPause(pkg: String) {
+    private fun askPause(pkg: String, kind: BlockKind, usedMs: Long = 0, onOpen: () -> Unit = {}) {
         // Recién descartada, aún llegan eventos suyos mientras se va al inicio.
         if (pkg == lastClosedPkg && SystemClock.uptimeMillis() - lastClosedAt < REOPEN_GAP_MS) return goHome()
         overlay.show(
             pkg,
-            BlockKind.PAUSE,
+            kind,
+            usedMs,
             onOpen = {
-                openUntil[pkg] = SystemClock.elapsedRealtime() + PAUSE_OPEN_MS
+                onOpen()
                 handler.postDelayed({ runCatching { resume(pkg) } }, 400)
             },
         ) {
@@ -426,6 +459,7 @@ class VerticalContentBlockerService : AccessibilityService() {
     private fun stopCounting() {
         if (current == null) return
         handler.removeCallbacks(tick)
+        counter.hide()
         current = null
         save()
     }

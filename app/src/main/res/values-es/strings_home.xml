@@ -88,4 +88,9 @@
         <item quantity="one">Queda %1$d min</item>
         <item quantity="other">Quedan %1$d min</item>
     </plurals>
+    <string name="home_using_title">Mientras usas una app</string>
+    <string name="home_stretch_title">Aviso de rato largo</string>
+    <string name="home_stretch_explain">Te pregunta si quieres seguir en las apps de vídeos cortos y en las que tienen límite.</string>
+    <string name="home_counter_title">Contador en pantalla</string>
+    <string name="home_counter_explain">Enseña el tiempo de hoy, en pequeño y arriba, en las apps con límite.</string>
 </resources>

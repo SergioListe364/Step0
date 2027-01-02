@@ -38,6 +38,8 @@ private val GROUPS = stringSetPreferencesKey("groups")
 private const val STOPS = "stops_"
 private val DAILY_SCREEN = intPreferencesKey("daily_screen_min")
 private val REELS_MODE = stringPreferencesKey("reels_mode")
+private val STRETCH = intPreferencesKey("stretch_min")
+private val COUNTER = booleanPreferencesKey("counter_on")
 private val PAUSED = stringSetPreferencesKey("pause_apps")
 private val STRICT_ON = booleanPreferencesKey("strict_on")
 private val STRICT_OPENS = longPreferencesKey("strict_opens_at")
@@ -114,6 +116,20 @@ object Settings {
         context.dataStore.edit { prefs ->
             prefs[GROUPS] = change(prefs[GROUPS].orEmpty().mapNotNull(::decodeGroup)).map { it.encode() }.toSet()
         }
+    }
+
+    /** Cada cuántos minutos seguidos en una app se avisa (0 = nunca). */
+    fun stretchMinutes(context: Context): Flow<Int> = context.dataStore.data.map { it[STRETCH] ?: 0 }.distinctUntilChanged()
+
+    suspend fun setStretchMinutes(context: Context, minutes: Int) {
+        context.dataStore.edit { it[STRETCH] = minutes }
+    }
+
+    /** Enseñar el tiempo gastado encima de las apps con límite. */
+    fun counter(context: Context): Flow<Boolean> = context.dataStore.data.map { it[COUNTER] ?: false }.distinctUntilChanged()
+
+    suspend fun setCounter(context: Context, on: Boolean) {
+        context.dataStore.edit { it[COUNTER] = on }
     }
 
     /** Apps que piden una pausa antes de abrirse. */

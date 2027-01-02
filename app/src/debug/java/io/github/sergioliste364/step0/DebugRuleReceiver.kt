@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
  * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --ez strict true
  * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --es opens <app> --ei max 2
  * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --es group <app>,<app> --ei min 1   ("-": sin grupos)
+ * adb shell am broadcast -n <paquete>/.DebugRuleReceiver --ei stretch 1 --ez counter true
  *   (demo: semana de ejemplo para las capturas; used_*: minutos ya usados hoy de una app)
  */
 class DebugRuleReceiver : BroadcastReceiver() {
@@ -64,6 +65,8 @@ class DebugRuleReceiver : BroadcastReceiver() {
                     FocusStore.start(app, config.newSession(now))
                 }
                 if (intent.getBooleanExtra("focus_stop", false)) FocusStore.stop(app, FocusStore.data(app).first(), now)
+                if (intent.hasExtra("stretch")) Settings.setStretchMinutes(app, intent.getIntExtra("stretch", 0))
+                if (intent.hasExtra("counter")) Settings.setCounter(app, intent.getBooleanExtra("counter", false))
                 intent.getStringExtra("reels")?.let { Settings.setReelsMode(app, ReelsMode.valueOf(it)) }
                 intent.getStringExtra("pause")?.let { Settings.setPaused(app, it, intent.getBooleanExtra("on", true)) }
                 intent.getStringExtra("opens")?.let { Settings.setMaxOpens(app, it, intent.getIntExtra("max", 0).takeIf { n -> n > 0 }) }

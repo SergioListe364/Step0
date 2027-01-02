@@ -69,6 +69,27 @@ fun decodeGroup(text: String): Group? {
     )
 }
 
+/** Rato seguido en la misma app. Dejarla más de [STRETCH_GAP_MS] lo pone a cero. */
+class Stretch {
+    private var pkg: String? = null
+    private var seen = 0L
+    var ms = 0L
+        private set
+
+    fun add(pkg: String, deltaMs: Long, nowMs: Long) {
+        if (pkg != this.pkg || nowMs - seen > STRETCH_GAP_MS) ms = 0
+        this.pkg = pkg
+        seen = nowMs
+        ms += deltaMs
+    }
+
+    fun reset() {
+        ms = 0
+    }
+}
+
+const val STRETCH_GAP_MS = 2 * 60_000L
+
 /**
  * Cuenta las veces que se abre cada app. Volver a ella antes de [OPEN_GAP_MS] es seguir usándola, no abrirla otra vez.
  * [count] lleva las de hoy (veces, no milisegundos).

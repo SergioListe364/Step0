@@ -72,6 +72,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.focus.FocusCard
+import io.github.sergioliste364.step0.limits.ruleOn
 import io.github.sergioliste364.step0.limits.BLOCKED
 import io.github.sergioliste364.step0.limits.DailyUsage
 import io.github.sergioliste364.step0.life.weekReport
@@ -103,6 +104,7 @@ fun HomeScreen(
     val context = LocalContext.current
     val vertical by remember { Settings.verticalBlocked(context) }.collectAsState(initial = null)
     val rules by remember { Settings.rules(context) }.collectAsState(initial = null)
+    val weekend by remember { Settings.weekend(context) }.collectAsState(initial = emptyMap())
     val usage by remember { Settings.usage(context) }.collectAsState(initial = DailyUsage(today()))
     val stops by remember { Settings.stops(context) }.collectAsState(initial = emptyMap())
     val dailyScreen by remember { Settings.dailyScreenMinutes(context) }.collectAsState(initial = null)
@@ -115,9 +117,9 @@ fun HomeScreen(
     }
 
     val day = today()
-    val timers = remember(appRules, usage) {
+    val timers = remember(appRules, weekend, usage) {
         appRules.filterValues { it > 0 }.map { (pkg, limit) ->
-            Timer(pkg, appLabel(context, pkg), (usage.usedMs(pkg, day) / 60_000).toInt(), limit)
+            Timer(pkg, appLabel(context, pkg), (usage.usedMs(pkg, day) / 60_000).toInt(), ruleOn(limit, weekend[pkg], day) ?: limit)
         }.sortedByDescending { it.fraction }
     }
     val blocked = remember(appRules) {
@@ -177,6 +179,9 @@ fun HomeScreen(
             TimersPanel(timers, onOpenApps, Modifier.enter(4))
             Spacer(Modifier.height(4.dp))
             GroupsSection(usage, Modifier.enter(4))
+            Spacer(Modifier.height(4.dp))
+            SectionTitle(stringResource(R.string.home_using_title), Modifier.enter(5))
+            WhileUsingPanel(Modifier.enter(5))
             Spacer(Modifier.height(4.dp))
             SectionTitle(stringResource(R.string.home_blocked_title), Modifier.enter(5)) {
                 if (blocked.isNotEmpty()) TextAction(stringResource(R.string.home_edit), onOpenApps)

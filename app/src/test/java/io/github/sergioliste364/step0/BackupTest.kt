@@ -16,6 +16,8 @@ class BackupTest {
         "vertical_tiktok" to false,
         "reels_mode" to "FRIENDS",
         "daily_screen_min" to 240,
+        "stretch_min" to 15,
+        "counter_on" to true,
         "focus_scope" to "ONLY",
         "focus_blocked" to emptySet<String>(),
         "focus_minutes" to 45,

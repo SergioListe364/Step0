@@ -45,7 +45,7 @@ import io.github.sergioliste364.step0.limits.formatMinutes
 import kotlinx.coroutines.delay
 
 /** Por qué se enseña la pantalla. */
-enum class BlockKind { VERTICAL, BLOCKED, LIMIT, GROUP, OPENS, FOCUS, REST, PAUSE }
+enum class BlockKind { VERTICAL, BLOCKED, LIMIT, GROUP, OPENS, FOCUS, REST, PAUSE, STRETCH }
 
 /** Lo que hay que esperar en una pausa antes de poder abrir la app. */
 private const val PAUSE_SECONDS = 10
@@ -53,7 +53,7 @@ private const val PAUSE_SECONDS = 10
 /** Una respiración: 4 s inhalar, 4 s exhalar. */
 private const val BREATH_MS = 4000
 
-/** [onOpen]: abrir la app de todas formas (solo en la pausa). */
+/** [onOpen]: abrir la app de todas formas (en la pausa) o seguir en ella (en el aviso de rato largo). */
 @Composable
 fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note: String?, onOpen: () -> Unit, onLeave: () -> Unit) {
     val ink = Ink
@@ -94,6 +94,7 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
                         BlockKind.FOCUS -> R.string.block_title_focus
                         BlockKind.REST -> R.string.block_title_rest
                         BlockKind.PAUSE -> R.string.block_title_pause
+                        BlockKind.STRETCH -> R.string.block_title_stretch
                     },
                 ),
                 style = MaterialTheme.typography.headlineLarge,
@@ -111,6 +112,7 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
                     BlockKind.FOCUS -> stringResource(R.string.block_body_focus, label, note.orEmpty())
                     BlockKind.REST -> stringResource(R.string.block_body_rest, label, note.orEmpty())
                     BlockKind.PAUSE -> stringResource(R.string.block_body_pause, label)
+                    BlockKind.STRETCH -> stringResource(R.string.block_body_stretch, formatMinutes(usedMs), label)
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 color = ink.muted,
@@ -121,12 +123,27 @@ fun BlockScreen(pkg: String, label: String, kind: BlockKind, usedMs: Long, note:
 
         Spacer(Modifier.height(16.dp))
         PrimaryButton(
-            stringResource(if (kind == BlockKind.PAUSE) R.string.block_dont_open else R.string.block_ok),
+            stringResource(
+                when (kind) {
+                    BlockKind.PAUSE -> R.string.block_dont_open
+                    BlockKind.STRETCH -> R.string.block_leave
+                    else -> R.string.block_ok
+                },
+            ),
             onLeave,
             Modifier.fillMaxWidth().enter(4),
             container = ink.accent,
             content = ink.onAccent,
         )
+        if (kind == BlockKind.STRETCH) {
+            PrimaryButton(
+                stringResource(R.string.block_continue),
+                onOpen,
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                container = Color.Transparent,
+                content = ink.muted,
+            )
+        }
         if (kind == BlockKind.PAUSE) {
             var left by remember { mutableIntStateOf(PAUSE_SECONDS) }
             LaunchedEffect(Unit) {

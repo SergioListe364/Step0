@@ -15,7 +15,7 @@ Todo se procesa al momento y se descarta. La dirección de la página y el conte
 
 ## Acceso al uso (opcional)
 
-Si lo concedes, Step0 lee el tiempo de uso de tus apps al abrir esa pantalla. No lo guarda. Puedes retirarlo en los ajustes de Android.
+Si lo concedes, Step0 lee el tiempo de uso de tus apps al abrir esa pantalla y, si pones el widget, para enseñar en él el total de hoy. No lo guarda. Puedes retirarlo en los ajustes de Android.
 
 ## Otros permisos
 

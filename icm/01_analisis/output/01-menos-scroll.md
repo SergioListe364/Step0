@@ -1,4 +1,4 @@
-en curso
+pass
 
 # Menos scroll: lo que tiene Tweak y cabe sin Internet
 
@@ -40,10 +40,4 @@ Las partes 1 a 4 no dependen de otras apps. Las partes 5, 7, 8 y 9 necesitan una
 
 ## Dudas abiertas
 
-1. Cómo se eligen las cuentas que se proponen dejar de seguir.
-2. Si se puede deslizar de un reel de una cuenta seguida a otro.
-3. Si ese modo es el de serie.
-4. Qué hace el aviso de rato largo y cada cuánto.
-5. En qué apps sale el contador.
-6. En qué apps se cierran comentarios, directos y tiendas.
-7. Con qué móvil se capturan las pantallas reales.
+Ninguna. Las respuestas están en las [decisiones del diseño](../../02_diseno/output/01-menos-scroll.md#decisiones); las pantallas reales se capturan con el móvil del usuario por USB.

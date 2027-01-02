@@ -33,4 +33,8 @@
         <item quantity="one">%1$d time</item>
         <item quantity="other">%1$d times</item>
     </plurals>
+    <string name="block_title_stretch">Still here?</string>
+    <string name="block_body_stretch">You have spent %1$s in a row in %2$s.</string>
+    <string name="block_leave">Leave</string>
+    <string name="block_continue">Keep going</string>
 </resources>

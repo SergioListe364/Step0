@@ -100,4 +100,20 @@ class LimitsTest {
         assertTrue(g.loosenedBy(g.copy(apps = setOf("a"))))
         assertFalse(g.loosenedBy(g.copy(name = "y", minutes = 20, apps = setOf("a", "b", "c"))))
     }
+
+    @Test fun stretchCountsOnlyTimeInARow() {
+        val s = Stretch()
+        s.add("a", 1_000, nowMs = 1_000)
+        s.add("a", 1_000, nowMs = 2_000)
+        assertEquals(2_000, s.ms)
+        // Mirar un mensaje un momento no corta el rato.
+        s.add("a", 1_000, nowMs = 2_000 + STRETCH_GAP_MS)
+        assertEquals(3_000, s.ms)
+        s.add("a", 1_000, nowMs = 3_000 + 2 * STRETCH_GAP_MS)
+        assertEquals(1_000, s.ms)
+        s.add("b", 500, nowMs = 4_000 + 2 * STRETCH_GAP_MS)
+        assertEquals(500, s.ms)
+        s.reset()
+        assertEquals(0, s.ms)
+    }
 }

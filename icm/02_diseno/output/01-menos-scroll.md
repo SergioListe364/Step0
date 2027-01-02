@@ -18,9 +18,9 @@ Alcance y criterios: [análisis](../../01_analisis/output/01-menos-scroll.md).
 | Parte | Archivos | Comprobación |
 |---|---|---|
 | 1. Límite de fin de semana [hecha] | `limits/Limits.kt`, `Settings.kt`, `Backup.kt`, `AppsScreen.kt`, `Groups.kt`, `Widget.kt`, servicio | pruebas unitarias y emulador en sábado |
-| 2. Aviso de rato largo | servicio, `BlockOverlay.kt`, `BlockScreen.kt`, ajustes | prueba unitaria del contador y emulador |
-| 3. Contador en pantalla | servicio, ajustes | emulador: los toques pasan a la app |
-| 4. Tiempo total en el widget | `Widget.kt`, `usage/Usage.kt` | emulador con y sin permiso |
+| 2. Aviso de rato largo [hecha] | servicio, `BlockOverlay.kt`, `BlockScreen.kt`, ajustes | prueba unitaria del contador y emulador |
+| 3. Contador en pantalla [hecha] | servicio, ajustes | emulador: los toques pasan a la app |
+| 4. Tiempo total en el widget [hecha] | `Widget.kt`, `usage/Usage.kt` | emulador con y sin permiso |
 | 5. Reels de quien sigues | `InstagramReels.kt` | capturas reales y prueba unitaria |
 | 6. Limpia tu Instagram | `onboarding/` | emulador y móvil |
 | 7. Explorar, fin del feed, comentarios, directos y tiendas | `InstagramReels.kt`, servicio | capturas reales; lo que no se distinga, fuera |

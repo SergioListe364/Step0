@@ -40,7 +40,7 @@ private fun rule(key: String): ((Any) -> Boolean)? = when {
             // Una hora fuera del día haría fallar el cálculo de horarios.
             isSet(v) { s -> decodeSchedule(s).let { it != null && it.start in 0..1439 && it.end in 0..1439 } }
         }
-        "daily_screen_min" -> { v -> v is Int && v in MINUTES }
+        "daily_screen_min", "stretch_min" -> { v -> v is Int && v in MINUTES }
         "focus_minutes" -> { v -> v is Int && v in 1..1440 }
         "focus_pomodoro" -> { v ->
             v is String && decodePomodoro(v).let {
@@ -49,7 +49,7 @@ private fun rule(key: String): ((Any) -> Boolean)? = when {
         }
         "focus_scope" -> { v -> Scope.entries.any { it.name == v } }
         "reels_mode" -> { v -> ReelsMode.entries.any { it.name == v } }
-        "focus_use_pomodoro", "focus_strict" -> { v -> v is Boolean }
+        "focus_use_pomodoro", "focus_strict", "counter_on" -> { v -> v is Boolean }
         else -> null
     }
 }

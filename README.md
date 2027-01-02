@@ -17,7 +17,8 @@ Español · [English](README.en.md)
 
 - **Vídeos verticales:** te saca de Reels de Instagram, Shorts, TikTok, Reels de Facebook y Spotlight de Snapchat; mensajes, perfiles y vídeos normales siguen funcionando. En Instagram eliges cuánto filtrar.
 - **Navegadores:** también en Chrome, Brave, Edge, Firefox y Samsung Internet (con la barra de dirección escondida, solo Shorts de YouTube).
-- **Límites:** bloquear apps, tiempo o veces al día, grupos con tiempo común, pausa antes de abrir y modo estricto.
+- **Límites:** bloquear apps, tiempo o veces al día, grupos con tiempo común, otro límite el fin de semana, pausa antes de abrir y modo estricto.
+- **Mientras usas una app:** aviso cuando llevas un rato largo seguido y contador en pantalla (los dos opcionales).
 - **Concentración:** sesiones, Pomodoro y horarios.
 - **Uso real por app:** lo que has usado cada día (opcional, con el permiso de acceso al uso).
 - **Widget y botón de ajustes rápidos.**

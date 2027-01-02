@@ -15,7 +15,7 @@ Everything is processed on the spot and discarded. Page addresses and screen con
 
 ## Usage access (optional)
 
-If you grant it, Step0 reads your app usage time when you open that screen. It is not stored. You can revoke it in Android settings.
+If you grant it, Step0 reads your app usage time when you open that screen and, if you add the widget, to show today's total on it. It is not stored. You can revoke it in Android settings.
 
 ## Other permissions
 

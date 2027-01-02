@@ -88,4 +88,9 @@
         <item quantity="one">%1$d min left</item>
         <item quantity="other">%1$d min left</item>
     </plurals>
+    <string name="home_using_title">While you use an app</string>
+    <string name="home_stretch_title">Long stretch notice</string>
+    <string name="home_stretch_explain">Asks whether you want to keep going in short video apps and in apps with a limit.</string>
+    <string name="home_counter_title">On-screen counter</string>
+    <string name="home_counter_explain">Shows today\'s time, small and at the top, in apps with a limit.</string>
 </resources>

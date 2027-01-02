@@ -33,4 +33,8 @@
         <item quantity="one">%1$d vez</item>
         <item quantity="other">%1$d veces</item>
     </plurals>
+    <string name="block_title_stretch">¿Sigues aquí?</string>
+    <string name="block_body_stretch">Llevas %1$s seguidos en %2$s.</string>
+    <string name="block_leave">Salir</string>
+    <string name="block_continue">Seguir</string>
 </resources>

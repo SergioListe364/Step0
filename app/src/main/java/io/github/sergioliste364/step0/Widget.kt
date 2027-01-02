@@ -10,8 +10,11 @@ import android.os.Bundle
 import android.text.format.DateFormat
 import android.widget.RemoteViews
 import io.github.sergioliste364.step0.focus.FocusStore
+import io.github.sergioliste364.step0.focus.durationText
 import io.github.sergioliste364.step0.focus.withArticle
 import io.github.sergioliste364.step0.limits.ruleOn
+import io.github.sergioliste364.step0.usage.hasUsageAccess
+import io.github.sergioliste364.step0.usage.readUsage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -76,7 +79,14 @@ class Step0Widget : AppWidgetProvider() {
                     },
                 )
                 val stopsText = context.resources.getQuantityString(R.plurals.widget_stops, stops, stops)
-                val subtitle = if (session == null) stopsText else {
+                val subtitle = if (session == null) {
+                    // El total del móvil, solo si el usuario dio el permiso de uso para ver sus gráficas.
+                    if (!hasUsageAccess(context)) stopsText
+                    else {
+                        val total = readUsage(context, days = 1).values.sumOf { it.values.sum() }
+                        context.getString(R.string.widget_total, durationText((total / 60_000).toInt()), stopsText)
+                    }
+                } else {
                     val end = withArticle(DateFormat.getTimeFormat(context).format(Date(session.endMs)))
                     context.getString(R.string.widget_until, end, stopsText)
                 }
