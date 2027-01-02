@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings.Secure
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -29,6 +30,7 @@ import java.time.LocalDate
 internal val Context.dataStore by preferencesDataStore("settings")
 
 private const val RULE = "rule_"
+private const val WEEKEND = "weekend_"
 private const val USED = "used_"
 private const val OPENED = "opened_"
 private const val MAX_OPENS = "openmax_"
@@ -78,14 +80,24 @@ object Settings {
                 .associate { it.key.name.removePrefix(prefix) to it.value as Int }
         }.distinctUntilChanged()
 
+    /** Paquete -> minutos al día en sábado y domingo, si son otros. */
+    fun weekend(context: Context): Flow<Map<String, Int>> = ints(context, WEEKEND)
+
     /** null = sin límite. */
-    suspend fun setRule(context: Context, pkg: String, rule: Int?) = setInt(context, RULE + pkg, rule)
+    suspend fun setRule(context: Context, pkg: String, rule: Int?, weekend: Int? = null) {
+        context.dataStore.edit {
+            it.put(RULE + pkg, rule)
+            it.put(WEEKEND + pkg, weekend)
+        }
+    }
 
     private suspend fun setInt(context: Context, name: String, value: Int?) {
-        context.dataStore.edit {
-            val k = intPreferencesKey(name)
-            if (value == null) it.remove(k) else it[k] = value
-        }
+        context.dataStore.edit { it.put(name, value) }
+    }
+
+    private fun MutablePreferences.put(name: String, value: Int?) {
+        val k = intPreferencesKey(name)
+        if (value == null) remove(k) else this[k] = value
     }
 
     /** Paquete -> veces que se puede abrir al día. */

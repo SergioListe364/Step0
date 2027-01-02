@@ -30,11 +30,12 @@ private val MINUTES = 0..1440
 /** Cómo tiene que ser el valor de cada clave; null si la clave no entra en la copia. */
 private fun rule(key: String): ((Any) -> Boolean)? = when {
     isApp(key, "rule_") -> { v -> v is Int && v in MINUTES }
+    isApp(key, "weekend_") -> { v -> v is Int && v in 1..1440 }
     isApp(key, "openmax_") -> { v -> v is Int && v in 1..50 }
     BlockedApp.entries.any { key == "vertical_${it.key}" } -> { v -> v is Boolean }
     else -> when (key) {
         "pause_apps", "focus_allowed", "focus_blocked", "focus_rest_apps" -> { v -> isSet(v) { PACKAGE.matches(it) } }
-        "groups" -> { v -> isSet(v) { s -> decodeGroup(s).let { it != null && it.minutes in 1..1440 } } }
+        "groups" -> { v -> isSet(v) { s -> decodeGroup(s).let { it != null && it.minutes in 1..1440 && (it.weekend ?: 1) in 1..1440 } } }
         "focus_schedules" -> { v ->
             // Una hora fuera del día haría fallar el cálculo de horarios.
             isSet(v) { s -> decodeSchedule(s).let { it != null && it.start in 0..1439 && it.end in 0..1439 } }

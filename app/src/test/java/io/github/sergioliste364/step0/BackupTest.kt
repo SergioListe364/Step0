@@ -10,6 +10,7 @@ class BackupTest {
     private val config: Map<String, Any> = mapOf(
         "rule_com.example.app" to 30,
         "openmax_com.example.app" to 5,
+        "weekend_com.example.app" to 60,
         "pause_apps" to setOf("com.example.app"),
         "groups" to setOf("1|60|com.a,com.b|Redes | \"ocio\""),
         "vertical_tiktok" to false,

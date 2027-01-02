@@ -41,6 +41,9 @@
     <string name="apps_pause_title">Pausa antes de abrirla</string>
     <string name="apps_pause_explain">Espera 10 segundos y decide. Si la abres, volverá a preguntarte a los 5 minutos.</string>
     <string name="apps_save">Guardar</string>
+    <string name="apps_weekend_title">Otro límite el fin de semana</string>
+    <string name="apps_weekend_explain">Sábado y domingo tienen su propio tiempo.</string>
+    <string name="apps_weekend_caption">minutos al día, sábado y domingo</string>
     <string name="apps_minutes_per_day">minutos al día</string>
     <string name="apps_less">Menos</string>
     <string name="apps_more">Más</string>

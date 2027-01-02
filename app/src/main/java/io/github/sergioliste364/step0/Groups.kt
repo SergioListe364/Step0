@@ -69,7 +69,8 @@ fun GroupsSection(usage: DailyUsage, modifier: Modifier = Modifier) {
 @Composable
 private fun GroupRow(group: Group, usedMin: Int, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val fraction = usedMin / group.minutes.toFloat()
+    val minutes = group.minutesOn(today())
+    val fraction = usedMin / minutes.toFloat()
     Column(
         Modifier.fillMaxWidth().pressable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -87,7 +88,7 @@ private fun GroupRow(group: Group, usedMin: Int, onClick: () -> Unit) {
         }
         ProgressBar(fraction, if (fraction >= 0.9f) colors.error else colors.primary, colors.surfaceContainerHighest)
         Text(
-            pluralStringResource(R.plurals.groups_row_today, group.apps.size, usedMin, group.minutes, group.apps.size),
+            pluralStringResource(R.plurals.groups_row_today, group.apps.size, usedMin, minutes, group.apps.size),
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
         )
@@ -99,6 +100,7 @@ private fun GroupSheet(initial: Group, isNew: Boolean, onDismiss: () -> Unit, on
     val colors = MaterialTheme.colorScheme
     var name by remember { mutableStateOf(initial.name) }
     var minutes by remember { mutableIntStateOf(initial.minutes) }
+    var weekend by remember { mutableStateOf(initial.weekend) }
     var apps by remember { mutableStateOf(initial.apps) }
     var picking by remember { mutableStateOf(false) }
     val defaultName = stringResource(R.string.groups_default_name)
@@ -124,10 +126,11 @@ private fun GroupSheet(initial: Group, isNew: Boolean, onDismiss: () -> Unit, on
             GlyphIcon(Glyph.ARROW, colors.outline, size = 16.dp)
         }
         MinutesPicker(minutes, caption = stringResource(R.string.groups_minutes_caption)) { minutes = it }
+        WeekendPicker(minutes, weekend) { weekend = it }
         Column {
             PrimaryButton(
                 stringResource(R.string.groups_save),
-                { onSave(initial.copy(name = name.trim().ifEmpty { defaultName }, minutes = minutes, apps = apps)) },
+                { onSave(initial.copy(name = name.trim().ifEmpty { defaultName }, minutes = minutes, apps = apps, weekend = weekend)) },
                 Modifier.fillMaxWidth(),
                 enabled = apps.isNotEmpty(),
             )

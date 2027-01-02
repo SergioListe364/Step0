@@ -41,6 +41,9 @@
     <string name="apps_pause_title">Pause before opening</string>
     <string name="apps_pause_explain">Wait 10 seconds and decide. If you open it, it will ask again after 5 minutes.</string>
     <string name="apps_save">Save</string>
+    <string name="apps_weekend_title">Different on weekends</string>
+    <string name="apps_weekend_explain">Saturday and Sunday get their own limit.</string>
+    <string name="apps_weekend_caption">minutes a day on weekends</string>
     <string name="apps_minutes_per_day">minutes a day</string>
     <string name="apps_less">Less</string>
     <string name="apps_more">More</string>

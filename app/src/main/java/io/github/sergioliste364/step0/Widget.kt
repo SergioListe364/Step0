@@ -11,6 +11,7 @@ import android.text.format.DateFormat
 import android.widget.RemoteViews
 import io.github.sergioliste364.step0.focus.FocusStore
 import io.github.sergioliste364.step0.focus.withArticle
+import io.github.sergioliste364.step0.limits.ruleOn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -57,12 +58,14 @@ class Step0Widget : AppWidgetProvider() {
                 val session = FocusStore.data(context).first().active(now, ZoneId.systemDefault())
                 val stops = Settings.stops(context).first()[day] ?: 0
                 val usage = Settings.usage(context).first()
+                val weekend = Settings.weekend(context).first()
                 val apps = Settings.rules(context).first()
+                    .mapValues { (pkg, max) -> ruleOn(max, weekend[pkg], day) ?: max }
                     .filter { (pkg, max) -> max > 0 && isInstalled(context, pkg) }
                     .map { (pkg, max) -> Limit(appLabel(context, pkg), (usage.usedMs(pkg, day) / 60_000).toInt(), max) }
                 val groups = Settings.groups(context).first()
                     .filter { g -> g.apps.any { isInstalled(context, it) } }
-                    .map { Limit(it.name, (it.usedMs(usage, day) / 60_000).toInt(), it.minutes) }
+                    .map { Limit(it.name, (it.usedMs(usage, day) / 60_000).toInt(), it.minutesOn(day)) }
                 val limits = (apps + groups).sortedByDescending { it.usedMin.toFloat() / it.maxMin }.take(3)
 
                 val title = context.getString(

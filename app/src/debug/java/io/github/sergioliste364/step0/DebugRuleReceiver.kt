@@ -41,7 +41,7 @@ class DebugRuleReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val app = context.applicationContext
-                if (pkg != null) Settings.setRule(context.applicationContext, pkg, rule)
+                if (pkg != null) Settings.setRule(context.applicationContext, pkg, rule, intent.getIntExtra("weekend", 0).takeIf { it > 0 })
                 if (flag != null) Settings.setFlag(context.applicationContext, flag)
                 if (demo) {
                     listOf(6, 9, 4, 11, 7, 8, 5).forEachIndexed { i, n -> Settings.setStops(app, today() - 6 + i, n) }

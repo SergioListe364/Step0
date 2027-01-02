@@ -73,6 +73,26 @@ class LimitsTest {
         assertEquals(null, decodeGroup("1|0|a|cero"))
     }
 
+    // 2027-01-01 fue viernes.
+    private val friday = java.time.LocalDate.of(2027, 1, 1).toEpochDay()
+
+    @Test fun weekendHasItsOwnLimit() {
+        assertEquals(listOf(30, 60, 60, 30), (0L..3L).map { ruleOn(30, 60, friday + it) })
+        assertEquals(30, ruleOn(30, null, friday + 1))
+        assertEquals(BLOCKED, ruleOn(BLOCKED, 60, friday + 1))
+        assertEquals(null, ruleOn(null, 60, friday + 1))
+    }
+
+    @Test fun weekendInAGroup() {
+        val g = Group(1, "x", 30, setOf("a"), weekend = 60)
+        assertEquals(listOf(30, 60, 60, 30), (0L..3L).map { g.minutesOn(friday + it) })
+        assertEquals(g, decodeGroup(g.encode()))
+        assertEquals(null, decodeGroup("1|30/0|a|x"))
+        assertTrue(g.loosenedBy(g.copy(weekend = 61)))
+        assertFalse(g.loosenedBy(g.copy(weekend = null)))
+        assertTrue(g.copy(weekend = 10).loosenedBy(g.copy(weekend = null)))
+    }
+
     @Test fun looseningAGroup() {
         val g = Group(1, "x", 30, setOf("a", "b"))
         assertTrue(g.loosenedBy(null))

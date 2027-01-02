@@ -1,10 +1,19 @@
 package io.github.sergioliste364.step0.limits
 
+import java.time.DayOfWeek
+import java.time.LocalDate
+
 /**
  * Regla por app guardada como minutos: [BLOCKED] (0) = bloqueada, >0 = límite diario.
  * Sin regla = sin límite.
  */
 const val BLOCKED = 0
+
+fun isWeekend(day: Long): Boolean = LocalDate.ofEpochDay(day).dayOfWeek >= DayOfWeek.SATURDAY
+
+/** La regla que toca el día [day]. [weekend] solo cuenta si hay un límite diario: una app bloqueada lo está siempre. */
+fun ruleOn(rule: Int?, weekend: Int?, day: Long): Int? =
+    if (rule != null && rule > 0 && weekend != null && isWeekend(day)) weekend else rule
 
 /** Tiempo de uso de hoy por app. Al cambiar de día se reinicia a cero. */
 class DailyUsage(day: Long, used: Map<String, Long> = emptyMap()) {
@@ -32,25 +41,31 @@ class DailyUsage(day: Long, used: Map<String, Long> = emptyMap()) {
     }
 }
 
-/** Varias apps que comparten un tiempo al día. */
-data class Group(val id: Int, val name: String, val minutes: Int, val apps: Set<String>) {
+/** Varias apps que comparten un tiempo al día. [weekend]: minutos de sábado y domingo, si son otros. */
+data class Group(val id: Int, val name: String, val minutes: Int, val apps: Set<String>, val weekend: Int? = null) {
+    fun minutesOn(day: Long): Int = if (weekend != null && isWeekend(day)) weekend else minutes
+
     fun usedMs(usage: DailyUsage, today: Long): Long = apps.sumOf { usage.usedMs(it, today) }
 
     /** ¿Es [new] más permisivo? Más minutos, o alguna app que deja de contar (null = se borra). */
-    fun loosenedBy(new: Group?): Boolean = new == null || new.minutes > minutes || !new.apps.containsAll(apps)
+    fun loosenedBy(new: Group?): Boolean = new == null || new.minutes > minutes ||
+        (new.weekend ?: new.minutes) > (weekend ?: minutes) || !new.apps.containsAll(apps)
 
     // El nombre va al final porque puede llevar cualquier carácter.
-    fun encode() = "$id|$minutes|${apps.joinToString(",")}|$name"
+    fun encode() = "$id|$minutes${weekend?.let { "/$it" }.orEmpty()}|${apps.joinToString(",")}|$name"
 }
 
 fun decodeGroup(text: String): Group? {
     val parts = text.split("|", limit = 4)
     if (parts.size < 4) return null
+    val minutes = parts[1].split("/").map { it.toIntOrNull()?.takeIf { n -> n > 0 } ?: return null }
+    if (minutes.size > 2) return null
     return Group(
         parts[0].toIntOrNull() ?: return null,
         parts[3],
-        parts[1].toIntOrNull()?.takeIf { it > 0 } ?: return null,
+        minutes[0],
         parts[2].split(",").filter { it.isNotEmpty() }.toSet(),
+        minutes.getOrNull(1),
     )
 }
 

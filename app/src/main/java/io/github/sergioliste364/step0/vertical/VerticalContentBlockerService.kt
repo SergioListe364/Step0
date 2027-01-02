@@ -34,6 +34,7 @@ import io.github.sergioliste364.step0.limits.DailyUsage
 import io.github.sergioliste364.step0.limits.Group
 import io.github.sergioliste364.step0.limits.Opens
 import io.github.sergioliste364.step0.limits.Verdict
+import io.github.sergioliste364.step0.limits.ruleOn
 import io.github.sergioliste364.step0.limits.shouldWarn
 import io.github.sergioliste364.step0.limits.verdict
 import io.github.sergioliste364.step0.today
@@ -68,6 +69,7 @@ class VerticalContentBlockerService : AccessibilityService() {
     /** Solo se toca desde [detectThread]. */
     private val reelsGuard = InstagramReelsGuard()
     private var rules: Map<String, Int> = emptyMap()
+    private var weekend: Map<String, Int> = emptyMap()
     private var usage = DailyUsage(today())
     private var groups: List<Group> = emptyList()
     private var maxOpens: Map<String, Int> = emptyMap()
@@ -124,6 +126,12 @@ class VerticalContentBlockerService : AccessibilityService() {
                 Settings.groups(this@VerticalContentBlockerService).collect {
                     groups = it
                     listen()
+                    Step0Widget.refresh(this@VerticalContentBlockerService)
+                }
+            }
+            launch {
+                Settings.weekend(this@VerticalContentBlockerService).collect {
+                    weekend = it
                     Step0Widget.refresh(this@VerticalContentBlockerService)
                 }
             }
@@ -305,17 +313,17 @@ class VerticalContentBlockerService : AccessibilityService() {
 
     /** Devuelve false si la app ha quedado bloqueada. */
     private fun enforce(pkg: String): Boolean {
-        val rule = rules[pkg]
+        val rule = ruleOn(rules[pkg], weekend[pkg], today())
         val used = usage.usedMs(pkg, today())
         val v = verdict(rule, used)
         val phase = focusPhase?.takeIf { focusBlocks(pkg, it.kind) }
         val mine = groups.filter { pkg in it.apps }
-        val group = mine.firstOrNull { verdict(it.minutes, it.usedMs(usage, today())) != Verdict.ALLOWED }
+        val group = mine.firstOrNull { verdict(it.minutesOn(today()), it.usedMs(usage, today())) != Verdict.ALLOWED }
         val now = SystemClock.elapsedRealtime()
         val tooMany = opens.exhausted(pkg, maxOpens[pkg], now, today())
         if (v == Verdict.ALLOWED && phase == null && group == null && !tooMany) {
             if (shouldWarn(rule, used)) warn(pkg, appLabel(this, pkg))
-            mine.forEach { if (shouldWarn(it.minutes, it.usedMs(usage, today()))) warn("grupo ${it.id}", it.name) }
+            mine.forEach { if (shouldWarn(it.minutesOn(today()), it.usedMs(usage, today()))) warn("grupo ${it.id}", it.name) }
             if (pkg in paused && SystemClock.elapsedRealtime() >= (openUntil[pkg] ?: 0) && !inCall()) {
                 stopCounting()
                 askPause(pkg)

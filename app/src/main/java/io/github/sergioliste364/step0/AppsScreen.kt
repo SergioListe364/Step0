@@ -95,6 +95,7 @@ fun AppsScreen(onBack: () -> Unit) {
         value = withContext(Dispatchers.IO) { launchableApps(context) }
     }
     val rules by remember { Settings.rules(context) }.collectAsState(initial = emptyMap())
+    val weekend by remember { Settings.weekend(context) }.collectAsState(initial = emptyMap())
     val paused by remember { Settings.paused(context) }.collectAsState(initial = emptySet())
     val maxOpens by remember { Settings.maxOpens(context) }.collectAsState(initial = emptyMap())
     val gate = strictGate()
@@ -142,7 +143,7 @@ fun AppsScreen(onBack: () -> Unit) {
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
                 ) {
                     items(shown, key = { it.pkg }) { app ->
-                        AppRow(app, AppRule(rules[app.pkg], app.pkg in paused, maxOpens[app.pkg]), onClick = { editing = app }, modifier = Modifier.animateItem())
+                        AppRow(app, AppRule(rules[app.pkg], app.pkg in paused, maxOpens[app.pkg], weekend[app.pkg]), onClick = { editing = app }, modifier = Modifier.animateItem())
                     }
                     item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
                 }
@@ -152,12 +153,12 @@ fun AppsScreen(onBack: () -> Unit) {
 
     editing?.let { app ->
         BottomSheet(onDismiss = { editing = null }) {
-            val old = AppRule(rules[app.pkg], app.pkg in paused, maxOpens[app.pkg])
+            val old = AppRule(rules[app.pkg], app.pkg in paused, maxOpens[app.pkg], weekend[app.pkg])
             RuleSheet(app, old) { new ->
                 editing = null
-                gate(loosens(old.minutes, new.minutes) || old.pause && !new.pause || loosens(old.opens, new.opens)) {
+                gate(loosens(old.minutes, new.minutes) || loosens(old.weekend ?: old.minutes, new.weekend ?: new.minutes) || old.pause && !new.pause || loosens(old.opens, new.opens)) {
                     scope.launch {
-                        Settings.setRule(context, app.pkg, new.minutes)
+                        Settings.setRule(context, app.pkg, new.minutes, new.weekend)
                         Settings.setPaused(context, app.pkg, new.pause)
                         Settings.setMaxOpens(context, app.pkg, new.opens)
                     }
@@ -167,8 +168,8 @@ fun AppsScreen(onBack: () -> Unit) {
     }
 }
 
-/** Todo lo que se puede poner a una app. [minutes]: 0 = bloqueada. null = sin límite. */
-private data class AppRule(val minutes: Int?, val pause: Boolean, val opens: Int?)
+/** Todo lo que se puede poner a una app. [minutes]: 0 = bloqueada. null = sin límite. [weekend]: null = como los demás días. */
+private data class AppRule(val minutes: Int?, val pause: Boolean, val opens: Int?, val weekend: Int?)
 
 @Composable
 fun SearchField(query: String, onChange: (String) -> Unit, placeholder: String = stringResource(R.string.apps_search), glyph: Glyph = Glyph.SEARCH) {
@@ -331,6 +332,7 @@ private fun RuleSheet(app: AppInfo, old: AppRule, onSave: (AppRule) -> Unit) {
         )
     }
     var minutes by remember { mutableIntStateOf(current?.takeIf { it > 0 } ?: 30) }
+    var weekend by remember { mutableStateOf(old.weekend) }
     var pause by remember { mutableStateOf(old.pause) }
     var opens by remember { mutableIntStateOf(old.opens ?: 0) }
 
@@ -380,7 +382,10 @@ private fun RuleSheet(app: AppInfo, old: AppRule, onSave: (AppRule) -> Unit) {
             when (m) {
                 Mode.FREE -> Explain(stringResource(R.string.apps_free_explain))
                 Mode.BLOCK -> Explain(stringResource(R.string.apps_block_explain))
-                Mode.LIMIT -> MinutesPicker(minutes) { minutes = it }
+                Mode.LIMIT -> Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    MinutesPicker(minutes) { minutes = it }
+                    WeekendPicker(minutes, weekend) { weekend = it }
+                }
             }
         }
 
@@ -434,6 +439,7 @@ private fun RuleSheet(app: AppInfo, old: AppRule, onSave: (AppRule) -> Unit) {
                         },
                         pause,
                         opens.takeIf { it > 0 },
+                        weekend.takeIf { mode == Mode.LIMIT },
                     ),
                 )
             },
@@ -450,6 +456,23 @@ private fun Explain(text: String) {
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/** Otro límite para sábado y domingo. [weekend] null = el mismo que los demás días. */
+@Composable
+fun WeekendPicker(minutes: Int, weekend: Int?, onChange: (Int?) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.apps_weekend_title), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+                Text(stringResource(R.string.apps_weekend_explain), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            Spacer(Modifier.width(12.dp))
+            Toggle(weekend != null, stringResource(R.string.apps_weekend_title), { onChange(if (it) minutes else null) })
+        }
+        if (weekend != null) MinutesPicker(weekend, stringResource(R.string.apps_weekend_caption), onChange = onChange)
+    }
 }
 
 /** Minutos: número grande que rueda, botones de -/+ y atajos. */
