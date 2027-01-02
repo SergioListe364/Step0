@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.AbsListView
 import android.widget.BaseAdapter
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
@@ -15,7 +16,7 @@ import android.widget.TextView
 
 /**
  * Imita la estructura de Instagram que mira Step0. La pantalla se elige desde adb:
- * am start -n com.instagram.android/.MainActivity --es pantalla inicio|chat|visor|pestana
+ * am start -n com.instagram.android/.MainActivity --es pantalla inicio|chat|visor|ajeno|pestana|explorar|buscador
  */
 class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,14 +29,36 @@ class MainActivity : Activity() {
         show(intent)
     }
 
-    /** Desde el visor o un chat, "atrás" vuelve al inicio, como en Instagram. */
+    private var screen = ""
+
+    /** "Atrás" vuelve al inicio, y desde el buscador a Explorar, como en Instagram. */
     @Deprecated("Basta para la prueba")
-    override fun onBackPressed() = show(Intent())
+    override fun onBackPressed() = show(Intent().putExtra("pantalla", if (screen == "buscador") "explorar" else "inicio"))
 
     private fun show(intent: Intent) {
-        val screen = intent.getStringExtra("pantalla") ?: "inicio"
+        screen = intent.getStringExtra("pantalla") ?: "inicio"
         val content = when (screen) {
             "chat" -> TextView(this).apply { id = R.id.message_composer_bar; text = "Escribe un mensaje" }
+            "explorar" -> LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(FrameLayout(context).apply {
+                    id = R.id.explore_action_bar
+                    addView(TextView(context).apply {
+                        id = R.id.action_bar_search_edit_text
+                        text = "Buscar"
+                        textSize = 24f
+                        setOnClickListener { show(Intent().putExtra("pantalla", "buscador")) }
+                    })
+                })
+                addView(block(R.id.grid_card_layout_container, Color.GREEN, 700))
+            }
+            "buscador" -> EditText(this).apply { id = R.id.action_bar_search_edit_text }
+            // Un reel de una cuenta que no se sigue.
+            "ajeno" -> FrameLayout(this).apply {
+                id = R.id.clips_viewer_view_pager
+                setBackgroundColor(Color.RED)
+                addView(TextView(context).apply { id = R.id.inline_follow_button; text = "Seguir"; textSize = 24f })
+            }
             "visor", "pestana" -> list(R.id.clips_viewer_view_pager) {
                 block(null, Color.RED, resources.displayMetrics.heightPixels)
             }.apply { setOnScrollListener(Snap) }
@@ -58,8 +81,9 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
             addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-            if (screen != "visor" && screen != "chat") addView(LinearLayout(context).apply {
+            if (screen !in listOf("visor", "ajeno", "chat", "buscador")) addView(LinearLayout(context).apply {
                 addView(tab(R.id.feed_tab, "Inicio", screen == "inicio"))
+                addView(tab(R.id.search_tab, "Explorar", screen == "explorar"))
                 addView(tab(R.id.clips_tab, "Reels", screen == "pestana"))
             })
         })
@@ -70,7 +94,11 @@ class MainActivity : Activity() {
         text = label
         isSelected = on
         setPadding(60, 40, 60, 40)
-        setOnClickListener { show(Intent().putExtra("pantalla", if (tabId == R.id.feed_tab) "inicio" else "pestana")) }
+        setOnClickListener { show(Intent().putExtra("pantalla", when (tabId) {
+            R.id.feed_tab -> "inicio"
+            R.id.search_tab -> "explorar"
+            else -> "pestana"
+        })) }
     }
 
     private fun block(blockId: Int?, color: Int, height: Int) = FrameLayout(this).apply {

@@ -68,8 +68,10 @@ class VerticalContentBlockerService : AccessibilityService() {
 
     @Volatile private var verticalOn: Set<String> = emptySet()
     @Volatile private var reelsMode = ReelsMode.ALL
+    @Volatile private var exploreBlocked = false
     /** Solo se toca desde [detectThread]. */
     private val reelsGuard = InstagramReelsGuard()
+    private val exploreGuard = ExploreGuard()
     private var rules: Map<String, Int> = emptyMap()
     private var weekend: Map<String, Int> = emptyMap()
     private var usage = DailyUsage(today())
@@ -123,6 +125,9 @@ class VerticalContentBlockerService : AccessibilityService() {
         }
         scope.launch {
             Settings.reelsMode(this@VerticalContentBlockerService).collect { reelsMode = it }
+        }
+        scope.launch {
+            Settings.exploreBlocked(this@VerticalContentBlockerService).collect { exploreBlocked = it }
         }
         scope.launch {
             Settings.stretchMinutes(this@VerticalContentBlockerService).collect { stretchMin = it }
@@ -482,13 +487,17 @@ class VerticalContentBlockerService : AccessibilityService() {
         if (root.packageName?.toString() != pkg) return
         val screen = NodeAdapter(root, Rect().also(root::getBoundsInScreen))
         val instagram = if (pkg == INSTAGRAM) instagramScreen(screen) else null
-        val close = if (instagram != null) reelsGuard.shouldClose(instagram, reelsMode, SystemClock.uptimeMillis())
+        val now = SystemClock.uptimeMillis()
+        if (instagram != null && exploreBlocked) {
+            exploreGuard.tap(instagram, isExploreGrid(screen), now)?.let { click(root, it) }
+        }
+        val close = if (instagram != null) reelsGuard.shouldClose(instagram, reelsMode, now, showsFollowButton(screen))
         else detector.isVertical(screen)
         Diagnosis.capture(screen, close) {
             "$pkg ${runCatching { packageManager.getPackageInfo(pkg, 0).versionName }.getOrNull()}"
         }
         // En la pestaña Reels, "atrás" puede cerrar Instagram: mejor pasar a la de inicio.
-        if (close) leaveVertical(pkg) { instagram == InstagramScreen.REELS_TAB && openFeedTab(root) }
+        if (close) leaveVertical(pkg) { instagram == InstagramScreen.REELS_TAB && click(root, FEED_TAB_ID) }
     }
 
     /**
@@ -536,8 +545,8 @@ class VerticalContentBlockerService : AccessibilityService() {
         }
     }
 
-    private fun openFeedTab(root: AccessibilityNodeInfo): Boolean =
-        root.findAccessibilityNodeInfosByViewId(FEED_TAB_ID)
+    private fun click(root: AccessibilityNodeInfo, id: String): Boolean =
+        root.findAccessibilityNodeInfosByViewId(id)
             .any { it.isVisibleToUser && it.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
 
     /** Deslizar dentro del visor de reels. El que se desplaza puede ser el visor o la lista que lleva dentro. */

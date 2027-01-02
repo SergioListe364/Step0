@@ -193,6 +193,7 @@ private const val NOTIFICATIONS_ASKED = "notifications_asked"
 private const val VENDOR_DONE = "xiaomi_done"
 
 private suspend fun welcomeDone(context: Context) {
+    Settings.startReelsMode(context)
     Settings.setFlag(context, NEW_INSTALL)
     Settings.setFlag(context, WELCOME)
 }

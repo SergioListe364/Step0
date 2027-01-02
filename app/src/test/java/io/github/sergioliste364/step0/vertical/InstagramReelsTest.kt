@@ -51,6 +51,37 @@ class InstagramReelsTest {
         assertTrue(closes(InstagramScreen.EXPLORE, ReelsMode.SECTION))
     }
 
+    @Test fun followedClosesAccountsYouDoNotFollow() {
+        assertTrue(showsFollowButton(root(pager, node("inline_follow_button"))))
+        assertFalse(showsFollowButton(root(pager)))
+        fun closes(from: InstagramScreen, notFollowed: Boolean): Boolean {
+            val g = InstagramReelsGuard()
+            g.shouldClose(from, ReelsMode.FOLLOWED, 0)
+            return g.shouldClose(InstagramScreen.VIEWER, ReelsMode.FOLLOWED, 100, notFollowed)
+        }
+        assertFalse(closes(InstagramScreen.OTHER, notFollowed = false))
+        assertTrue(closes(InstagramScreen.OTHER, notFollowed = true))
+        assertFalse(closes(InstagramScreen.MESSAGES, notFollowed = true))
+        assertTrue(closes(InstagramScreen.EXPLORE, notFollowed = false))
+    }
+
+    @Test fun exploreGridIsNotTheSearch() {
+        val box = node("action_bar_search_edit_text")
+        assertTrue(isExploreGrid(root(node("explore_action_bar", false, box), node("grid_card_layout_container"))))
+        assertFalse(isExploreGrid(root(box, node("row_search_user_container"))))
+    }
+
+    @Test fun exploreOpensSearchAndThenGoesToTheFeed() {
+        val g = ExploreGuard()
+        assertEquals(SEARCH_BOX_ID, g.tap(InstagramScreen.EXPLORE, true, 0))
+        assertEquals(null, g.tap(InstagramScreen.EXPLORE, true, 300)) // todavía se está abriendo
+        assertEquals(null, g.tap(InstagramScreen.UNKNOWN, false, 600)) // buscador
+        assertEquals(FEED_TAB_ID, g.tap(InstagramScreen.EXPLORE, true, 900)) // atrás
+        assertEquals(null, g.tap(InstagramScreen.OTHER, false, 1_200))
+        assertEquals(SEARCH_BOX_ID, g.tap(InstagramScreen.EXPLORE, true, 1_500))
+        assertEquals(FEED_TAB_ID, g.tap(InstagramScreen.EXPLORE, true, 5_000)) // no se abrió
+    }
+
     @Test fun reelsTabAlwaysCloses() {
         ReelsMode.entries.forEach {
             assertTrue(InstagramReelsGuard().shouldClose(InstagramScreen.REELS_TAB, it, 0))

@@ -18,6 +18,7 @@ class BackupTest {
         "daily_screen_min" to 240,
         "stretch_min" to 15,
         "counter_on" to true,
+        "explore_blocked" to true,
         "focus_scope" to "ONLY",
         "focus_blocked" to emptySet<String>(),
         "focus_minutes" to 45,

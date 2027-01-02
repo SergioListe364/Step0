@@ -27,6 +27,8 @@
     <string name="block_reels_all_explain">No reel opens. You can still see posts.</string>
     <string name="block_reels_friends">Allow the ones sent to you</string>
     <string name="block_reels_friends_explain">Reels you get in messages open. Swipe to the next one and it closes.</string>
+    <string name="block_reels_followed">Allow the ones from people you follow</string>
+    <string name="block_reels_followed_explain">Reels from accounts you follow and the ones sent to you open one at a time. Those in Explore close.</string>
     <string name="block_reels_section">Block only the section</string>
     <string name="block_reels_section_explain">Closes the Reels tab and the ones in Explore. Those in your feed, profiles and messages open one at a time.</string>
     <plurals name="block_times">

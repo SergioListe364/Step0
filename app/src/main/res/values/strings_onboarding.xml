@@ -61,7 +61,7 @@
     <string name="onb_cleanup_note">You decide and you do it. Step0 doesn\'t read who you follow or unfollow anyone.</string>
     <string name="onb_cleanup_action">Open Instagram</string>
     <string name="onb_ready_title">All set</string>
-    <string name="onb_ready_body">Reels, Shorts, TikTok, Facebook Reels and Spotlight are already blocked. You can choose which ones on the home screen.\n\nDo you also want to block apps or set a daily limit for them?</string>
+    <string name="onb_ready_body">Reels, Shorts, TikTok, Facebook Reels and Spotlight are already blocked. On Instagram you can still watch, one at a time, reels from people you follow and the ones sent to you. You can change all of this on the home screen.\n\nDo you also want to block apps or set a daily limit for them?</string>
     <string name="onb_ready_action">Go to my home screen</string>
     <string name="onb_ready_secondary">Set app limits</string>
     <string name="onb_later">Later</string>
@@ -70,7 +70,7 @@
     <string name="consent_title">Before you turn on accessibility</string>
     <string name="consent_api">Step0 uses Android\'s accessibility API (AccessibilityService).</string>
     <string name="consent_reads">What it reads: which app is in front. Only in Instagram, YouTube, TikTok, Facebook and Snapchat, what is on screen (names, types, sizes and labels of its elements) to recognize short videos. In Chrome, Brave, Edge, Firefox and Samsung Internet, the web address and whether the YouTube Shorts player is on the page.</string>
-    <string name="consent_why">What for: to get you out of short videos (by going back or to your home screen, or switching Instagram to its home tab), to block or pause the apps you choose and to count how long you use them.</string>
+    <string name="consent_why">What for: to get you out of short videos (by going back or to your home screen, or switching Instagram to its home tab or its search), to block or pause the apps you choose and to count how long you use them.</string>
     <string name="consent_data">What it reads is not saved and does not leave your phone: Step0 has no Internet access. Only your settings and counters (time, opens and stops) are saved, on your phone. A bug report is made only if you ask for it, and you decide whether to share it.</string>
     <string name="consent_privacy">Privacy policy</string>
     <string name="consent_accept">Accept and open settings</string>

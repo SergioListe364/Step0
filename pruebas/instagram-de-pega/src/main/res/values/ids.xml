@@ -7,4 +7,9 @@
     <item name="row_feed_photo_imageview" type="id" />
     <item name="message_composer_bar" type="id" />
     <item name="clips_viewer_view_pager" type="id" />
+    <item name="search_tab" type="id" />
+    <item name="explore_action_bar" type="id" />
+    <item name="action_bar_search_edit_text" type="id" />
+    <item name="grid_card_layout_container" type="id" />
+    <item name="inline_follow_button" type="id" />
 </resources>

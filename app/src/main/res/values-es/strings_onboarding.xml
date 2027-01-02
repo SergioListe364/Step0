@@ -61,7 +61,7 @@
     <string name="onb_cleanup_note">Lo decides y lo haces tú. Step0 no lee a quién sigues ni deja de seguir a nadie.</string>
     <string name="onb_cleanup_action">Abrir Instagram</string>
     <string name="onb_ready_title">Todo listo</string>
-    <string name="onb_ready_body">Reels, Shorts, TikTok, Facebook Reels y Spotlight ya están bloqueados. En el panel puedes elegir cuáles.\n\n¿Quieres además bloquear apps o ponerles un límite diario?</string>
+    <string name="onb_ready_body">Reels, Shorts, TikTok, Facebook Reels y Spotlight ya están bloqueados. En Instagram puedes ver, de uno en uno, los de quien sigues y los que te mandan. Todo se cambia en el panel.\n\n¿Quieres además bloquear apps o ponerles un límite diario?</string>
     <string name="onb_ready_action">Ir a mi panel</string>
     <string name="onb_ready_secondary">Poner límites a apps</string>
     <string name="onb_later">Más tarde</string>
@@ -70,7 +70,7 @@
     <string name="consent_title">Antes de activar la accesibilidad</string>
     <string name="consent_api">Step0 usa la API de accesibilidad de Android (AccessibilityService).</string>
     <string name="consent_reads">Qué lee: qué app está delante. Solo en Instagram, YouTube, TikTok, Facebook y Snapchat, lo que hay en pantalla (nombres, tipos, tamaños y etiquetas de sus elementos) para reconocer vídeos cortos. En Chrome, Brave, Edge, Firefox y Samsung Internet, la dirección web y si en la página está el reproductor de YouTube Shorts.</string>
-    <string name="consent_why">Para qué: para sacarte de los vídeos cortos (volviendo atrás o al inicio, o pasando Instagram a su pestaña de inicio), bloquear o pausar las apps que elijas y contar cuánto las usas.</string>
+    <string name="consent_why">Para qué: para sacarte de los vídeos cortos (volviendo atrás o al inicio, o pasando Instagram a su pestaña de inicio o a su buscador), bloquear o pausar las apps que elijas y contar cuánto las usas.</string>
     <string name="consent_data">Lo que lee no se guarda ni sale de tu móvil: Step0 no tiene acceso a Internet. Solo se guardan, en el móvil, tus ajustes y contadores (tiempo, aperturas y paradas). El informe de fallos se hace solo si lo pides, y tú decides si lo compartes.</string>
     <string name="consent_privacy">Política de privacidad</string>
     <string name="consent_accept">Aceptar y abrir ajustes</string>

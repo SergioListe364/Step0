@@ -228,10 +228,30 @@ adb shell input swipe 540 1700 540 300 200
 for _ in 1 2 3 4 5; do sleep 1; if overlay_shown; then break; fi; done
 if overlay_shown; then log "OK   - al deslizar al siguiente reel se cierra"; else log "FAIL - se puede seguir deslizando reels ($(focus))"; FAIL=1; fi
 adb shell input keyevent KEYCODE_BACK; sleep 1
+debug --es reels FOLLOWED
+check_reel "gente que sigues: se abre el de una cuenta seguida" si inicio visor
+adb shell input keyevent KEYCODE_BACK; sleep 1
+check_reel "gente que sigues: se cierra el de una cuenta ajena" no inicio ajeno
+adb shell input keyevent KEYCODE_BACK; sleep 1
+check_reel "gente que sigues: se abre el ajeno que te mandan" si inicio chat ajeno
+adb shell input keyevent KEYCODE_BACK; sleep 1
 debug --es reels SECTION
 check_reel "solo la sección: se abre el del inicio" si inicio visor
 check_reel "solo la sección: se cierra la pestaña Reels" no inicio pestana
 adb shell input keyevent KEYCODE_BACK; sleep 1
+# Explorar: con el ajuste puesto se ve el buscador, y "atrás" desde él lleva al inicio de Instagram.
+check_ig() {
+  if adb shell dumpsys activity "$IG" | grep -q "$2"; then log "OK   - $1"; else log "FAIL - $1 ($(focus))"; FAIL=1; fi
+}
+debug --ez explore false; adb shell input keyevent KEYCODE_HOME; sleep 4
+ig inicio; sleep 1; ig explorar; sleep 2
+check_ig "Explorar sin el ajuste: se ve la cuadrícula" grid_card_layout_container
+debug --ez explore true
+ig inicio; sleep 1; ig explorar; sleep 2
+check_ig "ocultar Explorar: se abre el buscador" 'EditText{.*action_bar_search_edit_text'
+adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2
+check_ig "ocultar Explorar: al volver del buscador, al inicio" row_feed_photo_imageview
+debug --ez explore false
 
 # 6b) Aperturas y grupos.
 debug --es pkg "$CLOCK"

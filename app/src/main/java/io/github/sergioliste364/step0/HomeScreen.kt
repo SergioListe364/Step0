@@ -414,6 +414,7 @@ private fun VerticalContentPanel(on: Set<String>, serviceOn: Boolean, modifier: 
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
     val reelsMode by remember { Settings.reelsMode(context) }.collectAsState(initial = ReelsMode.ALL)
+    val exploreBlocked by remember { Settings.exploreBlocked(context) }.collectAsState(initial = false)
     val gate = strictGate()
     var choosingReels by rememberSaveable { mutableStateOf(false) }
     Panel(modifier, padding = 4.dp) {
@@ -452,9 +453,14 @@ private fun VerticalContentPanel(on: Set<String>, serviceOn: Boolean, modifier: 
         }
     }
     if (choosingReels) {
-        ReelsModeSheet(reelsMode, onDismiss = { choosingReels = false }) {
+        ReelsModeSheet(
+            reelsMode,
+            exploreBlocked,
+            onExplore = { on -> gate(!on) { scope.launch { Settings.setExploreBlocked(context, on) } } },
+            onDismiss = { choosingReels = false },
+        ) {
             choosingReels = false
-            // Entre los otros dos modos no hay uno más duro: cualquier cambio cuenta como relajar.
+            // Entre los demás modos no hay uno más duro: cualquier cambio cuenta como relajar.
             gate(it != reelsMode && it != ReelsMode.ALL) { scope.launch { Settings.setReelsMode(context, it) } }
         }
     }
@@ -510,14 +516,29 @@ private fun DiagnosisAction() {
     }
 }
 
-/** Qué reels de Instagram se cierran. */
+/** Qué se cierra en Instagram, y el acceso para limpiar a quién se sigue. */
 @Composable
-private fun ReelsModeSheet(current: ReelsMode, onDismiss: () -> Unit, onSelect: (ReelsMode) -> Unit) {
+private fun ReelsModeSheet(
+    current: ReelsMode,
+    exploreBlocked: Boolean,
+    onExplore: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    onSelect: (ReelsMode) -> Unit,
+) {
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
     BottomSheet(onDismiss) {
         Text(stringResource(R.string.home_reels_title), Modifier.asHeading(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ReelsMode.entries.forEach { OptionRow(stringResource(it.label), stringResource(it.explain), it == current, { onSelect(it) }) }
         }
+        SwitchRow(stringResource(R.string.home_explore_title), stringResource(R.string.home_explore_explain), exploreBlocked, onExplore)
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.onb_cleanup_title), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+            Text(stringResource(R.string.onb_cleanup_body), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(stringResource(R.string.onb_cleanup_step1), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        QuietButton(stringResource(R.string.onb_cleanup_action), { Permissions.openInstagram(context) }, Modifier.fillMaxWidth())
     }
 }
 

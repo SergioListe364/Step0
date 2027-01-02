@@ -39,6 +39,8 @@
     <string name="home_diag_share">Compartir</string>
     <string name="home_diag_delete">Borrar</string>
     <string name="home_reels_title">Reels de Instagram</string>
+    <string name="home_explore_title">Ocultar Explorar</string>
+    <string name="home_explore_explain">Al tocar la lupa se abre el buscador en lugar de la cuadrícula de vídeos.</string>
     <string name="home_timers_empty_title">Sin temporizadores</string>
     <string name="home_timers_empty_body">Dale a una app unos minutos al día. Al agotarlos, se cierra hasta mañana.</string>
     <string name="home_timers_empty_action">Poner un límite</string>

@@ -49,7 +49,7 @@ private fun rule(key: String): ((Any) -> Boolean)? = when {
         }
         "focus_scope" -> { v -> Scope.entries.any { it.name == v } }
         "reels_mode" -> { v -> ReelsMode.entries.any { it.name == v } }
-        "focus_use_pomodoro", "focus_strict", "counter_on" -> { v -> v is Boolean }
+        "focus_use_pomodoro", "focus_strict", "counter_on", "explore_blocked" -> { v -> v is Boolean }
         else -> null
     }
 }

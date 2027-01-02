@@ -40,6 +40,7 @@ private val DAILY_SCREEN = intPreferencesKey("daily_screen_min")
 private val REELS_MODE = stringPreferencesKey("reels_mode")
 private val STRETCH = intPreferencesKey("stretch_min")
 private val COUNTER = booleanPreferencesKey("counter_on")
+private val EXPLORE_BLOCKED = booleanPreferencesKey("explore_blocked")
 private val PAUSED = stringSetPreferencesKey("pause_apps")
 private val STRICT_ON = booleanPreferencesKey("strict_on")
 private val STRICT_OPENS = longPreferencesKey("strict_opens_at")
@@ -70,6 +71,19 @@ object Settings {
 
     suspend fun setReelsMode(context: Context, mode: ReelsMode) {
         context.dataStore.edit { it[REELS_MODE] = mode.name }
+    }
+
+    /** En una instalación nueva se empieza viendo los de quien se sigue, salvo que ya se haya elegido otra cosa. */
+    suspend fun startReelsMode(context: Context) {
+        context.dataStore.edit { if (REELS_MODE !in it) it[REELS_MODE] = ReelsMode.FOLLOWED.name }
+    }
+
+    /** Cambiar la cuadrícula de Explorar por el buscador (cuando el filtro de Instagram está activo). */
+    fun exploreBlocked(context: Context): Flow<Boolean> =
+        context.dataStore.data.map { it[EXPLORE_BLOCKED] ?: false }.distinctUntilChanged()
+
+    suspend fun setExploreBlocked(context: Context, on: Boolean) {
+        context.dataStore.edit { it[EXPLORE_BLOCKED] = on }
     }
 
     /** Paquete -> regla (0 = bloqueada, >0 = minutos al día). */

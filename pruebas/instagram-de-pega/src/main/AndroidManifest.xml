@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- App de pega para las pruebas: usa el paquete y los nombres internos que busca Step0. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sin esto, desde Android 16 "atrás" no pasa por onBackPressed y cierra la app. -->
     <application
+        android:enableOnBackInvokedCallback="false"
         android:label="Instagram de pega"
         android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
         <activity

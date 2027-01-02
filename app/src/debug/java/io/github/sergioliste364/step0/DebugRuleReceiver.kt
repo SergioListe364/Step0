@@ -67,6 +67,7 @@ class DebugRuleReceiver : BroadcastReceiver() {
                 if (intent.getBooleanExtra("focus_stop", false)) FocusStore.stop(app, FocusStore.data(app).first(), now)
                 if (intent.hasExtra("stretch")) Settings.setStretchMinutes(app, intent.getIntExtra("stretch", 0))
                 if (intent.hasExtra("counter")) Settings.setCounter(app, intent.getBooleanExtra("counter", false))
+                if (intent.hasExtra("explore")) Settings.setExploreBlocked(app, intent.getBooleanExtra("explore", false))
                 intent.getStringExtra("reels")?.let { Settings.setReelsMode(app, ReelsMode.valueOf(it)) }
                 intent.getStringExtra("pause")?.let { Settings.setPaused(app, it, intent.getBooleanExtra("on", true)) }
                 intent.getStringExtra("opens")?.let { Settings.setMaxOpens(app, it, intent.getIntExtra("max", 0).takeIf { n -> n > 0 }) }

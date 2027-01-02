@@ -27,6 +27,8 @@
     <string name="block_reels_all_explain">Ningún reel se abre. Las publicaciones se siguen viendo.</string>
     <string name="block_reels_friends">Permitir los que te mandan</string>
     <string name="block_reels_friends_explain">Se abren los que te llegan por mensaje. Al deslizar al siguiente, se cierra.</string>
+    <string name="block_reels_followed">Permitir los de quien sigues</string>
+    <string name="block_reels_followed_explain">Se abren de uno en uno los de cuentas que sigues y los que te mandan. Los de Explorar se cierran.</string>
     <string name="block_reels_section">Bloquear solo la sección</string>
     <string name="block_reels_section_explain">Cierra la pestaña Reels y los de Explorar. Los del inicio, perfiles y mensajes se abren de uno en uno.</string>
     <plurals name="block_times">

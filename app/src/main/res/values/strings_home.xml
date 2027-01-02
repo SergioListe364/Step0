@@ -39,6 +39,8 @@
     <string name="home_diag_share">Share</string>
     <string name="home_diag_delete">Delete</string>
     <string name="home_reels_title">Instagram Reels</string>
+    <string name="home_explore_title">Hide Explore</string>
+    <string name="home_explore_explain">Tapping the magnifying glass opens search instead of the video grid.</string>
     <string name="home_timers_empty_title">No timers</string>
     <string name="home_timers_empty_body">Give an app a few minutes a day. When they run out, it closes until tomorrow.</string>
     <string name="home_timers_empty_action">Set a limit</string>
