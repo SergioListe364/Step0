@@ -53,6 +53,13 @@
     <string name="onb_report_note">Android pide permiso para que una app te envíe notificaciones. Por eso te lo preguntamos.</string>
     <string name="onb_report_action">Activar el informe</string>
     <string name="onb_not_now">Ahora no</string>
+    <string name="onb_cleanup_title">Limpia tu Instagram</string>
+    <string name="onb_cleanup_body">Si sigues cuentas que casi solo suben reels, Instagram te los enseña en el inicio. Dejar de seguirlas es la forma más directa de ver menos.</string>
+    <string name="onb_cleanup_step1">Abre Instagram, entra en tu perfil y toca \"Seguidos\".</string>
+    <string name="onb_cleanup_step2">Busca las cuentas que casi solo suben reels. Si Instagram te enseña una lista con las que más ves, empieza por ella.</string>
+    <string name="onb_cleanup_step3">Deja de seguir las que no echarías de menos y vuelve aquí.</string>
+    <string name="onb_cleanup_note">Lo decides y lo haces tú. Step0 no lee a quién sigues ni deja de seguir a nadie.</string>
+    <string name="onb_cleanup_action">Abrir Instagram</string>
     <string name="onb_ready_title">Todo listo</string>
     <string name="onb_ready_body">Reels, Shorts, TikTok, Facebook Reels y Spotlight ya están bloqueados. En el panel puedes elegir cuáles.\n\n¿Quieres además bloquear apps o ponerles un límite diario?</string>
     <string name="onb_ready_action">Ir a mi panel</string>

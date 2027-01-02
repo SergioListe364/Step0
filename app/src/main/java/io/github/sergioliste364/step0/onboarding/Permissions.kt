@@ -22,6 +22,8 @@ fun openPrivacyPolicy(context: Context) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
+private const val INSTAGRAM = "com.instagram.android"
+
 /** Comprobaciones y accesos directos a los ajustes del sistema. */
 object Permissions {
 
@@ -31,6 +33,8 @@ object Permissions {
         restrictedConfirmed: Boolean,
         notificationsAsked: Boolean,
         vendorConfirmed: Boolean,
+        newInstall: Boolean,
+        cleanupAsked: Boolean,
     ) = PermState(
         welcomeSeen = welcomeSeen,
         needsRestricted = needsRestricted(context),
@@ -42,7 +46,13 @@ object Permissions {
         notificationsAsked = notificationsAsked,
         vendor = vendorOf(Build.MANUFACTURER),
         vendorConfirmed = vendorConfirmed,
+        cleanupOffered = (newInstall || !welcomeSeen) && context.packageManager.getLaunchIntentForPackage(INSTAGRAM) != null,
+        cleanupAsked = cleanupAsked,
     )
+
+    fun openInstagram(context: Context) {
+        context.packageManager.getLaunchIntentForPackage(INSTAGRAM)?.let { context.open(it) }
+    }
 
     /** Xiaomi: Seguridad > Permisos > Inicio automático. */
     fun openXiaomiAutostart(context: Context) {

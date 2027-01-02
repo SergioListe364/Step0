@@ -53,6 +53,13 @@
     <string name="onb_report_note">Android asks for permission before an app can send you notifications. That\'s why we\'re asking.</string>
     <string name="onb_report_action">Turn on the report</string>
     <string name="onb_not_now">Not now</string>
+    <string name="onb_cleanup_title">Clean up your Instagram</string>
+    <string name="onb_cleanup_body">If you follow accounts that post almost only reels, Instagram shows them on your home feed. Unfollowing them is the most direct way to see fewer.</string>
+    <string name="onb_cleanup_step1">Open Instagram, go to your profile and tap \"Following\".</string>
+    <string name="onb_cleanup_step2">Look for accounts that post almost only reels. If Instagram shows a list of the ones you see most, start there.</string>
+    <string name="onb_cleanup_step3">Unfollow the ones you wouldn\'t miss and come back here.</string>
+    <string name="onb_cleanup_note">You decide and you do it. Step0 doesn\'t read who you follow or unfollow anyone.</string>
+    <string name="onb_cleanup_action">Open Instagram</string>
     <string name="onb_ready_title">All set</string>
     <string name="onb_ready_body">Reels, Shorts, TikTok, Facebook Reels and Spotlight are already blocked. You can choose which ones on the home screen.\n\nDo you also want to block apps or set a daily limit for them?</string>
     <string name="onb_ready_action">Go to my home screen</string>

@@ -105,6 +105,7 @@ fun OnboardingScreen(
     onRestrictedConfirmed: () -> Unit,
     onVendorConfirmed: () -> Unit,
     onNotificationsAsked: () -> Unit,
+    onCleanupAsked: () -> Unit,
     onClose: () -> Unit,
     onOpenApps: () -> Unit,
     onOpenCalculator: () -> Unit,
@@ -257,6 +258,23 @@ fun OnboardingScreen(
             },
             secondary = R.string.onb_not_now,
             onSecondary = onNotificationsAsked,
+        )
+        Step.CLEANUP -> Page(
+            glyph = Glyph.PHONE,
+            title = R.string.onb_cleanup_title,
+            body = R.string.onb_cleanup_body,
+            steps = listOf(
+                R.string.onb_cleanup_step1,
+                R.string.onb_cleanup_step2,
+                R.string.onb_cleanup_step3,
+            ),
+            note = R.string.onb_cleanup_note,
+            action = R.string.onb_cleanup_action,
+            onAction = { Permissions.openInstagram(context) },
+            secondary = R.string.onb_done_it,
+            onSecondary = onCleanupAsked,
+            tertiary = R.string.onb_not_now,
+            onTertiary = onCleanupAsked,
         )
         Step.DONE -> Page(
             glyph = Glyph.CHECK,

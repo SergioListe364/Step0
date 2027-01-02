@@ -22,5 +22,5 @@ Alcance y criterios: [análisis](../../01_analisis/output/01-menos-scroll.md).
 | 3. Contador en pantalla [hecha] | servicio, ajustes | emulador: los toques pasan a la app |
 | 4. Tiempo total en el widget [hecha] | `Widget.kt`, `usage/Usage.kt` | emulador con y sin permiso |
 | 5. Reels de quien sigues | `InstagramReels.kt` | capturas reales y prueba unitaria |
-| 6. Limpia tu Instagram | `onboarding/` | emulador y móvil |
+| 6. Limpia tu Instagram [hecha] | `onboarding/` | emulador y móvil |
 | 7. Explorar, fin del feed, comentarios, directos y tiendas | `InstagramReels.kt`, servicio | capturas reales; lo que no se distinga, fuera |

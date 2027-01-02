@@ -80,14 +80,16 @@ private fun App() {
     val restrictedConfirmed by remember { Settings.flag(context, RESTRICTED) }.collectAsState(initial = false)
     val notificationsAsked by remember { Settings.flag(context, NOTIFICATIONS_ASKED) }.collectAsState(initial = false)
     val vendorConfirmed by remember { Settings.flag(context, VENDOR_DONE) }.collectAsState(initial = false)
+    val newInstall by remember { Settings.flag(context, NEW_INSTALL) }.collectAsState(initial = false)
+    val cleanupAsked by remember { Settings.flag(context, CLEANUP_ASKED) }.collectAsState(initial = false)
     var resumes by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
         resumes++
         onPauseOrDispose {}
     }
     val seen = welcomeSeen ?: return // aún cargando
-    val base = remember(seen, restrictedConfirmed, notificationsAsked, vendorConfirmed, resumes) {
-        Permissions.state(context, seen, restrictedConfirmed, notificationsAsked, vendorConfirmed)
+    val base = remember(seen, restrictedConfirmed, notificationsAsked, vendorConfirmed, newInstall, cleanupAsked, resumes) {
+        Permissions.state(context, seen, restrictedConfirmed, notificationsAsked, vendorConfirmed, newInstall, cleanupAsked)
     }
     // Activada en Ajustes pero sin correr: Android la paró. Se mira con margen por si aún está arrancando.
     val stuck by produceState(false, base, resumes) {
@@ -135,13 +137,14 @@ private fun App() {
         when (current) {
             Screen.ONBOARDING -> OnboardingScreen(
                 state = state,
-                onWelcomeSeen = { scope.launch { Settings.setFlag(context, WELCOME) } },
+                onWelcomeSeen = { scope.launch { welcomeDone(context) } },
                 onRestrictedConfirmed = { scope.launch { Settings.setFlag(context, RESTRICTED) } },
                 onVendorConfirmed = { scope.launch { Settings.setFlag(context, VENDOR_DONE) } },
                 onNotificationsAsked = {
                     scope.launch { Settings.setFlag(context, NOTIFICATIONS_ASKED) }
                     WeeklyReport.schedule(context)
                 },
+                onCleanupAsked = { scope.launch { Settings.setFlag(context, CLEANUP_ASKED) } },
                 onClose = { screen = Screen.HOME },
                 onOpenApps = { screen = Screen.APPS },
                 onOpenCalculator = { lifeFromOnboarding = true; screen = Screen.LIFE },
@@ -168,7 +171,7 @@ private fun App() {
                 ScreenTimeCalculator(daily, stringResource(if (lifeFromOnboarding) R.string.ui_start else R.string.ui_save), onBack = { screen = back }) {
                     scope.launch {
                         Settings.setDailyScreenMinutes(context, it)
-                        if (lifeFromOnboarding) Settings.setFlag(context, WELCOME)
+                        if (lifeFromOnboarding) welcomeDone(context)
                     }
                     screen = back
                 }
@@ -181,10 +184,18 @@ private fun App() {
 private enum class Screen { ONBOARDING, HOME, APPS, FOCUS, LIFE, USAGE }
 
 private const val WELCOME = "welcome_seen"
+/** Solo la tiene quien pasó la bienvenida desde que existe: quien actualiza no ve lo de instalación nueva. */
+private const val NEW_INSTALL = "new_install"
+private const val CLEANUP_ASKED = "cleanup_asked"
 private const val RESTRICTED = "restricted_confirmed"
 private const val NOTIFICATIONS_ASKED = "notifications_asked"
 // La clave se queda como estaba para no volver a preguntar a quien ya lo hizo en Xiaomi.
 private const val VENDOR_DONE = "xiaomi_done"
+
+private suspend fun welcomeDone(context: Context) {
+    Settings.setFlag(context, NEW_INSTALL)
+    Settings.setFlag(context, WELCOME)
+}
 
 private fun setExcludeFromRecents(context: Context, exclude: Boolean) = runCatching {
     context.getSystemService(ActivityManager::class.java).appTasks.forEach { it.setExcludeFromRecents(exclude) }

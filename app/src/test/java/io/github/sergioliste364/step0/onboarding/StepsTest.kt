@@ -43,6 +43,14 @@ class StepsTest {
         assertFalse(missingPermission(s))
     }
 
+    @Test fun offersCleanupOnceOnlyOnNewInstalls() {
+        val s = fresh.copy(welcomeSeen = true, accessibilityOn = true, batteryUnrestricted = true)
+        assertEquals(Step.DONE, firstPending(s))
+        assertFalse(Step.CLEANUP in visibleSteps(s))
+        assertEquals(Step.CLEANUP, firstPending(s.copy(cleanupOffered = true)))
+        assertEquals(Step.DONE, firstPending(s.copy(cleanupOffered = true, cleanupAsked = true)))
+    }
+
     @Test fun notificationStepHiddenWhenAlreadyAllowed() {
         assertFalse(Step.NOTIFICATIONS in visibleSteps(fresh))
         assertTrue(Step.NOTIFICATIONS in visibleSteps(fresh.copy(notificationsAllowed = false)))
