@@ -2,13 +2,14 @@ Step0 te saca de los vídeos verticales sin bloquearte el resto del móvil. Inst
 
 FILTROS DE VÍDEOS VERTICALES
 • Reels de Instagram, Shorts de YouTube, TikTok, Reels de Facebook y Spotlight de Snapchat.
-• En Instagram eliges hasta dónde llega el filtro.
+• En Instagram eliges hasta dónde llega el filtro: puedes ver de uno en uno los reels de quien sigues y ocultar Explorar.
 • También en Chrome, Brave, Edge, Firefox y Samsung Internet. Si el navegador esconde la barra de dirección, solo se reconocen los Shorts de YouTube.
 
 LÍMITES
 • Bloquea apps enteras.
-• Un tiempo al día y un número de veces al día por app.
+• Un tiempo al día y un número de veces al día por app, con otro límite el fin de semana.
 • Grupos de apps con un tiempo común.
+• Un aviso cuando llevas un rato largo seguido y un contador en pantalla (opcionales).
 • Una pausa antes de abrir: esperas unos segundos y decides.
 • Modo estricto: endurecer es inmediato; relajar obliga a esperar.
 

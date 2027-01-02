@@ -101,19 +101,29 @@ class LimitsTest {
         assertFalse(g.loosenedBy(g.copy(name = "y", minutes = 20, apps = setOf("a", "b", "c"))))
     }
 
+    @Test fun comingBackFromANoticeIsNotANewOpen() {
+        val o = Opens(DailyUsage(day = 1))
+        o.use("a", 0, today = 1)
+        o.resume("a", 120_000)
+        assertFalse(o.exhausted("a", max = 1, nowMs = 121_000, today = 1))
+        assertFalse(o.use("a", 121_000, today = 1))
+    }
+
     @Test fun stretchCountsOnlyTimeInARow() {
         val s = Stretch()
         s.add("a", 1_000, nowMs = 1_000)
         s.add("a", 1_000, nowMs = 2_000)
-        assertEquals(2_000, s.ms)
+        assertEquals(2_000, s.ms("a", 2_000))
         // Mirar un mensaje un momento no corta el rato.
         s.add("a", 1_000, nowMs = 2_000 + STRETCH_GAP_MS)
-        assertEquals(3_000, s.ms)
+        assertEquals(3_000, s.ms("a", 2_000 + STRETCH_GAP_MS))
+        // Ni pasar un momento por otra app vigilada.
+        s.add("b", 500, nowMs = 2_500 + STRETCH_GAP_MS)
+        assertEquals(500, s.ms("b", 2_500 + STRETCH_GAP_MS))
+        assertEquals(3_000, s.ms("a", 2_500 + STRETCH_GAP_MS))
         s.add("a", 1_000, nowMs = 3_000 + 2 * STRETCH_GAP_MS)
-        assertEquals(1_000, s.ms)
-        s.add("b", 500, nowMs = 4_000 + 2 * STRETCH_GAP_MS)
-        assertEquals(500, s.ms)
-        s.reset()
-        assertEquals(0, s.ms)
+        assertEquals(1_000, s.ms("a", 3_000 + 2 * STRETCH_GAP_MS))
+        s.reset("a")
+        assertEquals(0, s.ms("a", 3_000 + 2 * STRETCH_GAP_MS))
     }
 }

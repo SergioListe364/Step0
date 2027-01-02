@@ -9,6 +9,7 @@ Idea: no copiar todo lo que hace la competencia, sino ser la opción privada, gr
 - **2 · Versión 1.3 (hecha):** Shorts y Reels en navegadores (Chrome, Firefox, Brave, Samsung Internet), Snapchat Spotlight, límite por número de aperturas y grupos de apps.
 - **3 · Versión 1.4 (hecha):** uso real por app e historial (permiso opcional de acceso al uso), widget, botón de ajustes rápidos y copia de seguridad en un archivo local.
 - **4 · Versión 2.0 (en curso):** inglés, revisión de accesibilidad, pruebas en Xiaomi y Samsung reales, F-Droid primero y luego Google Play.
+- **5 · Menos scroll (hecha, sin publicar):** límite de fin de semana, aviso de rato largo, contador en pantalla, total del día en el widget, reels solo de quien sigues, ocultar Explorar y paso para limpiar a quién sigues en Instagram ([diseño](../icm/02_diseno/output/01-menos-scroll.md)).
 
 Pendiente de la fase 4 que solo puede hacer el autor:
 

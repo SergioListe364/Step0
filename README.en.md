@@ -15,7 +15,7 @@
 
 ## What it does
 
-- **Vertical videos:** gets you out of Instagram Reels, Shorts, TikTok, Facebook Reels and Snapchat Spotlight; messages, profiles and regular videos keep working. On Instagram you choose how far the filter goes.
+- **Vertical videos:** gets you out of Instagram Reels, Shorts, TikTok, Facebook Reels and Snapchat Spotlight; messages, profiles and regular videos keep working. On Instagram you choose how far the filter goes: for example, watch reels from people you follow one at a time, or hide Explore.
 - **Browsers:** also in Chrome, Brave, Edge, Firefox and Samsung Internet (with a hidden address bar, only YouTube Shorts).
 - **Limits:** block apps, daily time or opens, app groups with a shared budget, a different weekend limit, a pause before opening and strict mode.
 - **While you use an app:** a notice after a long stretch and an on-screen counter (both optional).

@@ -80,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.sergioliste364.step0.limits.BLOCKED
 import io.github.sergioliste364.step0.limits.loosens
+import io.github.sergioliste364.step0.limits.ruleOn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -253,7 +254,7 @@ private fun RuleBadge(rule: AppRule) {
             Badge(pluralStringResource(R.plurals.apps_times, rule.opens, rule.opens), Glyph.BOLT, colors.primaryContainer, colors.onPrimaryContainer)
         rule.minutes == null && rule.pause -> Badge(stringResource(R.string.apps_badge_pause), Glyph.LEAF, colors.surfaceContainerHigh, colors.onSurface)
         rule.minutes == null -> GlyphIcon(Glyph.ARROW, colors.outline, size = 16.dp)
-        else -> Badge("${rule.minutes} min", Glyph.TIMER, colors.primaryContainer, colors.onPrimaryContainer)
+        else -> Badge("${ruleOn(rule.minutes, rule.weekend, today())} min", Glyph.TIMER, colors.primaryContainer, colors.onPrimaryContainer)
     }
 }
 

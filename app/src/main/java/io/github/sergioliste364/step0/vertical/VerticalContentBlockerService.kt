@@ -316,7 +316,7 @@ class VerticalContentBlockerService : AccessibilityService() {
             if (!on || front == null || front == SYSTEM_UI || front == packageName) {
                 // Mirar un aviso no es salir de la app: al volver no cuenta como abrirla otra vez.
                 if (on && pkg in maxOpens) opens.keep(pkg, now)
-                if (front != null) counter.hide()
+                if (!on || front != null) counter.hide()
                 lastTick = now
                 handler.postDelayed(this, TICK_MS)
                 return
@@ -351,10 +351,14 @@ class VerticalContentBlockerService : AccessibilityService() {
                 askPause(pkg, BlockKind.PAUSE) { openUntil[pkg] = SystemClock.elapsedRealtime() + PAUSE_OPEN_MS }
                 return false
             }
-            if (stretchMin > 0 && stretch.ms >= stretchMin * 60_000L && !inCall()) {
+            val stretchMs = stretch.ms(pkg, now)
+            if (stretchMin > 0 && stretchMs >= stretchMin * 60_000L && !inCall()) {
                 stopCounting()
-                askPause(pkg, BlockKind.STRETCH, stretch.ms)
-                stretch.reset()
+                val using = opens.inUse(pkg, now)
+                askPause(pkg, BlockKind.STRETCH, stretchMs) {
+                    if (using) opens.resume(pkg, SystemClock.elapsedRealtime())
+                }
+                stretch.reset(pkg)
                 return false
             }
             if (pkg in maxOpens && opens.use(pkg, now, today())) saveOpens()
@@ -489,7 +493,7 @@ class VerticalContentBlockerService : AccessibilityService() {
         val instagram = if (pkg == INSTAGRAM) instagramScreen(screen) else null
         val now = SystemClock.uptimeMillis()
         if (instagram != null && exploreBlocked) {
-            exploreGuard.tap(instagram, isExploreGrid(screen), now)?.let { click(root, it) }
+            exploreGuard.tap(instagram, isExploreGrid(screen), now)?.let { click(root, it) || click(root, FEED_TAB_ID) }
         }
         val close = if (instagram != null) reelsGuard.shouldClose(instagram, reelsMode, now, showsFollowButton(screen))
         else detector.isVertical(screen)

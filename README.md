@@ -15,7 +15,7 @@ Español · [English](README.en.md)
 
 ## Qué hace
 
-- **Vídeos verticales:** te saca de Reels de Instagram, Shorts, TikTok, Reels de Facebook y Spotlight de Snapchat; mensajes, perfiles y vídeos normales siguen funcionando. En Instagram eliges cuánto filtrar.
+- **Vídeos verticales:** te saca de Reels de Instagram, Shorts, TikTok, Reels de Facebook y Spotlight de Snapchat; mensajes, perfiles y vídeos normales siguen funcionando. En Instagram eliges cuánto filtrar: por ejemplo, ver de uno en uno los reels de quien sigues, u ocultar Explorar.
 - **Navegadores:** también en Chrome, Brave, Edge, Firefox y Samsung Internet (con la barra de dirección escondida, solo Shorts de YouTube).
 - **Límites:** bloquear apps, tiempo o veces al día, grupos con tiempo común, otro límite el fin de semana, pausa antes de abrir y modo estricto.
 - **Mientras usas una app:** aviso cuando llevas un rato largo seguido y contador en pantalla (los dos opcionales).

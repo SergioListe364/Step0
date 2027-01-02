@@ -76,20 +76,24 @@ class MainActivity : ComponentActivity() {
 private fun App() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val welcomeSeen by remember { Settings.flag(context, WELCOME) }.collectAsState(initial = null)
-    val restrictedConfirmed by remember { Settings.flag(context, RESTRICTED) }.collectAsState(initial = false)
-    val notificationsAsked by remember { Settings.flag(context, NOTIFICATIONS_ASKED) }.collectAsState(initial = false)
-    val vendorConfirmed by remember { Settings.flag(context, VENDOR_DONE) }.collectAsState(initial = false)
-    val newInstall by remember { Settings.flag(context, NEW_INSTALL) }.collectAsState(initial = false)
-    val cleanupAsked by remember { Settings.flag(context, CLEANUP_ASKED) }.collectAsState(initial = false)
+    // Todas a la vez: con una sin cargar, el asistente saldría a quien ya lo terminó.
+    val flags by remember { Settings.flags(context, FLAGS) }.collectAsState(initial = null)
     var resumes by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
         resumes++
         onPauseOrDispose {}
     }
-    val seen = welcomeSeen ?: return // aún cargando
-    val base = remember(seen, restrictedConfirmed, notificationsAsked, vendorConfirmed, newInstall, cleanupAsked, resumes) {
-        Permissions.state(context, seen, restrictedConfirmed, notificationsAsked, vendorConfirmed, newInstall, cleanupAsked)
+    val done = flags ?: return // aún cargando
+    val base = remember(done, resumes) {
+        Permissions.state(
+            context,
+            welcomeSeen = WELCOME in done,
+            restrictedConfirmed = RESTRICTED in done,
+            notificationsAsked = NOTIFICATIONS_ASKED in done,
+            vendorConfirmed = VENDOR_DONE in done,
+            newInstall = NEW_INSTALL in done,
+            cleanupAsked = CLEANUP_ASKED in done,
+        )
     }
     // Activada en Ajustes pero sin correr: Android la paró. Se mira con margen por si aún está arrancando.
     val stuck by produceState(false, base, resumes) {
@@ -100,6 +104,9 @@ private fun App() {
         }
     }
     val state = base.copy(serviceStuck = stuck)
+    // Terminado el asistente, instalar Instagram más tarde no lo vuelve a abrir.
+    val finished = firstPending(state) == Step.DONE
+    LaunchedEffect(finished) { if (finished) Settings.setFlag(context, CLEANUP_ASKED) }
     var screen by rememberSaveable {
         mutableStateOf(if (firstPending(state) != Step.DONE) Screen.ONBOARDING else Screen.HOME)
     }
@@ -191,6 +198,8 @@ private const val RESTRICTED = "restricted_confirmed"
 private const val NOTIFICATIONS_ASKED = "notifications_asked"
 // La clave se queda como estaba para no volver a preguntar a quien ya lo hizo en Xiaomi.
 private const val VENDOR_DONE = "xiaomi_done"
+
+private val FLAGS = listOf(WELCOME, RESTRICTED, NOTIFICATIONS_ASKED, VENDOR_DONE, NEW_INSTALL, CLEANUP_ASKED)
 
 private suspend fun welcomeDone(context: Context) {
     Settings.startReelsMode(context)

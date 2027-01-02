@@ -69,22 +69,20 @@ fun decodeGroup(text: String): Group? {
     )
 }
 
-/** Rato seguido en la misma app. Dejarla más de [STRETCH_GAP_MS] lo pone a cero. */
+/** Rato seguido en cada app. Dejarla más de [STRETCH_GAP_MS] lo pone a cero. */
 class Stretch {
-    private var pkg: String? = null
-    private var seen = 0L
-    var ms = 0L
-        private set
+    private class Run(val ms: Long, val seenMs: Long)
+
+    private val runs = mutableMapOf<String, Run>()
+
+    fun ms(pkg: String, nowMs: Long): Long = runs[pkg]?.takeIf { nowMs - it.seenMs <= STRETCH_GAP_MS }?.ms ?: 0
 
     fun add(pkg: String, deltaMs: Long, nowMs: Long) {
-        if (pkg != this.pkg || nowMs - seen > STRETCH_GAP_MS) ms = 0
-        this.pkg = pkg
-        seen = nowMs
-        ms += deltaMs
+        runs[pkg] = Run(ms(pkg, nowMs) + deltaMs, nowMs)
     }
 
-    fun reset() {
-        ms = 0
+    fun reset(pkg: String) {
+        runs.remove(pkg)
     }
 }
 
@@ -97,14 +95,19 @@ const val STRETCH_GAP_MS = 2 * 60_000L
 class Opens(val count: DailyUsage) {
     private val seen = mutableMapOf<String, Long>()
 
-    private fun inUse(pkg: String, nowMs: Long) = seen[pkg]?.let { nowMs - it < OPEN_GAP_MS } == true
+    fun inUse(pkg: String, nowMs: Long) = seen[pkg]?.let { nowMs - it < OPEN_GAP_MS } == true
 
     fun exhausted(pkg: String, max: Int?, nowMs: Long, today: Long): Boolean =
         max != null && !inUse(pkg, nowMs) && count.usedMs(pkg, today) >= max
 
     /** Sigue abierta aunque ahora no se vea (cortina de notificaciones). */
     fun keep(pkg: String, nowMs: Long) {
-        if (inUse(pkg, nowMs)) seen[pkg] = nowMs
+        if (inUse(pkg, nowMs)) resume(pkg, nowMs)
+    }
+
+    /** Vuelve de un aviso de Step0: por mucho que haya tardado, no cuenta como abrirla otra vez. */
+    fun resume(pkg: String, nowMs: Long) {
+        seen[pkg] = nowMs
     }
 
     /** La app está en uso. Devuelve true si eso cuenta como abrirla. */

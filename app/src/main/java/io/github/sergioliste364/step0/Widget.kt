@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.text.format.DateFormat
 import android.widget.RemoteViews
 import io.github.sergioliste364.step0.focus.FocusStore
@@ -51,6 +52,17 @@ class Step0Widget : AppWidgetProvider() {
             scope.launch { render(app, ids) }
         }
 
+        /** Total del móvil hoy. Leerlo recorre todo el uso del día y el widget se repinta cada 30 s: vale unos minutos. */
+        private var total: Triple<Long, Long, Long>? = null
+
+        private suspend fun totalToday(context: Context, day: Long): Long {
+            val now = SystemClock.elapsedRealtime()
+            total?.let { (d, at, ms) -> if (d == day && now - at < TOTAL_MS) return ms }
+            return readUsage(context, days = 1).values.sumOf { it.values.sum() }.also { total = Triple(day, now, it) }
+        }
+
+        private const val TOTAL_MS = 5 * 60_000L
+
         private class Limit(val name: String, val usedMin: Int, val maxMin: Int)
 
         // Un fallo aquí no puede tirar el proceso: es el mismo del servicio de accesibilidad.
@@ -83,8 +95,7 @@ class Step0Widget : AppWidgetProvider() {
                     // El total del móvil, solo si el usuario dio el permiso de uso para ver sus gráficas.
                     if (!hasUsageAccess(context)) stopsText
                     else {
-                        val total = readUsage(context, days = 1).values.sumOf { it.values.sum() }
-                        context.getString(R.string.widget_total, durationText((total / 60_000).toInt()), stopsText)
+                        context.getString(R.string.widget_total, durationText((totalToday(context, day) / 60_000).toInt()), stopsText)
                     }
                 } else {
                     val end = withArticle(DateFormat.getTimeFormat(context).format(Date(session.endMs)))

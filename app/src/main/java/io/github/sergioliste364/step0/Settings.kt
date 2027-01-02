@@ -237,8 +237,10 @@ object Settings {
     }
 
     /** Marcas del onboarding: "welcome_seen", "restricted_confirmed", "notifications_asked". */
-    fun flag(context: Context, name: String): Flow<Boolean> =
-        context.dataStore.data.map { it[booleanPreferencesKey(name)] ?: false }
+    /** De [names], las que ya están puestas. */
+    fun flags(context: Context, names: List<String>): Flow<Set<String>> = context.dataStore.data.map { prefs ->
+        names.filterTo(mutableSetOf()) { prefs[booleanPreferencesKey(it)] == true }
+    }.distinctUntilChanged()
 
     suspend fun setFlag(context: Context, name: String) {
         context.dataStore.edit { it[booleanPreferencesKey(name)] = true }
