@@ -1,13 +1,12 @@
 package io.github.sergioliste364.step0
 
 import android.accessibilityservice.AccessibilityService
+import android.annotation.SuppressLint
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.view.Gravity
 import android.view.View
-import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.TextView
 
@@ -42,15 +41,21 @@ class CounterOverlay(private val service: AccessibilityService) {
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = (4 * density).toInt()
-            title = "Step0Counter"
             // Debajo de la barra de estado: en muchos móviles la cámara está justo en ese hueco.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) fitInsetsTypes = WindowInsets.Type.systemBars()
+            // A mano, porque Android no aplica sus márgenes a una ventana que va por encima de la barra.
+            y = statusBarHeight() + (4 * density).toInt()
+            title = "Step0Counter"
         }
         runCatching {
             windows.addView(pill, params)
             view = pill
         }
+    }
+
+    @SuppressLint("InternalInsetResource", "DiscouragedApi")
+    private fun statusBarHeight(): Int {
+        val id = service.resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (id > 0) service.resources.getDimensionPixelSize(id) else 0
     }
 
     fun hide() {
